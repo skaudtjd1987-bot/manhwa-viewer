@@ -1,5 +1,5 @@
 /* LUNERA MULTIPLAYER service worker: cache-first, versioned, engine precache with progress */
-const CACHE_VERSION = "lmp-pwa-v1a";
+const CACHE_VERSION = "lmp-pwa-v1b";
 // BGM files live in their own cache that survives app updates (no 19MB re-download per version)
 const BGM_CACHE = "lmp-bgm-v1";
 // Caption / translation models (transformers.js + ONNX) survive app updates
@@ -233,7 +233,7 @@ async function bgmResponse(event) {
   const key = new URL(req.url); key.search = "";
   const cache = await caches.open(BGM_CACHE);
   const hit = await cache.match(key.href);
-  if (hit) return sliceRange(req, hit);
+  if (hit && hit.status===200 && !hit.headers.get("content-range")) return sliceRange(req,hit);
   // not cached yet: stream from the network now, and store the whole file in the background
   event.waitUntil((async () => {
     try { const full = await fetch(key.href); if (full.ok && full.status === 200) await cache.put(key.href, full); } catch (_) {}

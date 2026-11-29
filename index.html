@@ -2213,8 +2213,8 @@ body.v19-focus #bgmNp { opacity: 0; }
 #dlAdv[open] > summary::after { content: "▴"; }
 .cap-src-lab { display: block; margin: 8px 0 6px; font-size: 12.5px; font-weight: 700; color: var(--text2); }
 
-/* ===== v1.0-dev.1 polish ===== */
-/* ===== v1.0-dev.1 polish + offline + download errors ===== */
+/* ===== v1.0-dev.2 polish ===== */
+/* ===== v1.0-dev.2 polish + offline + download errors ===== */
 :root { --accent: #d6455a; }
 #btnDlAll { letter-spacing: -0.02em; }
 #btnDlAll small { display: block; font-size: 12px; font-weight: 600; opacity: .92; margin-top: 2px; }
@@ -2257,6 +2257,21 @@ button, .chip, .seg button, .lib-tab { touch-action: manipulation; }
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
 }
+
+.lmp-edition{margin:10px calc(16px + var(--safe-r)) 16px calc(16px + var(--safe-l));padding:16px;border:1px solid var(--gold-line);border-radius:20px;background:linear-gradient(135deg,#251b2c,#17131c 63%,#211b18);box-shadow:var(--shadow-1)}
+.lmp-edition small{color:var(--gold);font-size:10px;letter-spacing:.15em;font-weight:750}
+.lmp-edition h2{margin:6px 0 4px;color:var(--ivory);font-size:clamp(19px,4vw,25px);letter-spacing:-.035em}
+.lmp-edition p{margin:5px 0 10px;font-size:12px;line-height:1.5;color:var(--text2);overflow-wrap:anywhere}
+.lmp-counts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:12px 0 8px}
+.lmp-counts div{padding:9px 4px;border:1px solid var(--hair2);border-radius:12px;text-align:center;min-width:0;background:rgba(255,255,255,.035)}
+.lmp-counts b{display:block;font-size:19px;color:var(--ivory)}.lmp-counts span{font-size:10px;color:var(--text2)}
+.lmp-edition progress{width:100%;height:5px;accent-color:var(--gold)}
+.lmp-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.lmp-actions button{min-height:44px;padding:8px 4px;border-radius:11px;border:1px solid var(--gold-line);color:var(--ivory);background:var(--gold-soft);font-size:12px;font-weight:650;overflow-wrap:anywhere}
+.lmp-actions button:first-child{background:var(--gold);color:#1a1310}.lmp-actions button:disabled{opacity:.45}
+.lmp-edition a{display:inline-flex;align-items:center;min-height:44px;color:var(--gold);font-size:12px;text-decoration:none}
+@media(min-width:700px){.lmp-edition{padding:20px}.lmp-actions{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
 </style>
 </head>
 <body>
@@ -2311,7 +2326,7 @@ button, .chip, .seg button, .lib-tab { touch-action: manipulation; }
       <div id="prefixFix" class="prefix-fix hidden"><span></span><button type="button" id="btnPrefixFix">이름 앞 날짜 빼기</button></div>
       <p class="ex-hint" id="photoHint">사진 앱에서 손가락을 밀어 여러 장을 한 번에 선택할 수 있습니다.</p>
       <div id="storageMeter" class="storage-meter"></div>
-      <div class="app-ver" id="appVer">LUNERA MULTIPLAYER v1.0-dev.1 · 오프라인</div>
+      <div class="app-ver" id="appVer">LUNERA EDITION · v1.0-dev.2</div>
     </div>
     <div id="exSelectBar" class="ex-select hidden">
       <button type="button" id="btnSelectAll">전체 선택</button>
@@ -5517,7 +5532,7 @@ function applyReaderLook() {
 }
 
 /* ========== Book page curl ========== */
-const PWA_CACHE = "lmp-pwa-v1a";
+const PWA_CACHE = "lmp-pwa-v1b";
 const TURN_EFFECTS = ["curl", "slide", "none"];
 
 const flip = {
@@ -9402,7 +9417,7 @@ function updateReadProg() {
 }
 
 /* ===== v15: 시리즈·태그/검색, 시크릿 서재(PIN), 자동 넘김, 책갈피 메모 ===== */
-var APP_VER = "v1.0-dev.1";
+var APP_VER = "v1.0-dev.2";
 var META_KEY = "lmp-albummeta-v1", SECRET_KEY = "lmp-secret-v1", RECENT_KEY = "lmp-recent-v1";
 function v15Load(k, d) { try { const v = JSON.parse(localStorage.getItem(k) || "null"); return v && typeof v === "object" ? v : d; } catch (_) { return d; } }
 function v15Save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} }
@@ -10014,13 +10029,30 @@ async function bgmLocalUrl(id) {
 }
 
 /* ---------- offline cache for built-in tracks ---------- */
+
+function lmpCompleteAudio(r,t) {
+  if (!r || r.status!==200 || r.headers.get("content-range")) return false;
+  const mime=(r.headers.get("content-type")||"").toLowerCase();
+  if(mime.startsWith("text/")||mime.includes("json"))return false;
+  const size=Number(r.headers.get("content-length"));
+  return !(size>0 && t.bytes>0 && size!==t.bytes);
+}
+async function lmpAudioStored(c,t){return lmpCompleteAudio(await c.match(bgmAbs(t.src)),t);}
+async function lmpStoreAudio(c,t){
+  if(await lmpAudioStored(c,t))return true;
+  const u=bgmAbs(t.src), r=await fetch(u,{cache:"no-cache"});
+  if(!lmpCompleteAudio(r,t))throw Error("전체 음원을 받지 못했습니다");
+  await c.put(u,r);
+  return lmpAudioStored(c,t);
+}
+
 async function bgmRefreshCached() {
   bgm.cached = new Set();
   if (!window.caches) return bgm.cached;
   try {
     const c = await caches.open(BGM_CACHE), keys = await c.keys(), have = new Set(keys.map((r) => r.url.split("?")[0]));
     const want = new Set();
-    for (const t of bgmBuiltinTracks()) { const u = bgmAbs(t.src); want.add(u); if (t.cover) want.add(bgmAbs(t.cover)); if (have.has(u)) bgm.cached.add(t.id); }
+    for (const t of bgmBuiltinTracks()) { const u = bgmAbs(t.src); want.add(u); if (t.cover) want.add(bgmAbs(t.cover)); if (have.has(u) && await lmpAudioStored(c,t)) bgm.cached.add(t.id); }
     // drop files of tracks that are no longer built in (e.g. after the built-in list changed)
     if (want.size) for (const r of keys) { const u = r.url.split("?")[0]; if (/\/bgm\//.test(u) && !want.has(u)) c.delete(r); }
   } catch (_) {}
@@ -10034,7 +10066,8 @@ async function bgmPrecacheBuiltin(onProgress, only) {
   const one = async (t) => {
     try {
       const u = bgmAbs(t.src);
-      if (!(await c.match(u))) { const r = await fetch(u, { cache: "no-cache" }); if (!r.ok) throw new Error(r.status); await c.put(u, r); }
+      if (!(await lmpStoreAudio(c,t))) throw Error("음원 저장 확인 실패");
+      bgm.cached.add(t.id);
       if (t.cover) { const cu = bgmAbs(t.cover); if (!(await c.match(cu))) { const r = await fetch(cu); if (r.ok) await c.put(cu, r); } }
       bgm.cached.add(t.id);
     } catch (_) { failed++; }
@@ -10141,7 +10174,7 @@ bgmAudio.addEventListener("error", () => { if (!bgm.cur) return; toast(bgm.cur.k
 // never clash with the video player: a video starting pauses the BGM
 document.addEventListener("play", (e) => { if (e.target && e.target !== bgmAudio && e.target.tagName === "VIDEO") { try { bgmHoldVideo(); } catch (_) {} } }, true);
 // built-ins cached on first play (the service worker also does this)
-bgmAudio.addEventListener("playing", () => { const t = bgm.cur; if (t && t.kind === "builtin" && !bgm.cached.has(t.id) && window.caches) caches.open(BGM_CACHE).then((c) => c.match(bgmAbs(t.src)).then((h) => h || fetch(bgmAbs(t.src)).then((r) => r.ok && c.put(bgmAbs(t.src), r)))).then(() => { bgm.cached.add(t.id); bgmPaint(); }).catch(() => {}); });
+bgmAudio.addEventListener("playing", () => { const t=bgm.cur; if(t&&t.kind==="builtin"&&!bgm.cached.has(t.id)&&window.caches)caches.open(BGM_CACHE).then(c=>lmpStoreAudio(c,t)).then(ok=>{if(ok){bgm.cached.add(t.id);bgmPaint();try{renderMusicShelf();}catch(_){}}}).catch(()=>{}); });
 
 /* ---------- per-album BGM ---------- */
 function bgmAlbumKey(f) { return f && !f.virtual && !reader.bmMode ? albumKey(f) : ""; }
@@ -11716,6 +11749,33 @@ bgmAudio.addEventListener("playing", () => {
 });
 
 /* ---------- home: LUNERA music shelf ---------- */
+
+const LMP_FEATURED_IDS=["release-117tq39-ko","release-13w7i1d-ko","gantaek-ko","release-marked-1ixgrdt-ko","release-fake-life-ib0on2-ko","release-catacomb-nuecff-ko","release-black-candy-1wulhfx-ko"];
+let lmpEditionBusy=false;
+function lmpFeatured(tracks){const by=new Map(tracks.map(t=>[t.id,t]));return LMP_FEATURED_IDS.map(id=>by.get(id)).filter(Boolean);}
+function lmpEditionQueue(tracks,online,saved){return online?tracks.slice():tracks.filter(t=>saved.has(t.id));}
+function lmpEditionPaint(parent){
+ const all=bgmBuiltinTracks(), picks=lmpFeatured(all), saved=all.filter(t=>bgm.cached.has(t.id));
+ const full=(bgm.cat&&bgm.cat.tracks||[]).length, pending=picks.filter(t=>!bgm.cached.has(t.id)), online=navigator.onLine!==false;
+ const mb=(pending.reduce((s,t)=>s+(t.bytes||0),0)/1e6).toFixed(1), pct=all.length?Math.round(saved.length/all.length*100):0;
+ const panel=document.createElement("section");panel.className="lmp-edition";panel.setAttribute("aria-label","LUNERA Edition");
+ panel.innerHTML='<small>THE CLOWN ARTS · ORIGINAL MUSIC</small><h2>LUNERA EDITION</h2><p>음악과 만화·영상을 하나의 라이브러리에서</p><div class="lmp-counts"><div><b>'+full+'</b><span>전체 카탈로그</span></div><div><b>'+all.length+'</b><span>내장 음원</span></div><div><b>'+saved.length+'</b><span>저장 확인</span></div></div><progress max="100" value="'+pct+'" aria-label="음원 저장 진행률"></progress><p class="lmp-status"></p><div class="lmp-actions"><button data-act="play">루네라 셀렉트 ▶</button><button data-act="save">셀렉트 저장</button><button data-act="offline">저장된 곡 ▶</button><button data-act="all">전체 음악</button></div><a href="https://lunera-music.theclown87.chatgpt.site/" target="_blank" rel="noopener noreferrer">루네라 공식 사이트 ↗</a>';
+ const get=k=>panel.querySelector('[data-act="'+k+'"]'), save=get("save");
+ panel.querySelector(".lmp-status").textContent=!bgm.cat?"음원 목록 불러오는 중…":(online?"온라인":"오프라인")+" · 셀렉트 "+(picks.length-pending.length)+"/"+picks.length+"곡 저장"+(pending.length?" · 남은 음원 약 "+mb+"MB":"");
+ save.disabled=lmpEditionBusy||!!bgm.pre||!online||!pending.length;
+ save.textContent=lmpEditionBusy?"저장 중…":picks.length&&!pending.length?"셀렉트 저장됨 ✓":"셀렉트 저장";
+ get("play").disabled=!lmpEditionQueue(picks,online,bgm.cached).length;
+ get("offline").disabled=!saved.length;
+ function play(q){if(!q.length){toast("재생 가능한 곡이 없습니다.");return;}bgmSetCtx({tab:"builtin",lang:"all"});bgmPlayTrack(q[0],q);}
+ get("play").onclick=()=>play(lmpEditionQueue(picks,navigator.onLine!==false,bgm.cached));
+ get("offline").onclick=()=>play(all.filter(t=>bgm.cached.has(t.id)));
+ get("all").onclick=()=>openBgmPlayer("lunera");
+ save.onclick=async()=>{if(lmpEditionBusy||bgm.pre||!pending.length||navigator.onLine===false)return;lmpEditionBusy=true;save.disabled=true;save.textContent="저장 중…";try{
+ await bgmPrecacheBuiltin((i,n)=>{const el=parent.querySelector(".lmp-status");if(el)el.textContent=i+"/"+n+"곡 처리 중";},pending);await bgmRefreshCached();toast(picks.filter(t=>bgm.cached.has(t.id)).length+"/"+picks.length+"곡 저장 확인",2000);
+ }catch(_){toast("음원 저장 실패 · 연결과 저장 공간을 확인해 주세요",2400);}finally{lmpEditionBusy=false;delete parent.dataset.sig;renderMusicShelf();bgmRenderList();}};
+ parent.prepend(panel);
+}
+
 function renderMusicShelf() {
   const el = $("musicShelf"); if (!el) return;
   const lt = $("libTools"), ls = $("libSearch");
@@ -11723,10 +11783,11 @@ function renderMusicShelf() {
   if (!atHome) { el.classList.add("hidden"); return; }
   el.classList.remove("hidden");
   const t = bgm.cur, playing = !!t && !bgmAudio.paused;
-  const sig = JSON.stringify([bpl.saved || 0, bpl.lists.length, t ? bplKey(t) : "", playing, bgm.ctx && bgm.ctx.pl, !!bgm.cat, bgm.cached.size]);
+  const sig = JSON.stringify([bpl.saved || 0, bpl.lists.length, t ? bplKey(t) : "", playing, bgm.ctx && bgm.ctx.pl, !!bgm.cat, bgm.cached.size, navigator.onLine, lmpEditionBusy, bgm.pre]);
   if (el.dataset.sig === sig) return; el.dataset.sig = sig;
   el.innerHTML = `<div class="mshelf-h"><div><small>LUNERA MUSIC</small><b>읽으면서 듣기</b></div><button type="button" class="ms-all">플레이어 ›</button></div><div class="mshelf-row"></div>`;
   el.querySelector(".ms-all").addEventListener("click", () => openBgmPlayer());
+  lmpEditionPaint(el);
   const row = el.querySelector(".mshelf-row");
   const card = (cls, artEl, title, sub, onTap, onPlay) => {
     const c = document.createElement("div"); c.className = "ms-card " + cls; c.setAttribute("role", "button"); c.tabIndex = 0;
@@ -11750,7 +11811,7 @@ function renderMusicShelf() {
   const B = bgmBuiltinTracks();
   if (B.length) {
     const lang = bgm.ui.lang || "all", L = lang === "all" ? B : B.filter((x) => x.lang === lang);
-    card("bi", artImg((L[0] || B[0]).cover), "LUNERA 기본 내장", `${L.length}곡 · ${lang === "all" ? "한·일·영" : bgmLangName(lang)} · 오프라인`, () => { bgm.ui.tab = "builtin"; openBgmPlayer("builtin"); }, () => { bgmSetCtx({ tab: "builtin", lang }); bgmPlayTrack(L[0], L); });
+    card("bi", artImg((L[0] || B[0]).cover), "LUNERA 기본 내장", `${L.length}곡 · ${L.filter(t=>bgm.cached.has(t.id)).length}곡 저장 확인`, () => { bgm.ui.tab = "builtin"; openBgmPlayer("builtin"); }, () => {const q=lmpEditionQueue(L,navigator.onLine!==false,bgm.cached);if(!q.length){toast("저장된 곡이 없습니다.");return;}bgmSetCtx({tab:"builtin",lang});bgmPlayTrack(q[0],q);});
   }
   const na = document.createElement("div"); na.className = "ms-art"; na.innerHTML = `<span class="ph">${BPL_IC.plus}</span>`;
   card("new", na, "새 플레이리스트", "이름 짓고 곡 담기", () => bplNewFlow(true).then((p) => { if (p) openBgmPlayer("playlists").then(() => setTimeout(() => bplTabScroll(true), 60)); }), null);
@@ -11758,7 +11819,9 @@ function renderMusicShelf() {
 (function v17Init() {
   const rh = renderHero;
   renderHero = function () { const r = rh.apply(this, arguments); Promise.resolve().then(() => { try { renderMusicShelf(); } catch (_) {} }); return r; };
-  bgmCatalog().then(() => { try { renderMusicShelf(); } catch (_) {} }).catch(() => {});
+  bgmCatalog().then(()=>bgmRefreshCached()).then(()=>{try{renderMusicShelf();}catch(_){}}).catch(()=>{});
+  window.addEventListener("online",()=>{try{renderMusicShelf();}catch(_){}});
+  window.addEventListener("offline",()=>{try{renderMusicShelf();}catch(_){}});
   bgmLoadLocal().then(() => bgmRefreshCached()).then(() => { try { renderMusicShelf(); } catch (_) {} }).catch(() => {});
   const ls = $("libSearch"); if (ls) ls.addEventListener("input", () => setTimeout(renderMusicShelf, 0));
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && bplLayerEl) { e.stopPropagation(); bplCloseLayer(); } }, true);
@@ -15846,7 +15909,7 @@ window.__viewer.manga = {
 })();
 
 /*V21CJS-END*/
-/* ===== v1.0-dev.1: 받기 안정화 · 오프라인 · 가벼운 화면 ===== */
+/* ===== v1.0-dev.2: 받기 안정화 · 오프라인 · 가벼운 화면 ===== */
 (function v21dSolidDl() {
   const CHUNK = 4 * 1024 * 1024;
   const STALL_MS = 25000;

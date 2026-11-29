@@ -1,7 +1,7 @@
 {
-  "name": "LUNERA MULTIPLAYER",
+  "name": "LUNERA MULTIPLAYER — LUNERA EDITION",
   "short_name": "LUNERA",
-  "description": "만화·영상·음악 멀티플레이어 — 독립 개발판",
+  "description": "루네라 공식 음악 라이브러리와 만화·영상 플레이어",
   "lang": "ko",
   "dir": "ltr",
   "start_url": "./",
