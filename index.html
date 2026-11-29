@@ -6,11 +6,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<meta name="apple-mobile-web-app-title" content="만화뷰어">
-<meta name="application-name" content="만화뷰어">
+<meta name="apple-mobile-web-app-title" content="LUNERA MULTIPLAYER">
+<meta name="application-name" content="LUNERA MULTIPLAYER">
 <meta name="theme-color" content="#0c0b0d">
 <meta name="format-detection" content="telephone=no">
-<title>만화뷰어</title>
+<title>LUNERA MULTIPLAYER</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" sizes="180x180">
 <link rel="icon" type="image/png" href="icons/icon-192.png" sizes="192x192">
@@ -2213,8 +2213,8 @@ body.v19-focus #bgmNp { opacity: 0; }
 #dlAdv[open] > summary::after { content: "▴"; }
 .cap-src-lab { display: block; margin: 8px 0 6px; font-size: 12.5px; font-weight: 700; color: var(--text2); }
 
-/* ===== v21.3 polish ===== */
-/* ===== v21.3 polish + offline + download errors ===== */
+/* ===== v1.0-dev.1 polish ===== */
+/* ===== v1.0-dev.1 polish + offline + download errors ===== */
 :root { --accent: #d6455a; }
 #btnDlAll { letter-spacing: -0.02em; }
 #btnDlAll small { display: block; font-size: 12px; font-weight: 600; opacity: .92; margin-top: 2px; }
@@ -2230,7 +2230,7 @@ body.v19-focus #bgmNp { opacity: 0; }
   border: 0; border-radius: 12px; background: var(--accent); color: #fff6ec;
   font-weight: 700; font-size: 14px;
 }
-.mhv-offline {
+.lmp-offline {
   position: fixed; left: 50%; transform: translateX(-50%);
   top: calc(8px + env(safe-area-inset-top, 0px)); z-index: 80;
   padding: 8px 14px; min-height: 36px; border-radius: 999px;
@@ -2238,7 +2238,7 @@ body.v19-focus #bgmNp { opacity: 0; }
   font-size: 12.5px; font-weight: 650; letter-spacing: -0.02em;
   box-shadow: 0 8px 24px rgba(0,0,0,.45); pointer-events: none;
 }
-.mhv-offline.hidden { display: none; }
+.lmp-offline.hidden { display: none; }
 html.is-offline #btnDlAll { opacity: .9; }
 .sheet, .lib-grid, #libGrid, .grid, .thumbs, .bgm-list {
   -webkit-overflow-scrolling: touch;
@@ -2260,7 +2260,7 @@ button, .chip, .seg button, .lib-tab { touch-action: manipulation; }
 </style>
 </head>
 <body>
-<div id="v19Splash" aria-hidden="true"><div class="mark"><b>L</b></div><small>LUNERA VIEWER</small></div>
+<div id="v19Splash" aria-hidden="true"><div class="mark"><b>L</b></div><small>LUNERA MULTIPLAYER</small></div>
 <input id="filePick" type="file" multiple hidden
   accept=".zip,.ZIP,.cbz,.CBZ,.rar,.RAR,.cbr,.CBR,.7z,.cb7,.tar,.tgz,.tbz,.txz,.gz,.bz2,.xz,image/*,video/*,.jpg,.jpeg,.JPG,.JPEG,.png,.PNG,.webp,.WEBP,.gif,.GIF,.bmp,.BMP,.avif,.AVIF,.heic,.HEIC,.heif,.tif,.tiff,.TIFF,.ico,.mp4,.MP4,.mov,.MOV,.m4v,.webm,.mkv,.avi,.wmv,.flv,.mpeg,.mpg,.3gp,.ts">
 <input id="filePickAll" type="file" multiple hidden>
@@ -2278,7 +2278,7 @@ button, .chip, .seg button, .lib-tab { touch-action: manipulation; }
         </button>
         <div class="titles">
           <div id="crumb" class="crumb"></div>
-          <h1 id="exTitle">만화뷰어</h1>
+          <h1 id="exTitle">LUNERA MULTIPLAYER</h1>
         </div>
         <button type="button" id="btnBgm" class="icon-btn bgm-btn" aria-label="루네라 BGM" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5" fill="currentColor" stroke="none"/><circle cx="16.5" cy="16" r="2.5" fill="currentColor" stroke="none"/></svg><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span></button>
         <button type="button" id="btnLock" class="icon-btn" aria-label="시크릿 서재"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9.5" rx="2.2"/><path class="shackle" d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></button>
@@ -2311,7 +2311,7 @@ button, .chip, .seg button, .lib-tab { touch-action: manipulation; }
       <div id="prefixFix" class="prefix-fix hidden"><span></span><button type="button" id="btnPrefixFix">이름 앞 날짜 빼기</button></div>
       <p class="ex-hint" id="photoHint">사진 앱에서 손가락을 밀어 여러 장을 한 번에 선택할 수 있습니다.</p>
       <div id="storageMeter" class="storage-meter"></div>
-      <div class="app-ver" id="appVer">만화뷰어 v21.3 · 오프라인</div>
+      <div class="app-ver" id="appVer">LUNERA MULTIPLAYER v1.0-dev.1 · 오프라인</div>
     </div>
     <div id="exSelectBar" class="ex-select hidden">
       <button type="button" id="btnSelectAll">전체 선택</button>
@@ -2322,7 +2322,7 @@ button, .chip, .seg button, .lib-tab { touch-action: manipulation; }
     </div>
     <div id="exScroll" class="scroll">
       <div id="emptyState" class="empty">
-        <h2>만화뷰어</h2>
+        <h2>LUNERA MULTIPLAYER</h2>
         <p>사진을 앱에 보관해 두면, 다음에 열 때 다시 고르지 않아도 바로 볼 수 있습니다.</p>
         <div class="actions">
           <button type="button" id="btnOpenPhotosEmpty" class="btn-primary">사진 추가</button>
@@ -2693,6 +2693,34 @@ function kindFromName(name) {
   return "other";
 }
 
+
+// LMP: iOS file providers sometimes return a generic or extensionless name.
+// Keep original recognised extensions, preserve directory paths and avoid reading entire files.
+function lmpNormalizePickedFiles(fileList) {
+  const suffix = {
+    "image/jpeg":"jpg", "image/jpg":"jpg", "image/png":"png", "image/webp":"webp",
+    "image/gif":"gif", "image/bmp":"bmp", "image/avif":"avif", "image/heic":"heic",
+    "image/heif":"heif", "image/tiff":"tiff", "image/x-icon":"ico",
+    "video/mp4":"mp4", "video/quicktime":"mov", "video/webm":"webm",
+    "application/zip":"zip", "application/x-zip-compressed":"zip"
+  };
+  return Array.from(fileList || []).map((f) => {
+    if (!f || !f.size || kindFromName(f.name || "") !== "other") return f;
+    const ext = suffix[String(f.type || "").toLowerCase().split(";")[0]];
+    if (!ext) return f;
+    try {
+      const name = (f.name || "media") + "." + ext;
+      const copy = new File([f], name, {type:f.type, lastModified:f.lastModified});
+      if (f.webkitRelativePath) {
+        const p = f.webkitRelativePath;
+        const rel = p.slice(0, p.lastIndexOf("/") + 1) + name;
+        Object.defineProperty(copy, "webkitRelativePath", {value:rel});
+      }
+      return copy;
+    } catch (_) { return f; }
+  });
+}
+
 function naturalCompare(a, b) {
   return String(a).localeCompare(String(b), "ko", { numeric: true, sensitivity: "base" });
 }
@@ -2870,7 +2898,7 @@ function isHosted() {
 
 function idbOpen() {
   return new Promise((res, rej) => {
-    const req = indexedDB.open("mhv-engines-v1", 1);
+    const req = indexedDB.open("lmp-engines-v1", 1);
     req.onupgradeneeded = () => req.result.createObjectStore("files");
     req.onsuccess = () => res(req.result);
     req.onerror = () => rej(req.error);
@@ -3274,7 +3302,7 @@ function findOrCreateRoot(name, kind) {
 }
 
 async function addPickedFiles(fileList, opts) {
-  const files = Array.from(fileList || []);
+  const files = lmpNormalizePickedFiles(fileList);
   if (!files.length) return;
   opts = Object.assign({}, opts || {});
   if (window.__importOpts) {
@@ -3284,6 +3312,7 @@ async function addPickedFiles(fileList, opts) {
   await libraryReady();
   const choice = await chooseKeepAndAlbum(files, opts);
   if (!choice) return;
+  if (choice.keep && libStore.backend === "none") { choice.keep = false; toast("저장소를 사용할 수 없어 이번만 보기로 엽니다."); }
   if (choice.keep) {
     try {
       const withPath = files.filter((f) => f && f.webkitRelativePath);
@@ -3532,20 +3561,39 @@ async function nodeToBlob(node) {
 }
 
 async function blobToImageUrl(blob, name) {
-  const url = URL.createObjectURL(blob);
-  if (isNativeImage(name) || !name) {
-    const ok = await new Promise((res) => {
-      const img = new Image();
-      img.onload = () => res(true);
-      img.onerror = () => res(false);
-      img.src = url;
-    });
-    if (ok) return url;
-    URL.revokeObjectURL(url);
-  } else {
-    URL.revokeObjectURL(url);
+  const inferred = mimeFromName(name || "");
+  const typed = !blob.type || blob.type === "application/octet-stream"
+    ? (inferred.startsWith("image/") ? new Blob([blob], {type: inferred}) : blob) : blob;
+  const canDecode = (src) => new Promise((resolve) => {
+    const img = new Image();
+    let done = false;
+    const finish = (ok) => {
+      if (done) return; done = true; clearTimeout(timer);
+      img.onload = null; img.onerror = null; resolve(ok);
+    };
+    const timer = setTimeout(() => finish(false), 10000);
+    img.onload = () => finish(img.naturalWidth > 0);
+    img.onerror = () => finish(false);
+    img.src = src;
+  });
+  const url = URL.createObjectURL(typed);
+  if (await canDecode(url)) return url;
+  URL.revokeObjectURL(url);
+  // Small native images can still be shown if this browser rejects blob URLs.
+  if ((isNativeImage(name) || !name) && typed.size <= 32 * 1024 * 1024) {
+    try {
+      const data = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(reader.error);
+        reader.onabort = () => reject(new Error("이미지 읽기 취소"));
+        reader.readAsDataURL(typed);
+      });
+      if (await canDecode(data)) return data;
+    } catch (_) {}
   }
-  const buf = new Uint8Array(await blob.arrayBuffer());
+  // Preserve the original WASM conversion path for unsupported formats.
+  const buf = new Uint8Array(await typed.arrayBuffer());
   const jpeg = await ffmpegToJpeg(buf, name);
   return URL.createObjectURL(new Blob([jpeg], { type: "image/jpeg" }));
 }
@@ -3655,7 +3703,7 @@ function storedBytes() {
 
 function libIdbOpen() {
   return new Promise((res, rej) => {
-    const req = indexedDB.open("mhv-library-v1", 1);
+    const req = indexedDB.open("lmp-library-v1", 1);
     req.onupgradeneeded = () => {
       const db = req.result;
       if (!db.objectStoreNames.contains("blobs")) db.createObjectStore("blobs");
@@ -3706,16 +3754,16 @@ async function detectOpfs() {
   try {
     if (!navigator.storage || !navigator.storage.getDirectory) return false;
     const root = await navigator.storage.getDirectory();
-    const probe = await root.getDirectoryHandle("__mhv_probe__", { create: true });
+    const probe = await root.getDirectoryHandle("__lmp_probe__", { create: true });
     const fh = await probe.getFileHandle("p", { create: true });
     if (typeof fh.createWritable !== "function") {
-      try { await root.removeEntry("__mhv_probe__", { recursive: true }); } catch (_) {}
+      try { await root.removeEntry("__lmp_probe__", { recursive: true }); } catch (_) {}
       return false;
     }
     const w = await fh.createWritable();
     await w.write(new Uint8Array([1]));
     await w.close();
-    await root.removeEntry("__mhv_probe__", { recursive: true });
+    await root.removeEntry("__lmp_probe__", { recursive: true });
     return true;
   } catch (_) {
     return false;
@@ -3727,7 +3775,7 @@ async function initLibraryStore() {
   try {
     if (await detectOpfs()) {
       const root = await navigator.storage.getDirectory();
-      const lib = await root.getDirectoryHandle("mhv-lib-v1", { create: true });
+      const lib = await root.getDirectoryHandle("lmp-lib-v1", { create: true });
       const filesDir = await lib.getDirectoryHandle("files", { create: true });
       libStore.backend = "opfs";
       libStore.opfsRoot = lib;
@@ -4538,7 +4586,7 @@ function renderExplorer() {
   renderLibTools();
   renderHero();
   updateSortUi();
-  title.textContent = atHome ? "만화뷰어" : cwd.name;
+  title.textContent = atHome ? "LUNERA MULTIPLAYER" : cwd.name;
   const selBtn = $("btnSelectMode");
   if (selBtn) selBtn.disabled = !items.length;
   const tool = $("exToolbar");
@@ -4939,7 +4987,7 @@ const reader = {
   folder: null,
 };
 
-const PREFS_KEY = "mhv-prefs-v1";
+const PREFS_KEY = "lmp-prefs-v1";
 function loadPrefs() {
   try {
     const p = JSON.parse(localStorage.getItem(PREFS_KEY) || "{}");
@@ -5415,7 +5463,7 @@ function updateReaderChrome() {
 }
 
 function storagePageKey() {
-  return "mhv-page:" + (reader.folderKey || reader.folderName || "unknown");
+  return "lmp-page:" + (reader.folderKey || reader.folderName || "unknown");
 }
 function saveReaderPos() {
   try {
@@ -5438,7 +5486,7 @@ function savedPosFor(folder) {
   try {
     const pages = imagesIn(folder);
     if (!pages.length) return null;
-    const v = JSON.parse(localStorage.getItem("mhv-page:" + folderReadKey(folder, pages.length)) || "null");
+    const v = JSON.parse(localStorage.getItem("lmp-page:" + folderReadKey(folder, pages.length)) || "null");
     if (v && typeof v.index === "number" && v.index > 0) return { index: v.index, count: pages.length, pages };
   } catch (_) {}
   return null;
@@ -5469,7 +5517,7 @@ function applyReaderLook() {
 }
 
 /* ========== Book page curl ========== */
-const PWA_CACHE = "mhv-pwa-v21d";
+const PWA_CACHE = "lmp-pwa-v1a";
 const TURN_EFFECTS = ["curl", "slide", "none"];
 
 const flip = {
@@ -6598,7 +6646,7 @@ function showReaderSettings() {
       rot.innerHTML = '<label>화면 회전</label><div class="seg"><button type="button">지금 방향 고정</button></div><p class="note">iPhone·iPad 홈 화면 앱은 회전을 직접 잠글 수 없어, 안 되면 제어 센터의 화면 방향 잠금을 쓰세요.</p>';
       rot.querySelector("button").addEventListener("click", tryLockOrientation);
       body.appendChild(rot);
-      const ver = document.createElement("p"); ver.className = "settings-ver"; ver.textContent = "만화뷰어 " + APP_VER + " · 오프라인 · 모든 설정은 이 기기에만 저장"; body.appendChild(ver);
+      const ver = document.createElement("p"); ver.className = "settings-ver"; ver.textContent = "LUNERA MULTIPLAYER " + APP_VER + " · 오프라인 · 모든 설정은 이 기기에만 저장"; body.appendChild(ver);
       if (window.innerWidth >= 700 || matchMedia("(hover: hover)").matches) {
         const k = document.createElement("div");
         k.className = "kbd-help";
@@ -6657,7 +6705,7 @@ const SPEEDS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2];
 function videoPosKey(item) {
   const n = item && (item.name || "");
   const s = item && (item.size || 0);
-  return "mhv-vpos:" + n + ":" + s;
+  return "lmp-vpos:" + n + ":" + s;
 }
 function saveVideoPos() {
   const item = videoState.queue[videoState.index];
@@ -8002,7 +8050,7 @@ async function ieSave() {
 }
 
 /* ========== Playlist ========== */
-const PL_KEY = "mhv-playlist-v1";
+const PL_KEY = "lmp-playlist-v1";
 let playlist = []; // { id?, name, path, size, lastModified, nodeId? }
 
 function sameMedia(a, b) {
@@ -8259,7 +8307,7 @@ function openAddMenu() {
 
 /* ========== bind UI ========== */
 /* ===== v6: quick photo import (one tap → reader) ===== */
-const IMPORT_KEY = "mhv-import-v1";
+const IMPORT_KEY = "lmp-import-v1";
 const importPrefs = Object.assign({ mode: "keep", album: "date", last: "" }, (() => {
   try { return JSON.parse(localStorage.getItem(IMPORT_KEY) || "{}"); } catch (_) { return {}; }
 })());
@@ -8314,7 +8362,7 @@ function quickTargetFolder() {
   return null;
 }
 async function quickImport(fileList, opts) {
-  const raw = Array.from(fileList || []);
+  const raw = lmpNormalizePickedFiles(fileList);
   if (!raw.length) return;
   await libraryReady();
   const big = raw.length >= 20;
@@ -8323,7 +8371,8 @@ async function quickImport(fileList, opts) {
   if (opts && opts.natural) files.sort((a, b) => naturalCompare(a.name, b.name)); // folder import: file-name order
   if (!files.length) { toast("열 수 있는 사진이나 영상이 없습니다."); return; }
   const firstImg = files.find((f) => kindFromName(f.name) === "image");
-  if (importPrefs.mode === "view") {
+  if (importPrefs.mode === "view" || libStore.backend === "none") {
+    if (libStore.backend === "none") toast("저장소를 사용할 수 없어 이번만 보기로 엽니다.");
     const before = new Set(library.roots.flatMap((r) => (r.children || []).map((c) => c.id)));
     await addPickedFiles(files, { keep: false });
     const bucket = library.roots.find((r) => r.name === "선택한 파일" && !r.stored);
@@ -8349,9 +8398,9 @@ async function quickImport(fileList, opts) {
   const pages = imagesIn(folder);
   const idx = pages.findIndex((p) => !beforeIds.has(p.id));
   const generic = files.filter((f) => isGenericName(f.name)).length;
-  const first = !localStorage.getItem("mhv-import-tip");
+  const first = !localStorage.getItem("lmp-import-tip");
   toast(`${folder.name}에 ${added}개 추가` + (generic ? ` · 이름에 번호가 없는 ${generic}장은 고른 순서로` : "") + (first ? " · 보관 방식은 보기 설정에서 바꿀 수 있어요" : ""), first || generic ? 3600 : 1800);
-  try { localStorage.setItem("mhv-import-tip", "1"); } catch (_) {}
+  try { localStorage.setItem("lmp-import-tip", "1"); } catch (_) {}
   cwd = folder; // closing the reader lands in this album
   if (idx >= 0) {
     // jump straight to the first new page (when reading, the album keeps going)
@@ -8368,14 +8417,14 @@ function quickPickFolder() {
   const dir = $("dirPick");
   const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   const iosVer = parseFloat((navigator.userAgent.match(/OS (\d+)[_.](\d+)/) || [0, 0, 0]).slice(1).join("."));
-  const dirOk = "webkitdirectory" in dir && (!ios || iosVer >= 18.4);
+  const dirOk = "webkitdirectory" in dir && (!ios || !iosVer || iosVer >= 18.4);
   if (dirOk) dir.click(); else $("folderFallbackPick").click();
 }
 async function quickImportFolder(fileList) {
-  const files = Array.from(fileList || []);
+  const files = lmpNormalizePickedFiles(fileList);
   if (!files.length) return;
   await libraryReady();
-  if (importPrefs.mode === "view") { await addPickedFiles(files, { keep: false }); renderExplorer(); return; }
+  if (importPrefs.mode === "view" || libStore.backend === "none") { await addPickedFiles(files, { keep: false }); renderExplorer(); return; }
   const withPath = files.filter((f) => f.webkitRelativePath);
   if (!withPath.length) { quickCtx = "home"; return quickImport(files, { natural: true }); }
   const items = withPath.map((f) => {
@@ -8598,12 +8647,12 @@ function splitKey(folder) {
   return folder.stored ? "id:" + folder.id : "p:" + (folder.path || folder.name || "");
 }
 function getSplit(folder) {
-  try { return Object.assign({}, SPLIT_DEF, JSON.parse(localStorage.getItem("mhv-split:" + splitKey(folder)) || "{}")); }
+  try { return Object.assign({}, SPLIT_DEF, JSON.parse(localStorage.getItem("lmp-split:" + splitKey(folder)) || "{}")); }
   catch (_) { return Object.assign({}, SPLIT_DEF); }
 }
 function setSplit(folder, patch) {
   const c = Object.assign(getSplit(folder), patch);
-  try { localStorage.setItem("mhv-split:" + splitKey(folder), JSON.stringify(c)); } catch (_) {}
+  try { localStorage.setItem("lmp-split:" + splitKey(folder), JSON.stringify(c)); } catch (_) {}
   return c;
 }
 function splitKeySuffix(folder) {
@@ -8822,7 +8871,7 @@ function showSplitSheet() {
 async function maybeHintSplit(folder, pages) {
   try {
     if (!pages || pages.length < 2 || getSplit(folder).mode !== "off") return;
-    const hk = "mhv-split-hint:" + splitKey(folder);
+    const hk = "lmp-split-hint:" + splitKey(folder);
     if (localStorage.getItem(hk)) return;
     const sample = pages.slice(0, 16);
     const dims = await dimsAll(sample);
@@ -8892,7 +8941,7 @@ function setCoverPos(imgs, x, y) {
 }
 
 /* ===== v10: 책갈피 (bookmarks) + 다음 권 이어보기 ===== */
-var BM_KEY = "mhv-bookmarks-v1";
+var BM_KEY = "lmp-bookmarks-v1";
 var BM_FOLDER = { kind: "dir", name: "책갈피 모아보기", path: "__bookmarks", id: "__bookmarks", virtual: true, stored: false, children: [] };
 var bmList = (() => { try { const a = JSON.parse(localStorage.getItem(BM_KEY) || "[]"); return Array.isArray(a) ? a : []; } catch (_) { return []; } })();
 function saveBm() { try { localStorage.setItem(BM_KEY, JSON.stringify(bmList)); } catch (_) {} }
@@ -9241,7 +9290,7 @@ window.addEventListener("orientationchange", () => setTimeout(() => { if (applyT
 applyTopGap();
 
 /* ===== v14: 서재 hero, book-cover progress, 화질 보정, progress line ===== */
-var LAST_KEY = "mhv-last-read";
+var LAST_KEY = "lmp-last-read";
 function saveLastRead() {
   const f = reader.folder;
   if (!f || f.virtual || reader.bmMode || f === homeNode) return;
@@ -9252,7 +9301,7 @@ function albumProgress(folder) {
   try {
     const n = imagesIn(folder).length;
     if (!n) return null;
-    const v = JSON.parse(localStorage.getItem("mhv-page:" + folderReadKey(folder, n)) || "null");
+    const v = JSON.parse(localStorage.getItem("lmp-page:" + folderReadKey(folder, n)) || "null");
     if (!v || typeof v.index !== "number" || !v.count) return null;
     const cur = Math.min(v.count, v.index + 1);
     const done = v.index + (isSpread() ? 2 : 1) >= v.count;
@@ -9353,8 +9402,8 @@ function updateReadProg() {
 }
 
 /* ===== v15: 시리즈·태그/검색, 시크릿 서재(PIN), 자동 넘김, 책갈피 메모 ===== */
-var APP_VER = "v21.3";
-var META_KEY = "mhv-albummeta-v1", SECRET_KEY = "mhv-secret-v1", RECENT_KEY = "mhv-recent-v1";
+var APP_VER = "v1.0-dev.1";
+var META_KEY = "lmp-albummeta-v1", SECRET_KEY = "lmp-secret-v1", RECENT_KEY = "lmp-recent-v1";
 function v15Load(k, d) { try { const v = JSON.parse(localStorage.getItem(k) || "null"); return v && typeof v === "object" ? v : d; } catch (_) { return d; } }
 function v15Save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} }
 function albumKey(n) { if (!n || n === homeNode || n.virtual) return ""; return n.stored ? "id:" + n.id : "p:" + (n.path || n.name); }
@@ -9402,7 +9451,7 @@ function isHiddenNode(n) {
 }
 function isVisibleNode(n) { return secretOpen || !isHiddenNode(n); }
 async function hashPin(pin, salt) {
-  const d = new TextEncoder().encode("mhv:" + salt + ":" + pin);
+  const d = new TextEncoder().encode("lmp:" + salt + ":" + pin);
   const h = await crypto.subtle.digest("SHA-256", d);
   return [...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
@@ -9859,7 +9908,7 @@ bindLibTools();
 document.getElementById("btnAuto").addEventListener("click", (e) => { e.stopPropagation(); autoToggle(); });
 
 /* ===== v16: 루네라 BGM — 기본 내장 9곡 · 내 음원(IndexedDB) · 루네라 전체 스트리밍 ===== */
-var BGM_PREF_KEY = "mhv-bgm-v1", BGM_CACHE = "mhv-bgm-v1", BGM_ARTIST = "LUNERA · The Clown Art";
+var BGM_PREF_KEY = "lmp-bgm-v1", BGM_CACHE = "lmp-bgm-v1", BGM_ARTIST = "LUNERA · The Clown Art";
 var bgmAudio = document.getElementById("bgmAudio");
 var bgmMsHandlers = [], bgmPosT = 0;
 var bgm = { cat: null, catP: null, queue: [], idx: -1, cur: null, local: [], cached: new Set(), ui: { tab: "builtin", q: "", bq: "", limit: 60, lang: "all" }, objUrl: "", loadingId: "", pre: null };
@@ -9894,7 +9943,7 @@ function bgmLuneraTracks() {
 var bgmDbP = null;
 function bgmDb() {
   if (!bgmDbP) bgmDbP = new Promise((res, rej) => {
-    const r = indexedDB.open("mhv-bgm", 1);
+    const r = indexedDB.open("lmp-bgm", 1);
     r.onupgradeneeded = () => { const db = r.result; if (!db.objectStoreNames.contains("bgm")) db.createObjectStore("bgm", { keyPath: "id" }); if (!db.objectStoreNames.contains("bgmData")) db.createObjectStore("bgmData", { keyPath: "id" }); };
     r.onsuccess = () => res(r.result);
     r.onerror = () => { bgmDbP = null; rej(r.error); };
@@ -10052,7 +10101,7 @@ function bgmUpdateMediaSession() {
   if (!t || !("mediaSession" in navigator)) return;
   try {
     const art = t.cover ? [{ src: bgmAbs(t.cover), sizes: t.kind === "builtin" ? "256x256" : "512x512", type: /\.png/i.test(t.cover) ? "image/png" : "image/jpeg" }] : [{ src: bgmAbs("icons/icon-512.png"), sizes: "512x512", type: "image/png" }];
-    navigator.mediaSession.metadata = new MediaMetadata({ title: t.title, artist: t.kind === "local" ? "내 음원" : BGM_ARTIST, album: t.album || "만화뷰어 BGM", artwork: art });
+    navigator.mediaSession.metadata = new MediaMetadata({ title: t.title, artist: t.kind === "local" ? "내 음원" : BGM_ARTIST, album: t.album || "LUNERA MULTIPLAYER BGM", artwork: art });
   } catch (_) {}
 }
 (function bgmBindMediaSession() {
@@ -10730,9 +10779,9 @@ async function registerPwa() {
       // Already cached from a previous visit
       try {
         const keys = await caches.keys();
-        const has = keys.includes(PWA_CACHE) || keys.some((k) => k.startsWith("mhv-pwa-"));
+        const has = keys.includes(PWA_CACHE) || keys.some((k) => k.startsWith("lmp-pwa-"));
         if (has) {
-          const cacheName = keys.includes(PWA_CACHE) ? PWA_CACHE : keys.find((k) => k.startsWith("mhv-pwa-"));
+          const cacheName = keys.includes(PWA_CACHE) ? PWA_CACHE : keys.find((k) => k.startsWith("lmp-pwa-"));
           const cache = await caches.open(cacheName);
           const reqs = await cache.keys();
           if (reqs.length) {
@@ -11064,7 +11113,7 @@ var BGM_REP_ICON = {
 function bplEsc(x) { return String(x == null ? "" : x).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]); }
 
 /* ---------- data (localStorage — survives app updates and reloads) ---------- */
-var BPL_KEY = "mhv-bgm-playlists-v1";
+var BPL_KEY = "lmp-bgm-playlists-v1";
 var bpl = (function () { const v = v15Load(BPL_KEY, null); return v && Array.isArray(v.lists) ? v : { v: 1, lists: [] }; })();
 bpl.lists = bpl.lists.filter((p) => p && p.id && Array.isArray(p.items)).map((p) => ({ id: String(p.id), name: String(p.name || "플레이리스트").slice(0, 40), created: p.created || Date.now(), updated: p.updated || Date.now(), items: p.items.filter((i) => i && i.kind && i.id).map((i) => ({ kind: i.kind, id: String(i.id), title: String(i.title || "") })) }));
 bgm.ctx = bgmPrefs.ctx && typeof bgmPrefs.ctx === "object" ? bgmPrefs.ctx : null;
@@ -12738,7 +12787,7 @@ window.__viewer.v19 = {
 
 /*V19JS-END*/
 /* ===== v20: 자동 자막 · 번역 (기기 안에서만, 업로드 없음) ===== */
-var CAP_DB = "mhv-subs-v1", CAP_STORE = "tracks";
+var CAP_DB = "lmp-subs-v1", CAP_STORE = "tracks";
 var CAP_SIZES = { sm: 14, md: 17, lg: 21 };
 var cap = {
   on: true,
@@ -13053,7 +13102,7 @@ async function capDecodePcm(blob) {
 function capWorker() {
   if (cap.worker) return cap.worker;
   const url = new URL("vendor/cap-worker.js", document.baseURI);
-  cap.worker = new Worker(url, { type: "module", name: "mhv-cap" });
+  cap.worker = new Worker(url, { type: "module", name: "lmp-cap" });
   return cap.worker;
 }
 function capAsk(msg, transfer) {
@@ -13373,9 +13422,9 @@ window.__viewer.cap = {
 /*V20JS-END*/
 /* ===== v21: 다운로드 관리 · 자막 특화 · 만화 번역 (기기 안, 업로드 없음) ===== */
 var DL_CACHE = "transformers-cache";
-var DL_IDB = "mhv-dl-v1";
+var DL_IDB = "lmp-dl-v1";
 var DL_STORE = "parts";
-var MG_DB = "mhv-manga-tr-v1", MG_STORE = "pages";
+var MG_DB = "lmp-manga-tr-v1", MG_STORE = "pages";
 var HF = "https://huggingface.co";
 var TESS_PATH = "https://tessdata.projectnaptha.com/4.0.0";
 
@@ -13506,14 +13555,14 @@ async function dlCached(url) {
     const c = await caches.open(DL_CACHE);
     const m = await c.match(url);
     if (m) return m;
-    const c2 = await caches.open("mhv-ml-v1");
+    const c2 = await caches.open("lmp-ml-v1");
     return await c2.match(url);
   } catch (_) { return null; }
 }
 async function dlPutCache(url, resp) {
   const c = await caches.open(DL_CACHE);
   await c.put(url, resp.clone());
-  try { const c2 = await caches.open("mhv-ml-v1"); await c2.put(url, resp.clone()); } catch (_) {}
+  try { const c2 = await caches.open("lmp-ml-v1"); await c2.put(url, resp.clone()); } catch (_) {}
 }
 async function dlFileInfo(file) {
   const hit = await dlCached(file.url);
@@ -13560,7 +13609,7 @@ async function dlEstimate() {
     if (navigator.storage && navigator.storage.persisted) out.persist = await navigator.storage.persisted();
   } catch (_) {}
   try {
-    for (const name of [DL_CACHE, "mhv-ml-v1"]) {
+    for (const name of [DL_CACHE, "lmp-ml-v1"]) {
       const c = await caches.open(name);
       const keys = await c.keys();
       for (const req of keys) {
@@ -13692,7 +13741,7 @@ async function dlDelete(id) {
   if (p.kind === "bgm") {
     await bgmCatalog();
     const list = p.lang === "all" ? bgmBuiltinTracks() : bgmBuiltinTracks().filter((t) => t.lang === p.lang);
-    const c = await caches.open("mhv-bgm-v1");
+    const c = await caches.open("lmp-bgm-v1");
     for (const t of list) {
       try { await c.delete(bgmAbs(t.src)); } catch (_) {}
       if (bgm.cached) bgm.cached.delete(t.id);
@@ -13701,7 +13750,7 @@ async function dlDelete(id) {
   }
   for (const f of (p.files || [])) {
     try { const c = await caches.open(DL_CACHE); await c.delete(f.url); } catch (_) {}
-    try { const c2 = await caches.open("mhv-ml-v1"); await c2.delete(f.url); } catch (_) {}
+    try { const c2 = await caches.open("lmp-ml-v1"); await c2.delete(f.url); } catch (_) {}
     await dlPartDel(f.url);
   }
   dlEmit(); toast(p.name + "을 지웠어요", 1200);
@@ -14250,7 +14299,7 @@ async function mgPut(rec) {
 }
 function mgWorker() {
   if (manga.worker) return manga.worker;
-  manga.worker = new Worker(new URL("vendor/ocr-worker.js", document.baseURI), { type: "module", name: "mhv-ocr" });
+  manga.worker = new Worker(new URL("vendor/ocr-worker.js", document.baseURI), { type: "module", name: "lmp-ocr" });
   return manga.worker;
 }
 function mgAsk(msg, transfer) {
@@ -14665,7 +14714,7 @@ window.__viewer.manga = {
   cap.autoOfferShown = false;
 
   try {
-    const p = JSON.parse(localStorage.getItem("mhv-prefs-v1") || "{}");
+    const p = JSON.parse(localStorage.getItem("lmp-prefs-v1") || "{}");
     if (p.capAuto === true || p.capAuto === false) cap.auto = p.capAuto;
     if (["ko", "en", "ja", "zh", "es"].includes(p.capAutoTo)) cap.autoTo = p.capAutoTo;
   } catch (_) {}
@@ -14674,10 +14723,10 @@ window.__viewer.manga = {
   capSavePrefs = function () {
     _v21bSave();
     try {
-      const raw = JSON.parse(localStorage.getItem("mhv-prefs-v1") || "{}");
+      const raw = JSON.parse(localStorage.getItem("lmp-prefs-v1") || "{}");
       if (cap.auto === true || cap.auto === false) raw.capAuto = cap.auto;
       raw.capAutoTo = cap.autoTo || "ko";
-      localStorage.setItem("mhv-prefs-v1", JSON.stringify(raw));
+      localStorage.setItem("lmp-prefs-v1", JSON.stringify(raw));
     } catch (_) {}
   };
 
@@ -15797,7 +15846,7 @@ window.__viewer.manga = {
 })();
 
 /*V21CJS-END*/
-/* ===== v21.3: 받기 안정화 · 오프라인 · 가벼운 화면 ===== */
+/* ===== v1.0-dev.1: 받기 안정화 · 오프라인 · 가벼운 화면 ===== */
 (function v21dSolidDl() {
   const CHUNK = 4 * 1024 * 1024;
   const STALL_MS = 25000;
@@ -16087,7 +16136,7 @@ window.__viewer.manga = {
     if (!el) {
       el = document.createElement("div");
       el.id = "mhvOffline";
-      el.className = "mhv-offline hidden";
+      el.className = "lmp-offline hidden";
       el.setAttribute("role", "status");
       document.body.appendChild(el);
     }

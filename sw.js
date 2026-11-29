@@ -1,9 +1,9 @@
-/* 만화뷰어 service worker: cache-first, versioned, engine precache with progress */
-const CACHE_VERSION = "mhv-pwa-v21d";
+/* LUNERA MULTIPLAYER service worker: cache-first, versioned, engine precache with progress */
+const CACHE_VERSION = "lmp-pwa-v1a";
 // BGM files live in their own cache that survives app updates (no 19MB re-download per version)
-const BGM_CACHE = "mhv-bgm-v1";
+const BGM_CACHE = "lmp-bgm-v1";
 // Caption / translation models (transformers.js + ONNX) survive app updates
-const ML_CACHE_PREFIXES = ["mhv-ml-", "transformers", "huggingface", "tesseract"];
+const ML_CACHE_PREFIXES = ["lmp-ml-", "transformers", "huggingface", "tesseract"];
 // Engine files that did not change since the previous version can be copied from the old cache
 // (fast update, works even on a weak connection). Files listed here are always re-downloaded.
 const ENGINE_CHANGED = new Set(["./vendor/ffmpeg-worker.js"]);
@@ -37,6 +37,7 @@ function toAbs(path) {
 async function broadcast(data) {
   const clients = await self.clients.matchAll({ includeUncontrolled: true, type: "window" });
   for (const c of clients) {
+    if (!c.url.startsWith(self.registration.scope)) continue;
     try { c.postMessage(data); } catch (_) {}
   }
 }
@@ -112,7 +113,7 @@ self.addEventListener("install", (event) => {
     // reuse unchanged engine files from an older cache
     const reused = new Set();
     try {
-      const olds = (await caches.keys()).filter((k) => k.startsWith("mhv-pwa-") && k !== CACHE_VERSION);
+      const olds = (await caches.keys()).filter((k) => k.startsWith("lmp-pwa-") && k !== CACHE_VERSION);
       for (const rel of ENGINE_ASSETS) {
         if (ENGINE_CHANGED.has(rel)) continue;
         const url = toAbs(rel);
@@ -163,7 +164,7 @@ self.addEventListener("activate", (event) => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
     const keepCache = (k) => k === CACHE_VERSION || k === BGM_CACHE || ML_CACHE_PREFIXES.some((p) => k === p || k.startsWith(p));
-    await Promise.all(keys.filter((k) => !keepCache(k)).map((k) => caches.delete(k)));
+    await Promise.all(keys.filter((k) => k.startsWith("lmp-pwa-") && !keepCache(k)).map((k) => caches.delete(k)));
     await self.clients.claim();
     await broadcast({ type: "sw-activated", cache: CACHE_VERSION });
   })());
@@ -174,7 +175,7 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
   if (url.protocol !== "http:" && url.protocol !== "https:") return;
   // Never intercept cross-origin model/CDN fetches (huggingface, xet/cas-bridge, tessdata, jsdelivr).
-  if (url.origin !== self.location.origin) return;
+  if (url.origin !== self.location.origin || !url.href.startsWith(self.registration.scope)) return;
   // Bare UUID paths are not app assets (WebKit/Playwright file routes). Let the browser handle them.
   if (/^\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/?$/i.test(url.pathname)) return;
 

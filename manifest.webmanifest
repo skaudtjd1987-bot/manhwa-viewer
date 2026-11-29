@@ -1,7 +1,7 @@
 {
-  "name": "만화뷰어",
-  "short_name": "만화뷰어",
-  "description": "만화·영상 뷰어. 한 번 열면 인터넷 없이도 사용할 수 있습니다.",
+  "name": "LUNERA MULTIPLAYER",
+  "short_name": "LUNERA",
+  "description": "만화·영상·음악 멀티플레이어 — 독립 개발판",
   "lang": "ko",
   "dir": "ltr",
   "start_url": "./",
