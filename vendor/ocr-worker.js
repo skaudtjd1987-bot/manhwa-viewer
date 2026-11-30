@@ -25,19 +25,19 @@ async function getWorker(langs) {
       else if (m.status === "recognizing text" && typeof m.progress === "number") prog(30 + m.progress * 65, "글자를 읽는 중");
     },
     errorHandler: () => {},
-    cacheMethod: "webcache",
+    cacheMethod: "write",
     gzip: true,
   });
   workerLangs = key;
   return worker;
 }
 
-function clusterWords(words, W, H) {
+function clusterWords(words, W, H, vertical = false) {
   const usable = (words || []).filter((w) => {
     const t = String(w.text || "").trim();
     if (!t || t.length === 0) return false;
     const conf = w.confidence == null ? 80 : w.confidence;
-    if (conf < 35) return false;
+    if (conf < (vertical && /[\u3040-\u30ff\u3400-\u9fff]/.test(t) ? 12 : 30)) return false;
     const b = w.bbox || {};
     const w0 = (b.x1 || 0) - (b.x0 || 0), h0 = (b.y1 || 0) - (b.y0 || 0);
     return w0 > 4 && h0 > 4;
@@ -68,7 +68,7 @@ function clusterWords(words, W, H) {
   return groups.map((g) => {
     const bb = union(g);
     const texts = g.map((w) => String(w.text || "").trim()).filter(Boolean);
-    const tall = (bb.y1 - bb.y0) > (bb.x1 - bb.x0) * 1.35;
+    const tall = vertical || (bb.y1 - bb.y0) > (bb.x1 - bb.x0) * 1.35;
     const hasCJK = texts.some((t) => /[\u3040-\u30ff\u3400-\u9fff]/.test(t));
     if(tall && hasCJK) g.sort((a,b)=>{const dx=b.bbox.x0-a.bbox.x0;const tol=Math.max(5,Math.min(a.bbox.x1-a.bbox.x0,b.bbox.x1-b.bbox.x0)*.5);return Math.abs(dx)>tol?dx:a.bbox.y0-b.bbox.y0;});
     const ordered=g.map(w=>String(w.text||"").trim()).filter(Boolean);
@@ -80,7 +80,7 @@ function clusterWords(words, W, H) {
       text: ordered.join(tall && hasCJK ? "" : " ").replace(/\s+/g, " ").trim(),
       dir: tall && hasCJK ? "v" : "h",
     };
-  }).filter((b) => b.text && b.w > 0.03 && b.h > 0.02);
+  }).filter((b) => b.text && b.w > (vertical ? 0.004 : 0.015) && b.h > (vertical ? 0.008 : 0.012));
 }
 
 function union(g) {
@@ -94,25 +94,76 @@ function union(g) {
   return { x0: Math.max(0, x0 - pad), y0: Math.max(0, y0 - pad), x1: x1 + pad, y1: y1 + pad };
 }
 
-async function recognize(image, langs, width, height) {
-  cancelled = false;
-  const w = await getWorker(langs || "eng+jpn");
-  if (cancelled) throw new Error("cancelled");
-  await w.setParameters({tessedit_pageseg_mode:langs.includes("jpn_vert")?"3":"11"});
-  const res = await w.recognize(image, { rotateAuto: false });
-  const data = res && res.data || {};
-  const W = Number(width)||data.imageWidth||(image&&image.width)||1;
-  const H = Number(height)||data.imageHeight||(image&&image.height)||1;
-  const words = (data.words || []).map((wd) => ({
-    text: wd.text,
-    confidence: wd.confidence,
-    bbox: wd.bbox,
-  }));
-  const bubbles = clusterWords(words, W, H);
-  if(!bubbles.length && data.lines) {
-    return data.lines.filter(l=>l.bbox&&String(l.text||"").trim()).map(l=>({x:l.bbox.x0/W,y:l.bbox.y0/H,w:(l.bbox.x1-l.bbox.x0)/W,h:(l.bbox.y1-l.bbox.y0)/H,text:l.text.trim(),dir:langs.includes("jpn_vert")?"v":"h"}));
+function extract(data, W, H, vertical) {
+  const words = Array.isArray(data.words) ? data.words.slice() : [];
+  const lines = Array.isArray(data.lines) ? data.lines.slice() : [];
+  if (!words.length || !lines.length) {
+    const nestedWords=[], nestedLines=[];
+    for (const block of data.blocks || []) for (const para of block.paragraphs || []) for (const line of para.lines || []) {
+      nestedLines.push(line); for (const word of line.words || []) nestedWords.push(word);
+    }
+    if (!words.length) words.push(...nestedWords);
+    if (!lines.length) lines.push(...nestedLines);
   }
-  return bubbles;
+  const valid = o => o && o.bbox && [o.bbox.x0,o.bbox.y0,o.bbox.x1,o.bbox.y1].every(Number.isFinite) && o.bbox.x1>o.bbox.x0 && o.bbox.y1>o.bbox.y0 && String(o.text||"").trim();
+  let bubbles = clusterWords(words.filter(valid),W,H,vertical);
+  if (!bubbles.length) bubbles=lines.filter(valid).map(l=>({x:l.bbox.x0/W,y:l.bbox.y0/H,w:(l.bbox.x1-l.bbox.x0)/W,h:(l.bbox.y1-l.bbox.y0)/H,text:l.text.trim(),dir:vertical?"v":"h"}));
+  return bubbles.map(b=>{const x=Math.max(0,Math.min(1,b.x)),y=Math.max(0,Math.min(1,b.y));return {...b,x,y,w:Math.min(1-x,b.w),h:Math.min(1-y,b.h)};}).filter(b=>b.w>0&&b.h>0);
+}
+function score(bubbles, japanese) {
+  const s=bubbles.map(b=>b.text).join("");
+  return japanese ? (s.match(/[\u3040-\u30ff\u3400-\u9fff]/g)||[]).length : (s.match(/[\p{L}\p{N}]/gu)||[]).length;
+}
+async function pass(w,image,W,H,psm,vertical){
+  if(cancelled) throw Error("cancelled");
+  await w.setParameters({tessedit_pageseg_mode:String(psm)});
+  const res=await w.recognize(image,{rotateAuto:false},{text:true,blocks:true,tsv:true});
+  return extract(res&&res.data||{},W,H,vertical);
+}
+async function recognize(image, langs, width, height) {
+  cancelled=false;
+  const W=Number(width)||1,H=Number(height)||1;
+  const japanese=langs.includes("jpn"),vertical=langs.includes("jpn_vert");
+  let best=[],bestScore=0, completed=0,lastError;
+  const consider=arr=>{const n=score(arr,japanese);if(n>bestScore){best=arr;bestScore=n;}};
+  async function tryPass(w,img,ww,hh,psm,v){
+    const out=await pass(w,img,ww,hh,psm,v); completed++; return out;
+  }
+  const w=await getWorker(langs||"eng");
+  for (const psm of vertical?[3,11,5]:[11,3]) {
+    try{consider(await tryPass(w,image,W,H,psm,vertical));}catch(e){if(cancelled)throw e;lastError=e;}
+    if(bestScore>=12)break;
+  }
+  if(vertical && bestScore<6 && typeof createImageBitmap==="function" && typeof OffscreenCanvas==="function"){
+    let bmp;
+    try {
+      prog(30,"만화 컷을 나누어 세로쓰기 재인식");
+      bmp=await createImageBitmap(image);
+      const found=[];
+      for(let row=0;row<2;row++)for(let col=1;col>=0;col--){
+        if(cancelled)throw Error("cancelled");
+        const x=Math.max(0,Math.floor(W*col/2-W*.035)),y=Math.max(0,Math.floor(H*row/2-H*.035));
+        const tw=Math.min(W-x,Math.ceil(W*.57)),th=Math.min(H-y,Math.ceil(H*.57));
+        if(tw<10||th<10)continue;
+        const scale=Math.min(2,Math.max(1,1600/Math.max(tw,th)));
+        const cw=Math.round(tw*scale),ch=Math.round(th*scale);
+        const cv=new OffscreenCanvas(cw,ch);cv.getContext("2d").drawImage(bmp,x,y,tw,th,0,0,cw,ch);
+        const tile=await cv.convertToBlob({type:"image/png"});
+        let out=await tryPass(w,tile,cw,ch,5,true);
+        if(score(out,true)<2)out=await tryPass(w,tile,cw,ch,11,true);
+        for(const b of out){
+          const p={...b,x:(x+b.x*tw)/W,y:(y+b.y*th)/H,w:b.w*tw/W,h:b.h*th/H};
+          if(!found.some(q=>q.text===p.text&&Math.abs(q.x-p.x)<.06&&Math.abs(q.y-p.y)<.06))found.push(p);
+        }
+      }
+      consider(found);
+    }catch(e){if(cancelled)throw e;lastError=e;}finally{if(bmp&&bmp.close)bmp.close();}
+  }
+  if(vertical && bestScore<6){
+    try{prog(35,"일본어 일반 모델로 재인식");const h=await getWorker("jpn");consider(await tryPass(h,image,W,H,11,false));}catch(e){if(cancelled)throw e;lastError=e;}
+  }
+  if(!completed&&lastError)throw lastError;
+  return best.sort((a,b)=>Math.abs(a.y-b.y)>.10?a.y-b.y:vertical?b.x-a.x:a.x-b.x);
 }
 
 self.onmessage = async (ev) => {

@@ -1,5 +1,5 @@
 /* LUNERA MULTIPLAYER service worker: cache-first, versioned, engine precache with progress */
-const CACHE_VERSION = "lmp-pwa-v1n";
+const CACHE_VERSION = "lmp-pwa-v1o";
 // BGM files live in their own cache that survives app updates (no 19MB re-download per version)
 const BGM_CACHE = "lmp-bgm-v1";
 // Caption / translation models (transformers.js + ONNX) survive app updates
