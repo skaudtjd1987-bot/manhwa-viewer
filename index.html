@@ -2213,8 +2213,8 @@ body.v19-focus #bgmNp { opacity: 0; }
 #dlAdv[open] > summary::after { content: "▴"; }
 .cap-src-lab { display: block; margin: 8px 0 6px; font-size: 12.5px; font-weight: 700; color: var(--text2); }
 
-/* ===== v1.2.1 polish ===== */
-/* ===== v1.2.1 polish + offline + download errors ===== */
+/* ===== v1.3.0 polish ===== */
+/* ===== v1.3.0 polish + offline + download errors ===== */
 :root { --accent: #d6455a; }
 #btnDlAll { letter-spacing: -0.02em; }
 #btnDlAll small { display: block; font-size: 12px; font-weight: 600; opacity: .92; margin-top: 2px; }
@@ -2395,6 +2395,19 @@ button, .chip, .seg button, .lib-tab { touch-action: manipulation; }
 .lmp-install span{flex:1;min-width:0}.lmp-install b{display:block;font-size:13px}.lmp-install small{display:block;color:#b8c7df;font-size:10px;margin-top:3px}.lmp-install:active{background:#374b70}
 #lmpInstallHelp{padding:10px 2px 16px;color:var(--text)}#lmpInstallHelp ol{padding-left:23px;line-height:1.8;font-size:14px}#lmpInstallHelp p{line-height:1.6;color:var(--text2);font-size:13px}#lmpInstallHelp .btn-secondary{width:100%;margin-top:10px}#lmpInstallHelp input{width:100%;min-width:0;border:1px solid var(--border);background:var(--surface2);padding:12px;border-radius:10px;font-size:12px;color:var(--text);user-select:text;-webkit-user-select:text}
 
+
+.lmp-quick{margin-top:12px;border:1px solid #8ca0ca35;border-radius:20px;background:linear-gradient(145deg,#19243b,#10192a);padding:14px}
+.lmp-quick header{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+.lmp-quick header b{font-size:13px;color:#efdbb6;letter-spacing:.06em}.lmp-quick header small{font-size:10px;color:#b5c3de}
+.lmp-quick .lmp-quick-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.lmp-quick button{min-height:46px;text-align:left;border:1px solid #8194b33d;border-radius:12px;background:#b8c8e90b;padding:9px 11px;font-size:12px;color:#f1f3ff;font-weight:650;min-width:0}
+.lmp-quick button:active{background:#8399d32b}.lmp-quick button:disabled{opacity:.45}
+.lmp-quick button small{display:block;margin-top:4px;font-size:10px;color:#b8c5dd;font-weight:400;overflow-wrap:anywhere}
+.lmp-quick .lmp-ai-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0 0}
+.lmp-quick .lmp-ai-row select{min-width:0;flex:1;min-height:44px;border:1px solid #869bca55;border-radius:12px;background:#141f34;color:#e7edf9;padding:7px;font:inherit;font-size:13px}
+.lmp-quick .lmp-ai-row button{flex:none;text-align:center}
+.lmp-quick .lmp-ai-status{font-size:11px;color:#b5c3de;line-height:1.5;margin:9px 0 0;min-height:16px}
+
 </style>
 </head>
 <body>
@@ -2450,7 +2463,7 @@ button, .chip, .seg button, .lib-tab { touch-action: manipulation; }
       <div id="prefixFix" class="prefix-fix hidden"><span></span><button type="button" id="btnPrefixFix">이름 앞 날짜 빼기</button></div>
       <p class="ex-hint" id="photoHint">사진 앱에서 손가락을 밀어 여러 장을 한 번에 선택할 수 있습니다.</p>
       <div id="storageMeter" class="storage-meter"></div>
-      <div class="app-ver" id="appVer">LUNERA EDITION · v1.2.1</div>
+      <div class="app-ver" id="appVer">LUNERA EDITION · v1.3.0</div>
     </div>
     <div id="exSelectBar" class="ex-select hidden">
       <button type="button" id="btnSelectAll">전체 선택</button>
@@ -2460,7 +2473,7 @@ button, .chip, .seg button, .lib-tab { touch-action: manipulation; }
       <button type="button" id="btnCancelSelect">취소</button>
     </div>
     <div id="exScroll" class="scroll">
-      <section id="lmpAtlas" class="lmp-atlas" aria-label="루네라 미디어 스테이션"><div class="lmp-atlas-hero"><svg class="lmp-moon" viewBox="0 0 140 140" aria-hidden="true"><circle cx="70" cy="70" r="61" stroke="#a8b9df" stroke-opacity=".3" fill="none"/><circle cx="70" cy="70" r="53" stroke="#d9c48c" stroke-opacity=".6" fill="none" stroke-dasharray="1 6"/><path d="M83 20A51 51 0 1 0 119 100 43 43 0 0 1 83 20Z" fill="#e9dcb9"/><path d="M104 30v24m-12-12h24M25 19v12m-6-6h12M119 74v12m-6-6h12" stroke="#f3e6c7" stroke-width="1.5"/></svg><div><span class="lmp-kicker">THE CLOWN ARTS · ORIGINAL</span><h2>LUNERA<br>MULTIPLAYER</h2><p class="lmp-sub">NOCTURNE EDITION</p><p class="lmp-caption">나만의 미디어 서재. 읽고, 보고, 듣고, 통역하다.</p><span class="lmp-version">v1.2.1 · MEDIA STATION</span></div></div><nav class="lmp-stations" aria-label="미디어 바로가기"><button type="button" class="lmp-station" data-station="comic"><svg viewBox="0 0 24 24"><path d="M12 5v15M3 4c4-1 6 0 9 2 3-2 5-3 9-2v15c-4-1-6 0-9 2-3-2-5-3-9-2Z"/></svg><b>COMIC STUDIO</b><small>만화 · 사진 · 압축파일</small></button><button type="button" class="lmp-station" data-station="cinema"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m10 8 6 4-6 4Z"/></svg><b>CINEMA</b><small>영상 · 선행 통역 자막</small></button><button type="button" class="lmp-station" data-station="music"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M12 3v3M21 12h-3"/></svg><b>LUNERA MUSIC</b><small>루네라 음원 · 플레이리스트</small></button><button type="button" class="lmp-station" data-station="ai"><svg viewBox="0 0 24 24"><path d="M3 12h2l2-6 3 12 3-14 3 16 3-8h2"/></svg><b>AI INTERPRETER</b><small>언어 모델 · OCR · 자막</small></button></nav><button type="button" id="lmpInstallBtn" class="lmp-install"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M12 7v10M7 12h10"/></svg><span><b>홈 화면에 추가</b><small>루네라를 독립 앱처럼 열기</small></span><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button><div class="lmp-atlas-status" role="status"><span class="lmp-dot"></span><span id="lmpAtlasStatus">연결 상태 확인 중</span></div></section>
+      <section id="lmpAtlas" class="lmp-atlas" aria-label="루네라 미디어 스테이션"><div class="lmp-atlas-hero"><svg class="lmp-moon" viewBox="0 0 140 140" aria-hidden="true"><circle cx="70" cy="70" r="61" stroke="#a8b9df" stroke-opacity=".3" fill="none"/><circle cx="70" cy="70" r="53" stroke="#d9c48c" stroke-opacity=".6" fill="none" stroke-dasharray="1 6"/><path d="M83 20A51 51 0 1 0 119 100 43 43 0 0 1 83 20Z" fill="#e9dcb9"/><path d="M104 30v24m-12-12h24M25 19v12m-6-6h12M119 74v12m-6-6h12" stroke="#f3e6c7" stroke-width="1.5"/></svg><div><span class="lmp-kicker">THE CLOWN ARTS · ORIGINAL</span><h2>LUNERA<br>MULTIPLAYER</h2><p class="lmp-sub">NOCTURNE EDITION</p><p class="lmp-caption">나만의 미디어 서재. 읽고, 보고, 듣고, 통역하다.</p><span class="lmp-version">v1.3.0 · MEDIA STATION</span></div></div><nav class="lmp-stations" aria-label="미디어 바로가기"><button type="button" class="lmp-station" data-station="comic"><svg viewBox="0 0 24 24"><path d="M12 5v15M3 4c4-1 6 0 9 2 3-2 5-3 9-2v15c-4-1-6 0-9 2-3-2-5-3-9-2Z"/></svg><b>COMIC STUDIO</b><small>만화 · 사진 · 압축파일</small></button><button type="button" class="lmp-station" data-station="cinema"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m10 8 6 4-6 4Z"/></svg><b>CINEMA</b><small>영상 · 선행 통역 자막</small></button><button type="button" class="lmp-station" data-station="music"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M12 3v3M21 12h-3"/></svg><b>LUNERA MUSIC</b><small>루네라 음원 · 플레이리스트</small></button><button type="button" class="lmp-station" data-station="ai"><svg viewBox="0 0 24 24"><path d="M3 12h2l2-6 3 12 3-14 3 16 3-8h2"/></svg><b>AI INTERPRETER</b><small>언어 모델 · OCR · 자막</small></button></nav><button type="button" id="lmpInstallBtn" class="lmp-install"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M12 7v10M7 12h10"/></svg><span><b>홈 화면에 추가</b><small>루네라를 독립 앱처럼 열기</small></span><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button><section class="lmp-quick" id="lmpQuickMusic"><header><b>MUSIC LIBRARY</b><small id="lmpQuickCounts">목록 확인 중</small></header><div class="lmp-quick-grid"><button type="button" id="lmpQuickSaved">오프라인 음악<small id="lmpQuickSavedCount">저장 확인 중</small></button><button type="button" id="lmpQuickPlaylist">내 플레이리스트<small>재생목록 관리</small></button><button type="button" id="lmpQuickSelect">LUNERA SELECT<small>대표곡 바로 재생</small></button><button type="button" id="lmpQuickAll">전체 카탈로그<small>음원 검색 · 감상</small></button></div></section><section class="lmp-quick" id="lmpQuickAI"><header><b>INTERPRETER READY CHECK</b><small>언어별 준비</small></header><div class="lmp-ai-row"><select id="lmpQuickLanguage" aria-label="영상 원어"><option value="ja">일본어 → 한국어</option><option value="en">영어 → 한국어</option><option value="zh">중국어 → 한국어</option><option value="es">스페인어 → 한국어</option><option value="ko">한국어 받아쓰기</option></select><button type="button" id="lmpQuickPrepare">모델 준비</button></div><p class="lmp-ai-status" id="lmpQuickAIStatus" role="status">저장 상태 확인 중…</p></section><div class="lmp-atlas-status" role="status"><span class="lmp-dot"></span><span id="lmpAtlasStatus">연결 상태 확인 중</span></div></section>
       <div id="emptyState" class="empty">
         <h2>LUNERA MULTIPLAYER</h2>
         <p>사진을 앱에 보관해 두면, 다음에 열 때 다시 고르지 않아도 바로 볼 수 있습니다.</p>
@@ -5660,7 +5673,7 @@ function applyReaderLook() {
 }
 
 /* ========== Book page curl ========== */
-const PWA_CACHE = "lmp-pwa-v1k";
+const PWA_CACHE = "lmp-pwa-v1l";
 const TURN_EFFECTS = ["curl", "slide", "none"];
 
 const flip = {
@@ -9549,7 +9562,7 @@ function updateReadProg() {
 }
 
 /* ===== v15: 시리즈·태그/검색, 시크릿 서재(PIN), 자동 넘김, 책갈피 메모 ===== */
-var APP_VER = "v1.2.1";
+var APP_VER = "v1.3.0";
 var META_KEY = "lmp-albummeta-v1", SECRET_KEY = "lmp-secret-v1", RECENT_KEY = "lmp-recent-v1";
 function v15Load(k, d) { try { const v = JSON.parse(localStorage.getItem(k) || "null"); return v && typeof v === "object" ? v : d; } catch (_) { return d; } }
 function v15Save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} }
@@ -10221,8 +10234,23 @@ async function bgmResolveRef(ref) {
   try { await bgmCatalog(); } catch (_) { return null; }
   return (ref.kind === "builtin" ? bgmBuiltinTracks() : bgmLuneraTracks()).find((t) => t.id === ref.id) || null;
 }
+
+function lmpPreferStored(t,built,saved){
+ if(t&&t.kind==="lunera"&&saved.has(t.id))return built.get(t.id)||t;
+ return t;
+}
+function lmpPlayableTrack(t,online,saved){return !!t&&(online||t.kind==="local"||(t.kind==="builtin"&&saved.has(t.id)));}
+function lmpNormalizeQueue(q,built,saved){
+ const seen=new Set(),out=[];
+ for(const t of q||[]){const a=lmpPreferStored(t,built,saved);if(!a)continue;const k=a.kind+":"+a.id;if(!seen.has(k)){seen.add(k);out.push(a);}}
+ return out;
+}
 async function bgmPlayTrack(t, queue) {
   if (!t) return false;
+  const built=new Map(bgmBuiltinTracks().map(x=>[x.id,x]));
+  t=lmpPreferStored(t,built,bgm.cached);
+  if(!lmpPlayableTrack(t,navigator.onLine!==false,bgm.cached)){toast("오프라인에 저장된 음원이 아닙니다",1800);return false;}
+  if(queue)queue=lmpNormalizeQueue(queue,built,bgm.cached);
   if (queue) { bgm.queue = queue; bgm.idx = queue.findIndex((x) => bgmSameTrack(x, t)); }
   else if (!bgm.queue.some((x) => bgmSameTrack(x, t))) { bgm.queue = [t]; bgm.idx = 0; }
   else bgm.idx = bgm.queue.findIndex((x) => bgmSameTrack(x, t));
@@ -10259,13 +10287,14 @@ function lmpQueueTarget(q,index,d,online,saved,shufflePick){
  return -1;
 }
 function bgmStep(d, auto) {
-  const q=bgm.queue;
+  const built=new Map(bgmBuiltinTracks().map(x=>[x.id,x]));
+  const q=bgm.queue.map(t=>lmpPreferStored(t,built,bgm.cached));
   if(!q.length){if(!auto)toast("재생목록에 곡을 먼저 선택해 주세요",1500);return;}
   const shuffled=bgmPrefs.repeat==="shuffle"&&d>0&&q.length>1?bgmShuffleNext():null;
   const i=lmpQueueTarget(q,bgm.idx,d,navigator.onLine!==false,bgm.cached,shuffled);
   if(i<0){if(!auto)toast("오프라인에서 재생할 수 있는 곡이 없습니다",1600);return;}
   if(i===bgm.idx){bgmAudio.currentTime=0;}
-  return bgmPlayTrack(q[i]);
+  return bgmPlayTrack(q[i],q);
 }
 function bgmApplyVolume() { bgmAudio.volume = Math.max(0, Math.min(1, bgmPrefs.volume)); bgmAudio.muted = !!bgmPrefs.muted; }
 function bgmUpdateMediaSession() {
@@ -11393,7 +11422,8 @@ async function bplPlay(id, opt) {
   const p = bplGet(id); if (!p) return false;
   if (p.items.some((i) => i.kind === "local") && !bgm.local.length) await bgmLoadLocal();
   try { await bgmCatalog(); } catch (_) {}
-  const q = bplPlayable(p);
+  const raw=bplPlayable(p),built=new Map(bgmBuiltinTracks().map(x=>[x.id,x]));
+  const q=lmpNormalizeQueue(raw,built,bgm.cached).filter(t=>lmpPlayableTrack(t,navigator.onLine!==false,bgm.cached));
   if (!q.length) { toast(p.items.length ? "재생할 수 있는 곡이 없어요" : "먼저 곡을 담아 주세요", 1500); return false; }
   bgmSetCtx({ pl: id });
   let i = typeof opt.start === "number" ? Math.max(0, Math.min(q.length - 1, opt.start)) : 0;
@@ -16139,7 +16169,7 @@ function lmpLiveOwnCues(cues,start,end,duration){
 })();
 
 /*V21CJS-END*/
-/* ===== v1.2.1: 받기 안정화 · 오프라인 · 가벼운 화면 ===== */
+/* ===== v1.3.0: 받기 안정화 · 오프라인 · 가벼운 화면 ===== */
 (function v21dSolidDl() {
   const CHUNK = 4 * 1024 * 1024;
   const STALL_MS = 25000;
@@ -16525,6 +16555,32 @@ function lmpLiveOwnCues(cues,start,end,duration){
  }
  btn.addEventListener("click",async()=>{if(isInstalled()){paint();return;}if(pending){const e=pending;pending=null;try{await e.prompt();const choice=await e.userChoice;if(choice&&choice.outcome==="accepted")return;}catch(_){} }guide();});
  paint();
+})();
+
+
+(function lmpQuickInit(){
+ const $q=id=>document.getElementById(id);let busy=false,rev=0,checkTimer=0;
+ const lang=$q("lmpQuickLanguage"),status=$q("lmpQuickAIStatus"),prepare=$q("lmpQuickPrepare");
+ const speech=["asr-small","asr-base","asr-tiny","asr-turbo"];
+ const mt={ja:["mt-ja-en","mt-en-ko"],en:["mt-en-ko"],zh:["mt-zh-en","mt-en-ko"],es:["mt-es-en","mt-en-ko"],ko:[]};
+ const wantSpeech=()=>/iPhone/.test(navigator.userAgent||"")?"asr-base":"asr-small";
+ async function fileReady(id){const pack=dlPack(id);if(!pack||!pack.files||!pack.files.length)return false;const files=pack.files.filter(f=>!f.optional);if(!files.length)return false;for(const f of files){const r=await dlCached(f.url);if(!r||r.status!==200||r.headers.get("content-range"))return false;}return true;}
+ async function inspect(){const token=++rev,selected=lang.value;let asr=null;for(const id of [wantSpeech(),...speech.filter(x=>x!==wantSpeech())]){if(await fileReady(id)){asr=id;break;}}const missing=[];if(!asr)missing.push(wantSpeech());for(const id of mt[selected]||[]){if(!await fileReady(id))missing.push(id);}if(token!==rev)return null;const names=missing.map(id=>dlPack(id)?.name||id);status.textContent=busy?"모델 준비 진행 중…":missing.length?"필요한 모델: "+names.join(" · "):"필요 모델 파일 저장 확인 · 실제 AI 실행은 별도 검증";prepare.disabled=busy||!missing.length||navigator.onLine===false;prepare.textContent=busy?"준비 중…":missing.length?"모델 준비":"저장 확인";return missing;}
+ const safeInspect=()=>inspect().catch(()=>{status.textContent="모델 상태를 확인하지 못했어요";prepare.disabled=busy||navigator.onLine===false;});
+ const refresh=()=>{const all=bgmBuiltinTracks(),saved=all.filter(t=>bgm.cached.has(t.id)),picks=lmpFeatured(all);$q("lmpQuickCounts").textContent=bgm.cat?(bgm.cat.tracks||[]).length+"곡":"목록 불러오는 중";$q("lmpQuickSavedCount").textContent=saved.length+"곡 저장 확인";$q("lmpQuickSaved").disabled=!saved.length;$q("lmpQuickSelect").disabled=!lmpEditionQueue(picks,navigator.onLine!==false,bgm.cached).length;};
+ const play=q=>{if(!q.length)return;bgmSetCtx({tab:"builtin",lang:"all"});bgmPlayTrack(q[0],q);};
+ $q("lmpQuickSaved").onclick=()=>play(bgmBuiltinTracks().filter(t=>bgm.cached.has(t.id)));
+ $q("lmpQuickPlaylist").onclick=()=>openBgmPlayer("playlists");
+ $q("lmpQuickSelect").onclick=()=>play(lmpEditionQueue(lmpFeatured(bgmBuiltinTracks()),navigator.onLine!==false,bgm.cached));
+ $q("lmpQuickAll").onclick=()=>openBgmPlayer("lunera");
+ lang.onchange=safeInspect;
+ prepare.onclick=async()=>{if(busy||navigator.onLine===false)return;const missing=await inspect();if(!missing||!missing.length||busy)return;busy=true;lang.disabled=true;prepare.disabled=true;try{for(let i=0;i<missing.length;i++){const id=missing[i];status.textContent=(i+1)+"/"+missing.length+" · "+(dlPack(id)?.name||id)+" 저장 중";await dlDownload(id);if(!await fileReady(id)){toast("다운로드 관리에서 이어서 받아 주세요",2000);break;}}}catch(e){toast("모델 준비 실패",1800);}finally{busy=false;lang.disabled=false;safeInspect();}};
+ dlOn(()=>{if(!busy){clearTimeout(checkTimer);checkTimer=setTimeout(safeInspect,700);}});
+ window.addEventListener("online",()=>{refresh();safeInspect();});window.addEventListener("offline",()=>{refresh();safeInspect();});
+ document.addEventListener("visibilitychange",()=>{if(!document.hidden){refresh();safeInspect();}});
+ bgmAudio.addEventListener("playing",()=>setTimeout(refresh,1200));
+ const oldRefresh=bgmRefreshCached;bgmRefreshCached=async function(){try{return await oldRefresh.apply(this,arguments);}finally{refresh();}};
+ bgmCatalog().then(()=>bgmRefreshCached()).catch(refresh);refresh();safeInspect();
 })();
 
 window.addEventListener("pagehide", () => { saveVideoPos(); saveReaderPos(); });
