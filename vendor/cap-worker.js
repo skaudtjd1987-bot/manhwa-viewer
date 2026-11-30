@@ -422,7 +422,7 @@ async function translateMangaDirect(texts,src){
       const r=await pipe(input,{src_lang:src,tgt_lang:"ko",max_new_tokens:Math.min(72,Math.max(20,input.length*2)),num_beams:1,do_sample:false});
       const s=r?.[0]?.translation_text||"";
       out.push(goodKorean(s)?s.trim():null);
-    }catch(e){out.push(null);}
+    }catch(e){throw Error("직접 번역 추론: "+String(e.message||e));}
   }
   return out;
 }
