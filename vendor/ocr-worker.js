@@ -17,7 +17,7 @@ async function getWorker(langs) {
   worker = await Tesseract.createWorker(key, 1, {
     langPath: LANG_PATH,
     workerPath: "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js",
-    corePath: "https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/tesseract-core-simd.wasm.js",
+    corePath: "https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1",
     logger: (m) => {
       if (!m) return;
       if (m.status === "loading language traineddata") prog(10, "문자 언어 팩을 여는 중");
@@ -70,12 +70,14 @@ function clusterWords(words, W, H) {
     const texts = g.map((w) => String(w.text || "").trim()).filter(Boolean);
     const tall = (bb.y1 - bb.y0) > (bb.x1 - bb.x0) * 1.35;
     const hasCJK = texts.some((t) => /[\u3040-\u30ff\u3400-\u9fff]/.test(t));
+    if(tall && hasCJK) g.sort((a,b)=>{const dx=b.bbox.x0-a.bbox.x0;const tol=Math.max(5,Math.min(a.bbox.x1-a.bbox.x0,b.bbox.x1-b.bbox.x0)*.5);return Math.abs(dx)>tol?dx:a.bbox.y0-b.bbox.y0;});
+    const ordered=g.map(w=>String(w.text||"").trim()).filter(Boolean);
     return {
       x: bb.x0 / W,
       y: bb.y0 / H,
       w: (bb.x1 - bb.x0) / W,
       h: (bb.y1 - bb.y0) / H,
-      text: texts.join(tall && hasCJK ? "" : " ").replace(/\s+/g, " ").trim(),
+      text: ordered.join(tall && hasCJK ? "" : " ").replace(/\s+/g, " ").trim(),
       dir: tall && hasCJK ? "v" : "h",
     };
   }).filter((b) => b.text && b.w > 0.03 && b.h > 0.02);
@@ -96,7 +98,8 @@ async function recognize(image, langs, width, height) {
   cancelled = false;
   const w = await getWorker(langs || "eng+jpn");
   if (cancelled) throw new Error("cancelled");
-  const res = await w.recognize(image, { rotateAuto: true });
+  await w.setParameters({tessedit_pageseg_mode:langs.includes("jpn_vert")?"3":"11"});
+  const res = await w.recognize(image, { rotateAuto: false });
   const data = res && res.data || {};
   const W = Number(width)||data.imageWidth||(image&&image.width)||1;
   const H = Number(height)||data.imageHeight||(image&&image.height)||1;
@@ -105,9 +108,9 @@ async function recognize(image, langs, width, height) {
     confidence: wd.confidence,
     bbox: wd.bbox,
   }));
-  let bubbles = clusterWords(words, W, H);
-  if (!bubbles.length && data.text && String(data.text).trim()) {
-    bubbles = [{ x: 0.15, y: 0.15, w: 0.7, h: 0.2, text: String(data.text).trim(), dir: "h" }];
+  const bubbles = clusterWords(words, W, H);
+  if(!bubbles.length && data.lines) {
+    return data.lines.filter(l=>l.bbox&&String(l.text||"").trim()).map(l=>({x:l.bbox.x0/W,y:l.bbox.y0/H,w:(l.bbox.x1-l.bbox.x0)/W,h:(l.bbox.y1-l.bbox.y0)/H,text:l.text.trim(),dir:langs.includes("jpn_vert")?"v":"h"}));
   }
   return bubbles;
 }
