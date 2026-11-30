@@ -2213,8 +2213,8 @@ body.v19-focus #bgmNp { opacity: 0; }
 #dlAdv[open] > summary::after { content: "▴"; }
 .cap-src-lab { display: block; margin: 8px 0 6px; font-size: 12.5px; font-weight: 700; color: var(--text2); }
 
-/* ===== v1.0-dev.3 polish ===== */
-/* ===== v1.0-dev.3 polish + offline + download errors ===== */
+/* ===== v1.0-dev.4 polish ===== */
+/* ===== v1.0-dev.4 polish + offline + download errors ===== */
 :root { --accent: #d6455a; }
 #btnDlAll { letter-spacing: -0.02em; }
 #btnDlAll small { display: block; font-size: 12px; font-weight: 600; opacity: .92; margin-top: 2px; }
@@ -2326,7 +2326,7 @@ button, .chip, .seg button, .lib-tab { touch-action: manipulation; }
       <div id="prefixFix" class="prefix-fix hidden"><span></span><button type="button" id="btnPrefixFix">이름 앞 날짜 빼기</button></div>
       <p class="ex-hint" id="photoHint">사진 앱에서 손가락을 밀어 여러 장을 한 번에 선택할 수 있습니다.</p>
       <div id="storageMeter" class="storage-meter"></div>
-      <div class="app-ver" id="appVer">LUNERA EDITION · v1.0-dev.3</div>
+      <div class="app-ver" id="appVer">LUNERA EDITION · v1.0-dev.4</div>
     </div>
     <div id="exSelectBar" class="ex-select hidden">
       <button type="button" id="btnSelectAll">전체 선택</button>
@@ -5532,7 +5532,7 @@ function applyReaderLook() {
 }
 
 /* ========== Book page curl ========== */
-const PWA_CACHE = "lmp-pwa-v1c";
+const PWA_CACHE = "lmp-pwa-v1d";
 const TURN_EFFECTS = ["curl", "slide", "none"];
 
 const flip = {
@@ -9417,7 +9417,7 @@ function updateReadProg() {
 }
 
 /* ===== v15: 시리즈·태그/검색, 시크릿 서재(PIN), 자동 넘김, 책갈피 메모 ===== */
-var APP_VER = "v1.0-dev.3";
+var APP_VER = "v1.0-dev.4";
 var META_KEY = "lmp-albummeta-v1", SECRET_KEY = "lmp-secret-v1", RECENT_KEY = "lmp-recent-v1";
 function v15Load(k, d) { try { const v = JSON.parse(localStorage.getItem(k) || "null"); return v && typeof v === "object" ? v : d; } catch (_) { return d; } }
 function v15Save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} }
@@ -14769,10 +14769,23 @@ window.__viewer.manga = {
 
 /*V21JS-END*/
 /* ===== v21.1: 영상 틀면 자동 자막 (기기 안, 초저노력) ===== */
+
+function lmpLiveWindow(done,focus,duration,step=6){
+ if(!Number.isFinite(duration)||duration<=0)return null;
+ const count=Math.ceil(duration/step),first=Math.min(count-1,Math.max(0,Math.floor((Number(focus)||0)/step)));
+ const finished=i=>done.some(v=>v[0]<=i*step+.01&&v[1]>=Math.min(duration,(i+1)*step)-.01);
+ for(let i=first;i<Math.min(count,first+3);i++)if(!finished(i))return i*step;
+ for(let i=0;i<count;i++)if(!finished(i))return i*step;
+ return null;
+}
+function lmpLiveOwnCues(cues,start,end,duration){
+ return (cues||[]).filter(c=>Number.isFinite(c.start)&&Number.isFinite(c.end)&&c.end>c.start&&(c.start+c.end)/2>=start&&(c.start+c.end)/2<end+(end===duration?.001:0)).map(c=>({start:Math.max(0,c.start),end:Math.min(duration,c.end),text:String(c.text||"")}));
+}
+
 (function v21bAutoCap() {
-  const AUTO_WIN = 16;
-  const AUTO_HOP = 14;
-  const AUTO_AHEAD = 20;
+  const AUTO_WIN = 6;
+  const AUTO_HOP = 6;
+  const AUTO_AHEAD = 18;
   cap.auto = (typeof cap.auto === "boolean") ? cap.auto : null; // null = 모델이 있으면 켜짐
   cap.autoTo = cap.autoTo || "ko";
   cap.autoRun = null;
@@ -14936,16 +14949,11 @@ window.__viewer.manga = {
     }
     return null;
   }
-  function capCoverageOk(rec, dur) {
-    if (!rec || !rec.tracks) return false;
-    if (rec.complete) return true;
-    const cues = (rec.tracks.orig && rec.tracks.orig.cues) || [];
-    if (!cues.length) return false;
-    const d = dur || rec.duration || 0;
-    if (d > 0 && cues[cues.length - 1].end >= d * 0.7) return true;
-    if (d > 0 && cues.reduce((s, c) => s + Math.max(0, c.end - c.start), 0) >= d * 0.4) return true;
-    if (cues.length && d && d <= AUTO_WIN + 1) return true;
-    return false;
+  function capCoverageOk(rec,dur) {
+    if(!rec||!rec.tracks)return false;
+    const orig=rec.tracks.orig&&rec.tracks.orig.cues||[],ko=rec.tracks.ko&&rec.tracks.ko.cues||[];
+    if(rec.model==="auto")return rec.lmpLiveVersion===1&&rec.complete===true;
+    return rec.complete===true&&(!orig.length||ko.length>0||orig.every(c=>/[가-힣]/.test(c.text||"")));
   }
   function capPickAutoTrack(rec) {
     const to = cap.autoTo || "ko";
@@ -14978,22 +14986,7 @@ window.__viewer.manga = {
     const a = t, b = t + win;
     return (run.done || []).some((iv) => iv[0] <= a + 0.15 && iv[1] >= b - 0.15);
   }
-  function capNextWindow(run, focus, dur) {
-    const aheadEnd = Math.min(dur, focus + AUTO_AHEAD);
-    const tryFrom = (lo, hi) => {
-      let t = Math.max(0, lo);
-      while (t < hi - 0.4) {
-        if (!capIsDone(run, t, Math.min(AUTO_WIN, hi - t + 0.05))) return t;
-        t += AUTO_HOP;
-      }
-      return null;
-    };
-    const first = Math.max(0, focus - 0.8);
-    let t = tryFrom(first, aheadEnd);
-    if (t != null) return t;
-    t = tryFrom(0, dur);
-    return t;
-  }
+  function capNextWindow(run, focus, dur) { return lmpLiveWindow(run.done||[],focus,dur,AUTO_WIN); }
 
   async function capDecodePcmSafe(blob) {
     const AC = window.AudioContext || window.webkitAudioContext;
@@ -15027,13 +15020,14 @@ window.__viewer.manga = {
       return !!(st && st.state === "done");
     } catch (_) { return false; }
   }
-  async function capAutoTranslateChunk(cues) {
+  async function capAutoTranslateChunk(cues,run) {
     if (!cues || !cues.length) return;
     if (window.__viewer && window.__viewer.cap && typeof window.__viewer.cap.toKorean === "function") {
       const lang = (cap.lang && cap.lang !== "auto") ? cap.lang : "auto";
       const lookKo = cues.some((c) => /[가-힣]/.test(c.text)) || lang === "ko";
       if (lookKo) { capMergeCuesInto("ko", cues, "ko"); return "ko"; }
       const ko = await window.__viewer.cap.toKorean(cues, lang);
+      if(run&&cap.autoRun!==run)return null;
       if (ko) { capMergeCuesInto("ko", ko, "ko"); return "ko"; }
       return null;
     }
@@ -15080,9 +15074,9 @@ window.__viewer.manga = {
     try {
       if (!cap.autoPcm || cap.autoPcm.key !== run.key) {
         const blob = await nodeToBlob(item);
-        if (run.gen !== cap.autoRun.gen) return;
+        if (cap.autoRun!==run) return;
         const pcm = await capDecodePcmSafe(blob);
-        if (run.gen !== cap.autoRun.gen) return;
+        if (cap.autoRun!==run) return;
         cap.autoPcm = { key: run.key, data: pcm };
       }
       const pcm = cap.autoPcm.data;
@@ -15097,14 +15091,15 @@ window.__viewer.manga = {
         const start = capNextWindow(run, focus, dur);
         if (start == null) {
           run.complete = true;
-          if (cap.rec) { cap.rec.complete = true; cap.rec.duration = dur; try { await capPut(cap.rec); } catch (_) {} }
+          if (cap.rec) { cap.rec.lmpLiveVersion=1;cap.rec.liveDone=run.done.map(v=>v.slice());cap.rec.complete = true; cap.rec.duration = dur; try { await capPut(cap.rec); } catch (_) {} }
           break;
         }
-        const span = Math.min(AUTO_WIN, Math.max(1, dur - start));
-        const sl = capSlicePcm(pcm, start, span);
-        if (!sl) { capMarkDone(run, start, start + span); continue; }
+        const span = Math.min(AUTO_WIN,dur-start);
+        const contextStart=Math.max(0,start-1),contextEnd=Math.min(dur,start+span+1);
+        const sl=capSlicePcm(pcm,contextStart,contextEnd-contextStart);
+        if (!sl) { capMarkDone(run,start,start+span);if(cap.rec){cap.rec.liveDone=run.done.map(v=>v.slice());cap.rec.lmpLiveVersion=1;}continue; }
         const ahead = start <= focus + AUTO_AHEAD + 1 && start + span >= focus - 0.5;
-        capAutoChip(true, ahead ? "자막 준비 중…" : "나머지 자막을 채우는 중…");
+        capAutoChip(true, ahead ? "실시간 한국어 통역 준비 중…" : "이전 구간 통역 중…");
         let cues = [];
         try {
           const r = await capAsk({
@@ -15117,26 +15112,30 @@ window.__viewer.manga = {
             tier,
             vocab,
             progressive: false,
-            offset: start,
+            offset: contextStart,
           }, [sl.buffer]);
-          cues = (r && r.cues) || [];
+          cues=lmpLiveOwnCues(r&&r.cues,start,start+span,dur);
         } catch (e) {
           if (String(e && e.message) === "cancelled") break;
           toast("자막 생성 중단 · "+(e.message||"엔진 오류")+" · 다시 시도하세요",2400);
           break;
         }
-        if (!cap.autoRun || run.gen !== cap.autoRun.gen) return;
+        if (cap.autoRun!==run) return;
         if (capKey(capItem()) !== run.key) return;
         if (!cap.rec || cap.rec.key !== run.key) {
           cap.rec = { key: run.key, name: item.name, duration: dur, model: "auto", tracks: { orig: { lang: lang === "auto" ? "und" : lang, cues: [] } } };
         }
         capMergeCuesInto("orig", cues, cap.rec.tracks.orig.lang);
-        capMarkDone(run, start, start + span);
         cap.on = true;
         cap.track = capPickAutoTrack(cap.rec);
         capPaint(); capPaintBtn(); capSyncTextTrack();
         try { await capPut(cap.rec); } catch (_) {}
-        try { await capAutoTranslateChunk(cues); } catch (_) {}
+        try {
+          const translated=await capAutoTranslateChunk(cues,run);
+          if(cap.autoRun!==run||capKey(capItem())!==run.key)return;
+          if(cues.length&&translated!=="ko"){toast("한국어 통역 팩을 준비한 뒤 다시 재생하세요",2400);break;}
+          capMarkDone(run,start,start+span);cap.rec.lmpLiveVersion=1;cap.rec.liveDone=run.done.map(v=>v.slice());
+        } catch(e){toast("한국어 통역 중단 · "+(e.message||"번역 오류"),2400);break;}
         cap.track = capPickAutoTrack(cap.rec);
         capPaint(); capPaintBtn(); capSyncTextTrack();
         try { await capPut(cap.rec); } catch (_) {}
@@ -15146,10 +15145,7 @@ window.__viewer.manga = {
         try { toast("자동 자막을 만들지 못했어요", 1400); } catch (_) {}
       }
     } finally {
-      if (cap.autoRun === run) cap.autoRun = null;
-      cap.autoQuiet = false;
-      capAutoChip(false);
-      try { capHideProg(); } catch (_) {}
+      if (cap.autoRun === run) {cap.autoRun=null;cap.autoQuiet=false;capAutoChip(false);try{capHideProg();}catch(_){}}
     }
   }
 
@@ -15174,6 +15170,7 @@ window.__viewer.manga = {
       return { ok: true, fromCache: true };
     }
     const cached = await capAsrCached();
+    if(capKey(capItem())!==key)return {ok:false,reason:"video-changed"};
     if (!cached) {
       if (reason === "play" || reason === "open") {
         if (!cap.autoOfferShown) capOfferShow();
@@ -15192,11 +15189,11 @@ window.__viewer.manga = {
       key,
       item,
       gen: (cap.autoRun && cap.autoRun.gen || 0) + 1,
-      done: (cap.autoRun && cap.autoRun.key === key && cap.autoRun.done) || [],
+      done: cap.rec&&cap.rec.lmpLiveVersion===1&&Array.isArray(cap.rec.liveDone)?cap.rec.liveDone.map(v=>v.slice()):[],
       focus: (videoEl && videoEl.currentTime) || 0,
       reason: reason || "play",
     };
-    cap.autoRun = run;
+    cap.cancelled=false;cap.autoRun = run;
     capAutoLoop(run);
     return { ok: true, started: true };
   }
@@ -15246,6 +15243,7 @@ window.__viewer.manga = {
   const _v21bLoad = loadQueueItem;
   loadQueueItem = async function (i, autoplay) {
     if (cap.autoRun) { cap.autoRun.gen++; cap.autoRun = null; }
+    cap.autoPcm=null;cap.autoQuiet=false;
     const r = await _v21bLoad(i, autoplay);
     try { await capAutoOnOpen(); } catch (_) {}
     return r;
@@ -15253,7 +15251,7 @@ window.__viewer.manga = {
   const _v21bClose = closeVideo;
   closeVideo = function () {
     if (cap.autoRun) { cap.autoRun.gen++; cap.autoRun = null; }
-    capAutoChip(false);
+    cap.autoPcm=null;cap.autoQuiet=false;capAutoChip(false);
     capOfferHide();
     return _v21bClose();
   };
@@ -15269,7 +15267,7 @@ window.__viewer.manga = {
     const row = document.createElement("div");
     row.className = "settings-row";
     row.id = "capAutoRow";
-    row.innerHTML = "<label>영상 틀면 자동 자막</label>"
+    row.innerHTML = "<label>실시간 한국어 통역 자막</label>"
       + "<div class=\"seg\" id=\"capAutoSeg\">"
       + "<button type=\"button\" data-v=\"on\">켜기</button>"
       + "<button type=\"button\" data-v=\"off\">끄기</button></div>"
@@ -15913,7 +15911,7 @@ window.__viewer.manga = {
 })();
 
 /*V21CJS-END*/
-/* ===== v1.0-dev.3: 받기 안정화 · 오프라인 · 가벼운 화면 ===== */
+/* ===== v1.0-dev.4: 받기 안정화 · 오프라인 · 가벼운 화면 ===== */
 (function v21dSolidDl() {
   const CHUNK = 4 * 1024 * 1024;
   const STALL_MS = 25000;
@@ -16252,6 +16250,31 @@ window.__viewer.manga = {
 /*V21DJS-END*/
 
 /*V21BJS-END*/
+
+/* Optional local Korean voice playback; never use remote speech voices. */
+(function lmpLiveVoice(){
+ let enabled=false,last="",active=null;
+ const synth=window.speechSynthesis;
+ function localVoice(){try{return synth&&synth.getVoices().find(v=>v.localService===true&&/^ko(?:-|_)/i.test(v.lang));}catch(_){return null;}}
+ function stop(){if(active&&synth){try{synth.cancel();}catch(_){}}active=null;}
+ function speak(){if(!enabled||!synth||videoEl.paused||videoEl.seeking||currentScreen!=="video"||!cap.rec||!cap.on)return;
+  const t=videoEl.currentTime, cues=cap.rec.tracks&&cap.rec.tracks.ko&&cap.rec.tracks.ko.cues||[];
+  const c=capCueAt(cues,t);if(!c||!c.text)return;
+  const key=cap.rec.key+"|"+c.start+"|"+c.text;
+  if(last===key)return;const v=localVoice();if(!v)return;
+  last=key;stop();try{const u=new SpeechSynthesisUtterance(c.text);u.voice=v;u.lang=v.lang;u.rate=1.05;active=u;u.onend=u.onerror=()=>{if(active===u)active=null;};synth.speak(u);}catch(_){}
+ }
+ const reset=()=>{stop();last="";};
+ ["pause","seeking","ended","emptied"].forEach(k=>videoEl.addEventListener(k,reset));
+ videoEl.addEventListener("timeupdate",speak);videoEl.addEventListener("play",speak);
+ const close=closeVideo;closeVideo=function(){reset();return close.apply(this,arguments);};
+ const open=capOpenSheet;capOpenSheet=function(){const r=open.apply(this,arguments);requestAnimationFrame(()=>requestAnimationFrame(()=>{
+  const sheet=document.querySelector(".sheet.cap-sheet")||document.querySelector(".sheet");if(!sheet||sheet.querySelector("#lmpVoiceRow"))return;
+  const row=document.createElement("div");row.className="settings-row";row.id="lmpVoiceRow";row.innerHTML='<label>한국어 통역 음성 읽기 (실험)</label><button type="button" id="lmpVoiceToggle"></button><p class="note">기기에 설치된 한국어 로컬 음성이 있는 경우만 지원합니다. 원래 영상 음성은 유지되며, 번역 자막이 표시되는 시점에 읽습니다. 실제 동시통역·더빙과는 다릅니다.</p>';
+  const b=row.querySelector("button");const paint=()=>{b.textContent=enabled?"음성 읽기 끄기":"음성 읽기 켜기";};paint();b.onclick=()=>{if(enabled){enabled=false;reset();paint();return;}if(!localVoice()){toast("한국어 로컬 음성이 없습니다 · 기기 음성 설정을 확인하세요",2400);return;}enabled=true;reset();paint();speak();};sheet.appendChild(row);
+ }));return r;};
+})();
+
 window.addEventListener("pagehide", () => { saveVideoPos(); saveReaderPos(); });
 </script>
 </body>
