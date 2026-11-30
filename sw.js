@@ -1,5 +1,6 @@
 /* LUNERA MULTIPLAYER service worker: cache-first, versioned, engine precache with progress */
-const CACHE_VERSION = "lmp-pwa-v1w";
+const CACHE_VERSION = "lmp-pwa-v1x";
+const AI_RUNTIME_CACHE="lmp-ml-runtime-v1";
 // BGM files live in their own cache that survives app updates (no 19MB re-download per version)
 const BGM_CACHE = "lmp-bgm-v1";
 // Caption / translation models (transformers.js + ONNX) survive app updates
@@ -174,8 +175,21 @@ self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   const url = new URL(event.request.url);
   if (url.protocol !== "http:" && url.protocol !== "https:") return;
-  // Never intercept cross-origin model/CDN fetches (huggingface, xet/cas-bridge, tessdata, jsdelivr).
-  if (url.origin !== self.location.origin || !url.href.startsWith(self.registration.scope)) return;
+  // Cache only versioned AI runtime dependencies; never cache arbitrary remote resources.
+  if(url.origin!==self.location.origin){
+    const runtime=url.hostname==="cdn.jsdelivr.net"&&/^\/npm\/(?:@huggingface\/transformers@|onnxruntime-web@|tesseract\.js@|tesseract\.js-core@|wasm-feature-detect@|@huggingface\/jinja@|onnxruntime-common@|@protobufjs\/|protobufjs@|long@)/.test(url.pathname);
+    const language=url.hostname==="tessdata.projectnaptha.com"&&/^\/4\.0\.0\/[a-z_]+\.traineddata\.gz$/.test(url.pathname);
+    if(runtime||language)event.respondWith((async()=>{
+      if(language){const pack=await caches.open("transformers-cache"),saved=await pack.match(event.request);if(saved&&saved.ok)return saved;}
+      const cache=await caches.open(AI_RUNTIME_CACHE),hit=await cache.match(event.request);
+      if(hit&&hit.ok)return hit;
+      const response=await fetch(event.request);
+      if(response.ok&&response.type!=="opaque"){try{await cache.put(event.request,response.clone());}catch(_){}}
+      return response;
+    })());
+    return;
+  }
+  if(!url.href.startsWith(self.registration.scope))return;
   // Bare UUID paths are not app assets (WebKit/Playwright file routes). Let the browser handle them.
   if (/^\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/?$/i.test(url.pathname)) return;
 

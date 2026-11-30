@@ -164,6 +164,7 @@ self.onmessage = async (ev) => {
   const m = ev.data || {};
   try {
     if (m.type === "cancel") { cancelled = true; return; }
+    if(m.type==="release"){if(worker){await worker.terminate();worker=null;workerLangs="";}self.postMessage({type:"released"});return;}
     if (m.type === "warmup") {
       await getWorker(m.langs || "eng");
       self.postMessage({ type: "ready", langs: workerLangs });

@@ -388,7 +388,7 @@ async function loadMangaDirect(){
   let p;
   try{env.allowLocalModels=true;env.allowRemoteModels=false;p=await pipeline("translation",MANGA_DIRECT_ID,{dtype:"q8",device:"wasm",local_files_only:true,progress_callback:m=>prog("mt",Number(m.progress)||0,"직접 번역 모델 "+String(m.file||m.status||""))});}finally{env.allowLocalModels=previous.local;env.allowRemoteModels=previous.remote;}
   try{
-    const sample=await p("こんにちは。ありがとう。",{src_lang:"ja",tgt_lang:"ko",max_new_tokens:40,num_beams:2,do_sample:false});
+    const sample=await p("こんにちは。ありがとう。",{src_lang:"ja",tgt_lang:"ko",max_new_tokens:24,num_beams:1,do_sample:false});
     const s=sample?.[0]?.translation_text||"";
     if(!goodKorean(s))throw Error("일본어→한국어 기본문장 검사 실패");
     mangaDirect=p;return p;
@@ -401,7 +401,7 @@ async function translateMangaDirect(texts,src){
     prog("mt",100*i/Math.max(1,texts.length),(i+1)+"/"+texts.length+" 말풍선 직접 번역");
     const input=String(texts[i]||"").trim();
     try{
-      const r=await pipe(input,{src_lang:src,tgt_lang:"ko",max_new_tokens:Math.min(128,Math.max(24,input.length*4)),num_beams:2,do_sample:false});
+      const r=await pipe(input,{src_lang:src,tgt_lang:"ko",max_new_tokens:Math.min(72,Math.max(20,input.length*2)),num_beams:1,do_sample:false});
       const s=r?.[0]?.translation_text||"";
       out.push(goodKorean(s)?s.trim():null);
     }catch(e){out.push(null);}
