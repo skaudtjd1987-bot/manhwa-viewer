@@ -1,0 +1,59 @@
+import { chromium } from "playwright";
+import { createServer } from "node:http";
+import { readFile, stat } from "node:fs/promises";
+import { resolve, extname } from "node:path";
+const base=process.cwd(),types={".js":"text/javascript",".html":"text/html",".json":"application/json",".wasm":"application/wasm",".png":"image/png",".woff2":"font/woff2",".webmanifest":"application/manifest+json"};
+const server=createServer(async(req,res)=>{
+ try{
+ const url=new URL(req.url,"http://localhost"),path=resolve(base,"."+decodeURIComponent(url.pathname==="/"?"/index.html":url.pathname));
+ if(url.pathname==="/probe.html"){res.writeHead(200,{"Content-Type":"text/html"});res.end("<!doctype html><title>Offline probe</title>");return;}
+ if(!path.startsWith(base+"/")){res.writeHead(403);res.end();return;}
+ const info=await stat(path);if(!info.isFile())throw Error("not file");
+ res.writeHead(200,{"Content-Type":types[extname(path)]||"application/octet-stream","Content-Length":info.size});res.end(await readFile(path));
+ }catch(e){res.writeHead(404);res.end();}
+});
+await new Promise(r=>server.listen(0,"127.0.0.1",r));
+const url="http://127.0.0.1:"+server.address().port;
+let browser;
+try {
+ browser=await chromium.launch({headless:true});
+ const context=await browser.newContext(),page=await context.newPage();
+ page.on("console",m=>console.log("browser",m.type(),m.text().slice(0,500)));
+ page.on("pageerror",e=>console.error("page",e.message));
+ await page.goto(url+"/probe.html");
+ await page.evaluate(async()=>{
+  await navigator.serviceWorker.register("/sw.js",{scope:"/"});
+  await navigator.serviceWorker.ready;
+  if(!navigator.serviceWorker.controller)await new Promise((r,j)=>{const t=setTimeout(()=>j(Error("SW control timeout")),120000);navigator.serviceWorker.addEventListener("controllerchange",()=>{clearTimeout(t);r();},{once:true});});
+ });
+ console.log("Service worker active");
+ await page.evaluate(async()=>{
+ const c=await caches.open("transformers-cache"),root="https://huggingface.co/Xenova/m2m100_418M/resolve/main/";
+ for(const file of ["config.json","generation_config.json","tokenizer.json","tokenizer_config.json","special_tokens_map.json","onnx/encoder_model_quantized.onnx","onnx/decoder_model_merged_quantized.onnx"]){
+  const u=root+file,r=await fetch(u);if(!r.ok)throw Error(file+" HTTP "+r.status);await c.put(u,r);console.log("cached",file);
+ }
+ const u="https://tessdata.projectnaptha.com/4.0.0/eng.traineddata.gz",r=await fetch(u);if(!r.ok)throw Error("OCR pack HTTP "+r.status);await c.put(u,r);
+ });
+ const probe=async()=>{
+ return page.evaluate(async()=>{
+ const ask=(path,msg)=>new Promise((resolve,reject)=>{
+  const w=new Worker(path,{type:"module"}),t=setTimeout(()=>finish(Error("worker timeout "+path)),240000);
+  function finish(err,data){clearTimeout(t);w.terminate();err?reject(err):resolve(data);}
+  w.onerror=e=>finish(Error(e.message||"worker load failure "+path));
+  w.onmessage=e=>{const d=e.data;if(d.type==="error")finish(Error(d.message));else if(d.type==="texts"||d.type==="bubbles")finish(null,d);else if(d.type==="progress")console.log(d.phase,d.pct,d.detail);};
+  w.postMessage(msg);
+ });
+ const mt=await ask("/vendor/cap-worker.js",{type:"mangaDirect",texts:["こんにちは。ありがとう。","今日はいい天気です。"],src:"ja"});
+ if(!mt.texts||mt.texts.length!==2||mt.texts.some(t=>!t||!/[가-힣]/.test(t)))throw Error("Invalid Korean output "+JSON.stringify(mt));
+ const c=document.createElement("canvas");c.width=1200;c.height=900;const x=c.getContext("2d");x.fillStyle="white";x.fillRect(0,0,c.width,c.height);x.fillStyle="black";x.font="bold 36px Arial";x.fillText("HELLO WORLD",80,120);x.fillText("GOOD MORNING",80,250);
+ const blob=await new Promise(r=>c.toBlob(r,"image/png"));
+ const ocr=await ask("/vendor/ocr-worker.js",{type:"ocr",image:blob,width:c.width,height:c.height,langs:"eng"});
+ if(!ocr.bubbles?.some(b=>/HELLO|WORLD|GOOD|MORNING/i.test(b.text)))throw Error("No expected OCR text "+JSON.stringify(ocr));
+ return {translations:mt.texts,ocr:ocr.bubbles.map(b=>b.text)};
+ });
+ };
+ console.log("Warm run",await probe());
+ await context.setOffline(true);
+ console.log("Fresh worker, network disabled",await probe());
+ await context.close();
+}finally{if(browser)await browser.close();server.close();}
