@@ -2465,7 +2465,7 @@ button, .chip, .seg button, .lib-tab { touch-action: manipulation; }
       <div id="prefixFix" class="prefix-fix hidden"><span></span><button type="button" id="btnPrefixFix">이름 앞 날짜 빼기</button></div>
       <p class="ex-hint" id="photoHint">사진 앱에서 손가락을 밀어 여러 장을 한 번에 선택할 수 있습니다.</p>
       <div id="storageMeter" class="storage-meter"></div>
-      <div class="app-ver" id="appVer">LUNERA EDITION · v1.3.14</div>
+      <div class="app-ver" id="appVer">LUNERA EDITION · v1.3.15</div>
     </div>
     <div id="exSelectBar" class="ex-select hidden">
       <button type="button" id="btnSelectAll">전체 선택</button>
@@ -2507,7 +2507,7 @@ button, .chip, .seg button, .lib-tab { touch-action: manipulation; }
             <li>두 손가락으로 벌리거나 두 번 탭하면 확대, 확대한 상태에서는 끌어서 이동합니다.</li>
             <li>아래 막대를 끌면 쪽 미리보기가 뜨고, <b>목록</b>에서 썸네일로 바로 이동합니다.</li>
             <li><b>화면/너비/웹툰</b> 맞춤, 배경(검정·흰색·세피아)과 밝기는 <b>보기</b>에서 바꿉니다. 읽던 쪽은 앨범마다 기억합니다.</li>
-            <li>영상: 화면 왼쪽·오른쪽을 <b>두 번 탭</b>하거나 <b>− / ＋</b> 버튼으로 5·10·15초씩 건너뛰어요. 가운데 <b>다이얼</b>을 천천히 돌리면 한 프레임씩, 빠르게 돌리면 초 단위로 이동합니다. <b>A-B 반복</b>으로 구간 반복, 타임라인 +/− 로 확대해 세밀하게 봅니다.</li>
+            <li>영상: 화면 왼쪽·오른쪽을 <b>두 번 탭</b>하거나 <b>− / ＋</b> 버튼으로 5·10·15·30초씩 건너뛰어요. 가운데 <b>다이얼</b>을 천천히 돌리면 한 프레임씩, 빠르게 돌리면 초 단위로 이동합니다. <b>A-B 반복</b>으로 구간 반복, 타임라인 +/− 로 확대해 세밀하게 봅니다.</li>
             <li>영상 <b>편집</b>: 시작점·끝점으로 자르기, A-B 구간 잘라내기, 속도 변경 후 <b>MP4로 내보내기</b>. <b>장면 저장</b>은 지금 화면을 PNG로 저장합니다. 모두 인터넷 없이 됩니다.</li>
             <li>사진 <b>편집</b>: 자르기·회전·밝기/대비/채도/색온도·모자이크·흐림. 원본은 그대로 두고 사본으로 저장합니다.</li>
           <li><b>이어서 읽기</b>: 마지막으로 보던 쪽과 스크롤 위치를 기억하고, 홈의 큰 카드에서 바로 이어 봅니다. 앨범 카드에는 읽은 만큼 고리가 채워져요.</li>
@@ -2665,6 +2665,7 @@ button, .chip, .seg button, .lib-tab { touch-action: manipulation; }
             <button type="button" data-step="5" aria-label="5초씩">5초</button>
             <button type="button" data-step="10" class="on" aria-label="10초씩">10초</button>
             <button type="button" data-step="15" aria-label="15초씩">15초</button>
+            <button type="button" data-step="30" aria-label="30초씩">30초</button>
           </div>
           <button type="button" id="btnSpeed" class="v-chip" aria-label="배속">1×</button>
           <button type="button" id="btnMuteVid" class="v-chip v-ico" aria-label="음소거" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z" fill="currentColor" stroke="none"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg></button>
@@ -5186,7 +5187,7 @@ function loadPrefs() {
     if (typeof p.bright === "number") reader.bright = Math.max(0.3, Math.min(1, p.bright));
     if (p.speed) videoState.speed = p.speed;
     if (p.jogResume != null) videoState.jogResume = !!p.jogResume;
-    if ([5, 10, 15].includes(p.videoSkip)) videoState.skip = p.videoSkip;
+    if ([5, 10, 15, 30].includes(p.videoSkip)) videoState.skip = p.videoSkip;
     if (p.videoMuted != null) videoState.muted = !!p.videoMuted;
     reader.autoNext = p.autoNext !== false;
     reader.topGap = p.topGap !== false;
@@ -6891,9 +6892,11 @@ function videoPosKey(item) {
   const s = item && (item.size || 0);
   return "lmp-vpos:" + n + ":" + s;
 }
+// Only checkpoint the media whose metadata has actually loaded, not the next queue entry.
+let lmpLoadedVideoItem = null, lmpVideoCheckpointAt = 0;
 function saveVideoPos() {
-  const item = videoState.queue[videoState.index];
-  if (!item) return;
+  const item = lmpLoadedVideoItem;
+  if (!item || videoState.switching) return;
   try {
     const t = videoEl.currentTime || 0;
     const d = videoEl.duration || 0;
@@ -6966,6 +6969,8 @@ function updateVideoChrome() {
 async function loadQueueItem(i, autoplay) {
   if (i < 0 || i >= videoState.queue.length) return;
   saveVideoPos();
+  lmpLoadedVideoItem = null;
+  lmpVideoCheckpointAt = 0;
   videoState.index = i;
   const item = videoState.queue[i];
   videoState.switching = true;
@@ -7003,6 +7008,7 @@ async function loadQueueItem(i, autoplay) {
       videoEl.currentTime = resume;
       toast("이어보기 " + fmtTime(resume));
     }
+    lmpLoadedVideoItem = item;
     onVideoLoaded(item);
     updateVideoChrome();
     if (autoplay !== false) {
@@ -7038,6 +7044,7 @@ function openVideoQueue(list, startIndex, source) {
 
 function closeVideo() {
   saveVideoPos();
+  lmpLoadedVideoItem = null;
   videoState.switching = true;
   videoEl.pause();
   videoEl.removeAttribute("src");
@@ -7066,7 +7073,12 @@ function prevVideo() {
 videoEl.addEventListener("click", (e) => { e.preventDefault(); });
 videoEl.addEventListener("play", () => { updatePlayIcon(); setVideoUI(true, true); });
 videoEl.addEventListener("pause", () => { updatePlayIcon(); saveVideoPos(); setVideoUI(true); });
-videoEl.addEventListener("timeupdate", () => { updateSeekUi(); });
+videoEl.addEventListener("timeupdate", () => {
+  updateSeekUi();
+  if (!videoEl.paused && !videoEl.seeking && !videoState.switching && Date.now()-lmpVideoCheckpointAt >= 5000) {
+    lmpVideoCheckpointAt = Date.now(); saveVideoPos();
+  }
+});
 videoEl.addEventListener("durationchange", updateSeekUi);
 videoEl.addEventListener("ended", () => {
   saveVideoPos();
@@ -9590,7 +9602,7 @@ function updateReadProg() {
 }
 
 /* ===== v15: 시리즈·태그/검색, 시크릿 서재(PIN), 자동 넘김, 책갈피 메모 ===== */
-var APP_VER = "v1.3.14";
+var APP_VER = "v1.3.15";
 var META_KEY = "lmp-albummeta-v1", SECRET_KEY = "lmp-secret-v1", RECENT_KEY = "lmp-recent-v1";
 function v15Load(k, d) { try { const v = JSON.parse(localStorage.getItem(k) || "null"); return v && typeof v === "object" ? v : d; } catch (_) { return d; } }
 function v15Save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} }
@@ -12046,12 +12058,12 @@ var V18_IC = {
   pip: '<svg viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="13" rx="2"/><rect x="12" y="11" width="7" height="5.5" rx="1" fill="currentColor" stroke="none"/></svg>',
 };
 
-if (![5, 10, 15].includes(videoState.skip)) videoState.skip = 10;
+if (![5, 10, 15, 30].includes(videoState.skip)) videoState.skip = 10;
 if (typeof videoState.muted !== "boolean") videoState.muted = false;
 videoEl.muted = !!videoState.muted;
 if (!["pause", "duck", "keep"].includes(bgmPrefs.videoMode)) bgmPrefs.videoMode = "pause";
 
-function videoSkipStep() { return [5, 10, 15].includes(videoState.skip) ? videoState.skip : 10; }
+function videoSkipStep() { return [5, 10, 15, 30].includes(videoState.skip) ? videoState.skip : 10; }
 function videoFmtShort(t) {
   t = Math.max(0, Math.floor(t || 0));
   const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), s = t % 60;
@@ -12075,7 +12087,7 @@ function videoPaintSkip() {
   document.querySelectorAll("#vStep button").forEach((b) => b.classList.toggle("on", +b.dataset.step === n));
 }
 function videoSetSkip(n) {
-  n = +n; if (![5, 10, 15].includes(n)) return;
+  n = +n; if (![5, 10, 15, 30].includes(n)) return;
   videoState.skip = n; savePrefs(); videoPaintSkip();
 }
 function videoSkipBy(dir, ev) {
