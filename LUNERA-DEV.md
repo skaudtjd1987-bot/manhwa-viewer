@@ -41,3 +41,6 @@ Explicit labelled previous/next controls in full and mini music players; compact
 
 ## v1.2.0 — Nocturne Listening Room
 Art-first adaptive music layout, atmospheric cover background, warm metallic playback centerpiece, softer navigation and track list. Standard media transport previous/next file moved out of edit-only controls and separated from time skip; queue boundaries and switching protected. Syntax, DOM-source ordering and mocked navigation verified. Actual Safari visual rendering and playback unverified.
+
+## v1.2.1 Home screen installation
+Added visible home dashboard install button, native deferred install prompt where supported, Safari share-menu instructions and copyable URL, hide button when standalone. Existing relative PWA manifest verified. JavaScript syntax passed; iOS home screen installation and actual browser behavior not yet verified.

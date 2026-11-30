@@ -2213,8 +2213,8 @@ body.v19-focus #bgmNp { opacity: 0; }
 #dlAdv[open] > summary::after { content: "▴"; }
 .cap-src-lab { display: block; margin: 8px 0 6px; font-size: 12.5px; font-weight: 700; color: var(--text2); }
 
-/* ===== v1.2.0 polish ===== */
-/* ===== v1.2.0 polish + offline + download errors ===== */
+/* ===== v1.2.1 polish ===== */
+/* ===== v1.2.1 polish + offline + download errors ===== */
 :root { --accent: #d6455a; }
 #btnDlAll { letter-spacing: -0.02em; }
 #btnDlAll small { display: block; font-size: 12px; font-weight: 600; opacity: .92; margin-top: 2px; }
@@ -2389,6 +2389,12 @@ button, .chip, .seg button, .lib-tab { touch-action: manipulation; }
 @media(max-width:380px){#bgmSheet .bgm-now{padding:14px 12px 6px;gap:11px}#bgmSheet .bgm-ctrl{padding-left:5px;padding-right:5px;gap:2px}#screen-video .v-transport{gap:2px;grid-template-columns:minmax(34px,1fr) minmax(34px,1fr) minmax(66px,1.6fr) minmax(34px,1fr) minmax(34px,1fr)}#screen-video .v-queue-skip span{font-size:8px}}
 @media(min-width:700px){#bgmSheet .bgm-now{padding:24px 30px 12px;gap:26px}#bgmSheet .bgm-now:not(.big) .bgm-cover{width:190px}#bgmSheet .bgm-ctrl{max-width:460px;margin:0 auto}#bgmSheet .bgm-prog{padding:12px 32px 4px}}
 
+
+.lmp-install{display:flex;align-items:center;gap:9px;width:100%;text-align:left;min-height:48px;padding:10px 13px;margin:9px 0 0;border-radius:15px;border:1px solid #8eabdb55;background:linear-gradient(105deg,#263653,#172237);color:#f5e6c9}
+.lmp-install svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.lmp-install span{flex:1;min-width:0}.lmp-install b{display:block;font-size:13px}.lmp-install small{display:block;color:#b8c7df;font-size:10px;margin-top:3px}.lmp-install:active{background:#374b70}
+#lmpInstallHelp{padding:10px 2px 16px;color:var(--text)}#lmpInstallHelp ol{padding-left:23px;line-height:1.8;font-size:14px}#lmpInstallHelp p{line-height:1.6;color:var(--text2);font-size:13px}#lmpInstallHelp .btn-secondary{width:100%;margin-top:10px}#lmpInstallHelp input{width:100%;min-width:0;border:1px solid var(--border);background:var(--surface2);padding:12px;border-radius:10px;font-size:12px;color:var(--text);user-select:text;-webkit-user-select:text}
+
 </style>
 </head>
 <body>
@@ -2444,7 +2450,7 @@ button, .chip, .seg button, .lib-tab { touch-action: manipulation; }
       <div id="prefixFix" class="prefix-fix hidden"><span></span><button type="button" id="btnPrefixFix">이름 앞 날짜 빼기</button></div>
       <p class="ex-hint" id="photoHint">사진 앱에서 손가락을 밀어 여러 장을 한 번에 선택할 수 있습니다.</p>
       <div id="storageMeter" class="storage-meter"></div>
-      <div class="app-ver" id="appVer">LUNERA EDITION · v1.2.0</div>
+      <div class="app-ver" id="appVer">LUNERA EDITION · v1.2.1</div>
     </div>
     <div id="exSelectBar" class="ex-select hidden">
       <button type="button" id="btnSelectAll">전체 선택</button>
@@ -2454,7 +2460,7 @@ button, .chip, .seg button, .lib-tab { touch-action: manipulation; }
       <button type="button" id="btnCancelSelect">취소</button>
     </div>
     <div id="exScroll" class="scroll">
-      <section id="lmpAtlas" class="lmp-atlas" aria-label="루네라 미디어 스테이션"><div class="lmp-atlas-hero"><svg class="lmp-moon" viewBox="0 0 140 140" aria-hidden="true"><circle cx="70" cy="70" r="61" stroke="#a8b9df" stroke-opacity=".3" fill="none"/><circle cx="70" cy="70" r="53" stroke="#d9c48c" stroke-opacity=".6" fill="none" stroke-dasharray="1 6"/><path d="M83 20A51 51 0 1 0 119 100 43 43 0 0 1 83 20Z" fill="#e9dcb9"/><path d="M104 30v24m-12-12h24M25 19v12m-6-6h12M119 74v12m-6-6h12" stroke="#f3e6c7" stroke-width="1.5"/></svg><div><span class="lmp-kicker">THE CLOWN ARTS · ORIGINAL</span><h2>LUNERA<br>MULTIPLAYER</h2><p class="lmp-sub">NOCTURNE EDITION</p><p class="lmp-caption">나만의 미디어 서재. 읽고, 보고, 듣고, 통역하다.</p><span class="lmp-version">v1.2.0 · MEDIA STATION</span></div></div><nav class="lmp-stations" aria-label="미디어 바로가기"><button type="button" class="lmp-station" data-station="comic"><svg viewBox="0 0 24 24"><path d="M12 5v15M3 4c4-1 6 0 9 2 3-2 5-3 9-2v15c-4-1-6 0-9 2-3-2-5-3-9-2Z"/></svg><b>COMIC STUDIO</b><small>만화 · 사진 · 압축파일</small></button><button type="button" class="lmp-station" data-station="cinema"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m10 8 6 4-6 4Z"/></svg><b>CINEMA</b><small>영상 · 선행 통역 자막</small></button><button type="button" class="lmp-station" data-station="music"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M12 3v3M21 12h-3"/></svg><b>LUNERA MUSIC</b><small>루네라 음원 · 플레이리스트</small></button><button type="button" class="lmp-station" data-station="ai"><svg viewBox="0 0 24 24"><path d="M3 12h2l2-6 3 12 3-14 3 16 3-8h2"/></svg><b>AI INTERPRETER</b><small>언어 모델 · OCR · 자막</small></button></nav><div class="lmp-atlas-status" role="status"><span class="lmp-dot"></span><span id="lmpAtlasStatus">연결 상태 확인 중</span></div></section>
+      <section id="lmpAtlas" class="lmp-atlas" aria-label="루네라 미디어 스테이션"><div class="lmp-atlas-hero"><svg class="lmp-moon" viewBox="0 0 140 140" aria-hidden="true"><circle cx="70" cy="70" r="61" stroke="#a8b9df" stroke-opacity=".3" fill="none"/><circle cx="70" cy="70" r="53" stroke="#d9c48c" stroke-opacity=".6" fill="none" stroke-dasharray="1 6"/><path d="M83 20A51 51 0 1 0 119 100 43 43 0 0 1 83 20Z" fill="#e9dcb9"/><path d="M104 30v24m-12-12h24M25 19v12m-6-6h12M119 74v12m-6-6h12" stroke="#f3e6c7" stroke-width="1.5"/></svg><div><span class="lmp-kicker">THE CLOWN ARTS · ORIGINAL</span><h2>LUNERA<br>MULTIPLAYER</h2><p class="lmp-sub">NOCTURNE EDITION</p><p class="lmp-caption">나만의 미디어 서재. 읽고, 보고, 듣고, 통역하다.</p><span class="lmp-version">v1.2.1 · MEDIA STATION</span></div></div><nav class="lmp-stations" aria-label="미디어 바로가기"><button type="button" class="lmp-station" data-station="comic"><svg viewBox="0 0 24 24"><path d="M12 5v15M3 4c4-1 6 0 9 2 3-2 5-3 9-2v15c-4-1-6 0-9 2-3-2-5-3-9-2Z"/></svg><b>COMIC STUDIO</b><small>만화 · 사진 · 압축파일</small></button><button type="button" class="lmp-station" data-station="cinema"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m10 8 6 4-6 4Z"/></svg><b>CINEMA</b><small>영상 · 선행 통역 자막</small></button><button type="button" class="lmp-station" data-station="music"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M12 3v3M21 12h-3"/></svg><b>LUNERA MUSIC</b><small>루네라 음원 · 플레이리스트</small></button><button type="button" class="lmp-station" data-station="ai"><svg viewBox="0 0 24 24"><path d="M3 12h2l2-6 3 12 3-14 3 16 3-8h2"/></svg><b>AI INTERPRETER</b><small>언어 모델 · OCR · 자막</small></button></nav><button type="button" id="lmpInstallBtn" class="lmp-install"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M12 7v10M7 12h10"/></svg><span><b>홈 화면에 추가</b><small>루네라를 독립 앱처럼 열기</small></span><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button><div class="lmp-atlas-status" role="status"><span class="lmp-dot"></span><span id="lmpAtlasStatus">연결 상태 확인 중</span></div></section>
       <div id="emptyState" class="empty">
         <h2>LUNERA MULTIPLAYER</h2>
         <p>사진을 앱에 보관해 두면, 다음에 열 때 다시 고르지 않아도 바로 볼 수 있습니다.</p>
@@ -5654,7 +5660,7 @@ function applyReaderLook() {
 }
 
 /* ========== Book page curl ========== */
-const PWA_CACHE = "lmp-pwa-v1j";
+const PWA_CACHE = "lmp-pwa-v1k";
 const TURN_EFFECTS = ["curl", "slide", "none"];
 
 const flip = {
@@ -9543,7 +9549,7 @@ function updateReadProg() {
 }
 
 /* ===== v15: 시리즈·태그/검색, 시크릿 서재(PIN), 자동 넘김, 책갈피 메모 ===== */
-var APP_VER = "v1.2.0";
+var APP_VER = "v1.2.1";
 var META_KEY = "lmp-albummeta-v1", SECRET_KEY = "lmp-secret-v1", RECENT_KEY = "lmp-recent-v1";
 function v15Load(k, d) { try { const v = JSON.parse(localStorage.getItem(k) || "null"); return v && typeof v === "object" ? v : d; } catch (_) { return d; } }
 function v15Save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} }
@@ -16133,7 +16139,7 @@ function lmpLiveOwnCues(cues,start,end,duration){
 })();
 
 /*V21CJS-END*/
-/* ===== v1.2.0: 받기 안정화 · 오프라인 · 가벼운 화면 ===== */
+/* ===== v1.2.1: 받기 안정화 · 오프라인 · 가벼운 화면 ===== */
 (function v21dSolidDl() {
   const CHUNK = 4 * 1024 * 1024;
   const STALL_MS = 25000;
@@ -16498,6 +16504,29 @@ function lmpLiveOwnCues(cues,start,end,duration){
 })();
 
 (function lmpAtlasBind(){const atlas=$("lmpAtlas");if(!atlas)return;const status=$("lmpAtlasStatus");const paint=()=>{const off=navigator.onLine===false;atlas.dataset.offline=String(off);status.textContent=off?"오프라인 · 저장된 파일을 이용하세요":"온라인 · 파일과 AI 모델은 기기에서 관리";};atlas.querySelectorAll("[data-station]").forEach(b=>b.addEventListener("click",()=>{const k=b.dataset.station;if(k==="comic")$("filePick").click();else if(k==="cinema")$("lmpVideoPick").click();else if(k==="music")openBgmPlayer("lunera");else if(k==="ai")dlOpenSheet();}));window.addEventListener("online",paint);window.addEventListener("offline",paint);paint();})();
+
+(function lmpInstall(){
+ const btn=$("lmpInstallBtn");if(!btn)return;
+ let pending=null;
+ const isInstalled=()=>navigator.standalone===true||!!(window.matchMedia&&matchMedia("(display-mode: standalone)").matches);
+ const paint=()=>btn.classList.toggle("hidden",isInstalled());
+ window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();pending=e;paint();});
+ window.addEventListener("appinstalled",()=>{pending=null;btn.classList.add("hidden");});
+ if(window.matchMedia){const mm=matchMedia("(display-mode: standalone)");if(mm.addEventListener)mm.addEventListener("change",paint);else if(mm.addListener)mm.addListener(paint);}
+ function guide(){
+  const ios=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+  showSheet("홈 화면에 추가",null,{custom:true,build(body){
+   const box=document.createElement("div");box.id="lmpInstallHelp";
+   box.innerHTML=ios?'<p>Safari에서 루네라를 독립 웹앱으로 추가할 수 있어요.</p><ol><li>현재 페이지를 <b>Safari</b>에서 열어요.</li><li>주소창 근처의 <b>공유</b> 버튼(위로 향한 화살표)을 눌러요.</li><li><b>홈 화면에 추가</b>를 선택해요. 안 보이면 공유 메뉴를 아래로 내려보세요.</li><li>웹 앱으로 열기 옵션이 있으면 켜고 <b>추가</b>를 누르세요.</li></ol>':'<p>브라우저 메뉴에서 앱 설치 또는 홈 화면에 추가를 선택해 주세요. 설치가 지원되는 경우 이 버튼에서 시스템 설치 창이 열립니다.</p>';
+   const field=document.createElement("input");field.type="url";field.readOnly=true;field.value=appDir();field.setAttribute("aria-label","루네라 실행 주소");box.appendChild(field);
+   const copy=document.createElement("button");copy.type="button";copy.className="btn-secondary";copy.textContent="실행 주소 복사";copy.onclick=async()=>{try{await navigator.clipboard.writeText(field.value);toast("주소를 복사했어요",1500);}catch(_){field.focus();field.select();toast("선택된 주소를 복사해 주세요",1800);}};box.appendChild(copy);
+   const note=document.createElement("p");note.textContent="앱 설치와 오프라인 음원·AI 모델 저장은 별도입니다. 처음에는 인터넷 연결이 필요할 수 있어요.";box.appendChild(note);body.appendChild(box);
+  }});
+ }
+ btn.addEventListener("click",async()=>{if(isInstalled()){paint();return;}if(pending){const e=pending;pending=null;try{await e.prompt();const choice=await e.userChoice;if(choice&&choice.outcome==="accepted")return;}catch(_){} }guide();});
+ paint();
+})();
+
 window.addEventListener("pagehide", () => { saveVideoPos(); saveReaderPos(); });
 </script>
 </body>
