@@ -384,7 +384,9 @@ function goodKorean(s){
 async function loadMangaDirect(){
   if(mangaDirect)return mangaDirect;
   await checkMtJson(MANGA_DIRECT_ID,true);
-  const p=await pipeline("translation",MANGA_DIRECT_ID,{dtype:"q8",device:"wasm",local_files_only:true,progress_callback:m=>prog("mt",Number(m.progress)||0,"직접 번역 모델 "+String(m.file||m.status||""))});
+  const previous={local:env.allowLocalModels,remote:env.allowRemoteModels};
+  let p;
+  try{env.allowLocalModels=true;env.allowRemoteModels=false;p=await pipeline("translation",MANGA_DIRECT_ID,{dtype:"q8",device:"wasm",local_files_only:true,progress_callback:m=>prog("mt",Number(m.progress)||0,"직접 번역 모델 "+String(m.file||m.status||""))});}finally{env.allowLocalModels=previous.local;env.allowRemoteModels=previous.remote;}
   try{
     const sample=await p("こんにちは。ありがとう。",{src_lang:"ja",tgt_lang:"ko",max_new_tokens:40,num_beams:2,do_sample:false});
     const s=sample?.[0]?.translation_text||"";
