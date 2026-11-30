@@ -2213,8 +2213,8 @@ body.v19-focus #bgmNp { opacity: 0; }
 #dlAdv[open] > summary::after { content: "▴"; }
 .cap-src-lab { display: block; margin: 8px 0 6px; font-size: 12.5px; font-weight: 700; color: var(--text2); }
 
-/* ===== v1.3.7 polish ===== */
-/* ===== v1.3.7 polish + offline + download errors ===== */
+/* ===== v1.3.8 polish ===== */
+/* ===== v1.3.8 polish + offline + download errors ===== */
 :root { --accent: #d6455a; }
 #btnDlAll { letter-spacing: -0.02em; }
 #btnDlAll small { display: block; font-size: 12px; font-weight: 600; opacity: .92; margin-top: 2px; }
@@ -2463,7 +2463,7 @@ button, .chip, .seg button, .lib-tab { touch-action: manipulation; }
       <div id="prefixFix" class="prefix-fix hidden"><span></span><button type="button" id="btnPrefixFix">이름 앞 날짜 빼기</button></div>
       <p class="ex-hint" id="photoHint">사진 앱에서 손가락을 밀어 여러 장을 한 번에 선택할 수 있습니다.</p>
       <div id="storageMeter" class="storage-meter"></div>
-      <div class="app-ver" id="appVer">LUNERA EDITION · v1.3.7</div>
+      <div class="app-ver" id="appVer">LUNERA EDITION · v1.3.8</div>
     </div>
     <div id="exSelectBar" class="ex-select hidden">
       <button type="button" id="btnSelectAll">전체 선택</button>
@@ -2473,7 +2473,7 @@ button, .chip, .seg button, .lib-tab { touch-action: manipulation; }
       <button type="button" id="btnCancelSelect">취소</button>
     </div>
     <div id="exScroll" class="scroll">
-      <section id="lmpAtlas" class="lmp-atlas" aria-label="루네라 미디어 스테이션"><div class="lmp-atlas-hero"><svg class="lmp-moon" viewBox="0 0 140 140" aria-hidden="true"><circle cx="70" cy="70" r="61" stroke="#a8b9df" stroke-opacity=".3" fill="none"/><circle cx="70" cy="70" r="53" stroke="#d9c48c" stroke-opacity=".6" fill="none" stroke-dasharray="1 6"/><path d="M83 20A51 51 0 1 0 119 100 43 43 0 0 1 83 20Z" fill="#e9dcb9"/><path d="M104 30v24m-12-12h24M25 19v12m-6-6h12M119 74v12m-6-6h12" stroke="#f3e6c7" stroke-width="1.5"/></svg><div><span class="lmp-kicker">THE CLOWN ARTS · ORIGINAL</span><h2>LUNERA<br>MULTIPLAYER</h2><p class="lmp-sub">NOCTURNE EDITION</p><p class="lmp-caption">나만의 미디어 서재. 읽고, 보고, 듣고, 통역하다.</p><span class="lmp-version">v1.3.7 · MEDIA STATION</span></div></div><nav class="lmp-stations" aria-label="미디어 바로가기"><button type="button" class="lmp-station" data-station="comic"><svg viewBox="0 0 24 24"><path d="M12 5v15M3 4c4-1 6 0 9 2 3-2 5-3 9-2v15c-4-1-6 0-9 2-3-2-5-3-9-2Z"/></svg><b>COMIC STUDIO</b><small>만화 · 사진 · 압축파일</small></button><button type="button" class="lmp-station" data-station="cinema"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m10 8 6 4-6 4Z"/></svg><b>CINEMA</b><small>영상 · 선행 통역 자막</small></button><button type="button" class="lmp-station" data-station="music"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M12 3v3M21 12h-3"/></svg><b>LUNERA MUSIC</b><small>루네라 음원 · 플레이리스트</small></button><button type="button" class="lmp-station" data-station="ai"><svg viewBox="0 0 24 24"><path d="M3 12h2l2-6 3 12 3-14 3 16 3-8h2"/></svg><b>AI INTERPRETER</b><small>언어 모델 · OCR · 자막</small></button></nav><button type="button" id="lmpInstallBtn" class="lmp-install"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M12 7v10M7 12h10"/></svg><span><b>홈 화면에 추가</b><small>루네라를 독립 앱처럼 열기</small></span><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button><section class="lmp-quick" id="lmpQuickMusic"><header><b>MUSIC LIBRARY</b><small id="lmpQuickCounts">목록 확인 중</small></header><div class="lmp-quick-grid"><button type="button" id="lmpQuickSaved">오프라인 음악<small id="lmpQuickSavedCount">저장 확인 중</small></button><button type="button" id="lmpQuickPlaylist">내 플레이리스트<small>재생목록 관리</small></button><button type="button" id="lmpQuickSelect">LUNERA SELECT<small>대표곡 바로 재생</small></button><button type="button" id="lmpQuickAll">전체 카탈로그<small>음원 검색 · 감상</small></button></div></section><section class="lmp-quick" id="lmpQuickAI"><header><b>INTERPRETER READY CHECK</b><small>언어별 준비</small></header><div class="lmp-ai-row"><select id="lmpQuickLanguage" aria-label="영상 원어"><option value="ja">일본어 → 한국어</option><option value="en">영어 → 한국어</option><option value="zh">중국어 → 한국어</option><option value="es">스페인어 → 한국어</option><option value="ko">한국어 받아쓰기</option></select><button type="button" id="lmpQuickPrepare">모델 준비</button></div><p class="lmp-ai-status" id="lmpQuickAIStatus" role="status">저장 상태 확인 중…</p></section><div class="lmp-atlas-status" role="status"><span class="lmp-dot"></span><span id="lmpAtlasStatus">연결 상태 확인 중</span></div></section>
+      <section id="lmpAtlas" class="lmp-atlas" aria-label="루네라 미디어 스테이션"><div class="lmp-atlas-hero"><svg class="lmp-moon" viewBox="0 0 140 140" aria-hidden="true"><circle cx="70" cy="70" r="61" stroke="#a8b9df" stroke-opacity=".3" fill="none"/><circle cx="70" cy="70" r="53" stroke="#d9c48c" stroke-opacity=".6" fill="none" stroke-dasharray="1 6"/><path d="M83 20A51 51 0 1 0 119 100 43 43 0 0 1 83 20Z" fill="#e9dcb9"/><path d="M104 30v24m-12-12h24M25 19v12m-6-6h12M119 74v12m-6-6h12" stroke="#f3e6c7" stroke-width="1.5"/></svg><div><span class="lmp-kicker">THE CLOWN ARTS · ORIGINAL</span><h2>LUNERA<br>MULTIPLAYER</h2><p class="lmp-sub">NOCTURNE EDITION</p><p class="lmp-caption">나만의 미디어 서재. 읽고, 보고, 듣고, 통역하다.</p><span class="lmp-version">v1.3.8 · MEDIA STATION</span></div></div><nav class="lmp-stations" aria-label="미디어 바로가기"><button type="button" class="lmp-station" data-station="comic"><svg viewBox="0 0 24 24"><path d="M12 5v15M3 4c4-1 6 0 9 2 3-2 5-3 9-2v15c-4-1-6 0-9 2-3-2-5-3-9-2Z"/></svg><b>COMIC STUDIO</b><small>만화 · 사진 · 압축파일</small></button><button type="button" class="lmp-station" data-station="cinema"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m10 8 6 4-6 4Z"/></svg><b>CINEMA</b><small>영상 · 선행 통역 자막</small></button><button type="button" class="lmp-station" data-station="music"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M12 3v3M21 12h-3"/></svg><b>LUNERA MUSIC</b><small>루네라 음원 · 플레이리스트</small></button><button type="button" class="lmp-station" data-station="ai"><svg viewBox="0 0 24 24"><path d="M3 12h2l2-6 3 12 3-14 3 16 3-8h2"/></svg><b>AI INTERPRETER</b><small>언어 모델 · OCR · 자막</small></button></nav><button type="button" id="lmpInstallBtn" class="lmp-install"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M12 7v10M7 12h10"/></svg><span><b>홈 화면에 추가</b><small>루네라를 독립 앱처럼 열기</small></span><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button><section class="lmp-quick" id="lmpQuickMusic"><header><b>MUSIC LIBRARY</b><small id="lmpQuickCounts">목록 확인 중</small></header><div class="lmp-quick-grid"><button type="button" id="lmpQuickSaved">오프라인 음악<small id="lmpQuickSavedCount">저장 확인 중</small></button><button type="button" id="lmpQuickPlaylist">내 플레이리스트<small>재생목록 관리</small></button><button type="button" id="lmpQuickSelect">LUNERA SELECT<small>대표곡 바로 재생</small></button><button type="button" id="lmpQuickAll">전체 카탈로그<small>음원 검색 · 감상</small></button></div></section><section class="lmp-quick" id="lmpQuickAI"><header><b>INTERPRETER READY CHECK</b><small>언어별 준비</small></header><div class="lmp-ai-row"><select id="lmpQuickLanguage" aria-label="영상 원어"><option value="ja">일본어 → 한국어</option><option value="en">영어 → 한국어</option><option value="zh">중국어 → 한국어</option><option value="es">스페인어 → 한국어</option><option value="ko">한국어 받아쓰기</option></select><button type="button" id="lmpQuickPrepare">모델 준비</button></div><p class="lmp-ai-status" id="lmpQuickAIStatus" role="status">저장 상태 확인 중…</p></section><div class="lmp-atlas-status" role="status"><span class="lmp-dot"></span><span id="lmpAtlasStatus">연결 상태 확인 중</span></div></section>
       <div id="emptyState" class="empty">
         <h2>LUNERA MULTIPLAYER</h2>
         <p>사진을 앱에 보관해 두면, 다음에 열 때 다시 고르지 않아도 바로 볼 수 있습니다.</p>
@@ -9588,7 +9588,7 @@ function updateReadProg() {
 }
 
 /* ===== v15: 시리즈·태그/검색, 시크릿 서재(PIN), 자동 넘김, 책갈피 메모 ===== */
-var APP_VER = "v1.3.7";
+var APP_VER = "v1.3.8";
 var META_KEY = "lmp-albummeta-v1", SECRET_KEY = "lmp-secret-v1", RECENT_KEY = "lmp-recent-v1";
 function v15Load(k, d) { try { const v = JSON.parse(localStorage.getItem(k) || "null"); return v && typeof v === "object" ? v : d; } catch (_) { return d; } }
 function v15Save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} }
@@ -13876,16 +13876,16 @@ async function dlPackStatus(id) {
     return { id, state: job.state, pct, got: job.got, total: job.total, speed: job.speed, eta: job.eta, label: job.state === "pause" ? "일시정지" : ("받는 중 " + pct + "%") };
   }
   if (!p.files || !p.files.length) return { id, state: "idle", label: "받지 않음" };
-  let have = 0, need = 0, bytes = 0;
+  let have = 0, need = 0, bytes = 0;const missing=[];
   for (const f of p.files) {
     if (f.optional) continue;
     need++;
     const inf = await dlFileInfo(f);
-    if (inf.have) { have++; bytes += inf.bytes; }
+    if (inf.have) { have++; bytes += inf.bytes; }else missing.push(f.url.split("/").pop());
   }
   if (need && have >= need) return { id, state: "done", have, need, bytes, label: "완료 ✓" };
-  if (have) return { id, state: "partial", have, need, bytes, label: have + "/" + need + "개 파일" };
-  return { id, state: "idle", have: 0, need, bytes: 0, label: "받지 않음" };
+  if (have||job?.state==="error") return {id,state:"partial",have,need,bytes,missing,error:job?.error||"",pct:Math.round(100*have/Math.max(need,1)),label:have+"/"+need+"개 파일"};
+  return {id,state:"idle",have:0,need,bytes:0,missing,label:"받지 않음"};
 }
 async function dlEstimate() {
   const out = { usage: 0, quota: 0, models: 0, persist: false };
@@ -13994,7 +13994,8 @@ async function dlRun(id) {
   }
   if (navigator.storage && navigator.storage.persist) { try { await navigator.storage.persist(); } catch (_) {} }
   const files = p.files || [];
-  const job = dl.jobs[id] || { state: "run", got: 0, total: p.size, ctrl: new AbortController(), speed: 0, eta: 0, idx: 0 };
+  const job = Object.assign({state:"run",got:0,total:p.size,ctrl:new AbortController(),speed:0,eta:0,idx:0},dl.jobs[id]||{});
+  job.idx=0;job.got=0;job.total=p.size||0;
   job.state = "run"; job.ctrl = new AbortController();
   dl.jobs[id] = job;
   dlEmit();
@@ -14593,12 +14594,14 @@ function lmpMangaPacks(src) {
   const map={ja:["ocr-jpn","mt-manga-direct"],en:["ocr-eng","mt-manga-direct"],ko:["ocr-kor"],zh:["ocr-chi","mt-manga-direct"],es:["ocr-spa","mt-manga-direct"]};
   return map[src]||map.ja;
 }
+function expectedModelBytes(url){if(url.includes("/Xenova/m2m100_418M/")){if(url.endsWith("/encoder_model_quantized.onnx"))return 287856370;if(url.endsWith("/decoder_model_merged_quantized.onnx"))return 344128178;}return 0;}
+function verifyRange(status,header,start){if(status!==206)return true;if(!header)return true;const m=/^bytes (\d+)-(\d+)\/(\d+)$/i.exec(header);return !!m&&Number(m[1])===start&&Number(m[2])>=start&&Number(m[2])<Number(m[3]);}
 async function dlValidModelBlob(url,blob){
   if(!blob||!blob.size)return false;
   if(/\.json(?:$|\?)/.test(url)){try{const j=JSON.parse(await blob.text());return !!j&&typeof j==="object";}catch(_){return false;}}
   if(url.includes("/Xenova/m2m100_418M/")&&url.endsWith(".onnx")){
-    const expected=url.includes("encoder_model")?288000000:344000000;
-    if(Math.abs(blob.size-expected)>1000000)return false;
+    const expected=expectedModelBytes(url);
+    if(expected&&blob.size!==expected)return false;
     const head=new Uint8Array(await blob.slice(0,80).arrayBuffer());
     if(head[0]!==8)return false;
   }
@@ -16084,6 +16087,8 @@ function lmpLiveOwnCues(cues,start,end,duration){
       + "<div class=\"dl-name\">" + p.name + "</div>"
       + "<div class=\"dl-meta\">" + (p.purpose || "") + " · " + (p.sizeLabel || dlFmt(p.size || 0)) + (p.tier ? " · " + p.tier : "") + "</div>"
       + "<div class=\"dl-status\">" + (st.label || "") + "</div>"
+      + (st.missing?.length?"<p class=\"note\" style=\"overflow-wrap:anywhere\">남은 파일: "+st.missing.join(", ").replace(/&/g,"&amp;").replace(/</g,"&lt;")+"</p>":"")
+      + (st.error?"<p class=\"note\" style=\"overflow-wrap:anywhere\">실패 원인: "+String(st.error).replace(/&/g,"&amp;").replace(/</g,"&lt;")+"</p>":"")
       + "<div class=\"bar\"><i style=\"width:" + pct + "%\"></i></div>"
       + "<div class=\"dl-acts\">" + (acts || "") + "</div></div>";
   }
@@ -16280,7 +16285,7 @@ function lmpLiveOwnCues(cues,start,end,duration){
 })();
 
 /*V21CJS-END*/
-/* ===== v1.3.7: 받기 안정화 · 오프라인 · 가벼운 화면 ===== */
+/* ===== v1.3.8: 받기 안정화 · 오프라인 · 가벼운 화면 ===== */
 (function v21dSolidDl() {
   const CHUNK = 4 * 1024 * 1024;
   const STALL_MS = 60000;
@@ -16374,7 +16379,8 @@ function lmpLiveOwnCues(cues,start,end,duration){
   async function dlChunkPut(url, index, buf, total) {
     const db = await dlIdb();
     if (!db.objectStoreNames.contains("chunks")) return;
-    const rec = { key: url + "::" + index, url, index, buf, size: buf.byteLength, total: total || 0 };
+    const blob=buf instanceof Blob?buf:new Blob([buf]);
+    const rec={key:url+"::"+index,url,index,blob,size:blob.size,total:total||0};
     await new Promise((res, rej) => {
       const q = db.transaction("chunks", "readwrite").objectStore("chunks").put(rec);
       q.onsuccess = () => res();
@@ -16397,12 +16403,12 @@ function lmpLiveOwnCues(cues,start,end,duration){
   }
   async function dlChunkBlob(url) {
     const rows = await dlChunkList(url);
-    return new Blob(rows.map((r) => r.buf), { type: "application/octet-stream" });
+    return new Blob(rows.map(r=>r.blob||r.buf),{type:"application/octet-stream"});
   }
 
   async function dlFlushBatch(url, index, batch, total) {
     if (!batch.length) return index;
-    const buf = await new Blob(batch).arrayBuffer();
+    const buf = new Blob(batch);
     await dlChunkPut(url, index, buf, total);
     batch.length = 0;
     return index + 1;
@@ -16426,6 +16432,8 @@ function lmpLiveOwnCues(cues,start,end,duration){
     }
     if (r.status === 404 && file.optional) return 0;
     if (r.status === 416) {
+      const existing=await dlChunkBlob(file.url);
+      if(expectedModelBytes(file.url)===existing.size&&await dlValidModelBlob(file.url,existing)){await dlPutCache(file.url,new Response(existing));await dlChunkClear(file.url);return existing.size;}
       await dlChunkClear(file.url);
       await dlPartDel(file.url);
       throw new Error("416");
@@ -16437,10 +16445,10 @@ function lmpLiveOwnCues(cues,start,end,duration){
     }
     const cr = r.headers.get("Content-Range") || "";
     const range=/^bytes (\d+)-(\d+)\/(\d+)$/i.exec(cr);
-    if(r.status===206&&(!range||Number(range[1])!==start||Number(range[2])<start)){await dlChunkClear(file.url);await dlPartDel(file.url);try{await r.body?.cancel();}catch(_){}throw Error("이어받기 위치 불일치 · 처음부터 재시도");}
+    if(!verifyRange(r.status,cr,start)){await dlChunkClear(file.url);await dlPartDel(file.url);try{await r.body?.cancel();}catch(_){}throw Error("이어받기 위치 불일치 · 처음부터 재시도");}
     const crm = /\/(\d+)\s*$/.exec(cr);
     const cl = r.headers.get("Content-Length");
-    const total = crm ? parseInt(crm[1], 10) : (start + (cl ? parseInt(cl, 10) : 0));
+    const total = expectedModelBytes(file.url)|| (crm ? parseInt(crm[1],10) : (cl ? start+parseInt(cl,10) : 0));
     const reader = r.body && r.body.getReader();
     let got = start;
     let index = (await dlChunkList(file.url)).length;
@@ -16502,8 +16510,9 @@ function lmpLiveOwnCues(cues,start,end,duration){
     } finally { if (stallTimer) clearTimeout(stallTimer); }
     if (batchBytes) index = await dlFlushBatch(file.url, index, batch, total);
     const buf = await dlChunkBlob(file.url);
-    if(buf.size!==got || (range&&got!==Number(range[2])+1)){await dlChunkClear(file.url);throw Error("다운로드 바이트 불일치");}
-    if(range&&got<Number(range[3]))throw Error("파일 일부 저장 · 이어받기 필요");
+    if(buf.size!==got){await dlChunkClear(file.url);throw Error("저장 바이트 불일치");}
+    if((total&&got<total)||(range&&got<Number(range[3])))throw Error("파일 일부 저장 · 이어받기 필요");
+    if((total&&got>total)||(range&&got!==Number(range[2])+1)){await dlChunkClear(file.url);throw Error("다운로드 바이트 불일치");}
     if(!await dlValidModelBlob(file.url,buf)){await dlChunkClear(file.url);await dlPartDel(file.url);throw Error("모델 파일 무결성 검사 실패");}
     const type = (r.headers.get("Content-Type") || "application/octet-stream");
     try {
@@ -16525,6 +16534,9 @@ function lmpLiveOwnCues(cues,start,end,duration){
       try { const blob=await hit.blob();if(await dlValidModelBlob(file.url,blob))return blob.size;await dlRemoveBadFile(file.url); } catch (_) {}
     }
     let start = await dlChunkBytes(file.url);
+    const expected=expectedModelBytes(file.url);
+    if(expected&&start===expected){const blob=await dlChunkBlob(file.url);if(await dlValidModelBlob(file.url,blob)){await dlPutCache(file.url,new Response(blob));await dlChunkClear(file.url);return blob.size;}}
+    if(expected&&start>expected){await dlChunkClear(file.url);start=0;}
     if (!start) {
       try {
         const part = await dlPartGet(file.url);
