@@ -1,7 +1,7 @@
 {
-  "name": "LUNERA MULTIPLAYER — NOCTURNE",
-  "short_name": "LUNERA",
-  "description": "루네라 공식 음악 라이브러리와 만화·영상 플레이어",
+  "name": "LUNERA MULTIPLEX — iPad Studio",
+  "short_name": "Multiplex",
+  "description": "아이패드용 멀티미디어 스튜디오",
   "lang": "ko",
   "dir": "ltr",
   "start_url": "./",
@@ -12,8 +12,8 @@
     "standalone",
     "minimal-ui"
   ],
-  "background_color": "#080b16",
-  "theme_color": "#080b16",
+  "background_color": "#102329",
+  "theme_color": "#102329",
   "orientation": "any",
   "icons": [
     {

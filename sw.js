@@ -1,5 +1,5 @@
 /* LUNERA MULTIPLAYER service worker: cache-first, versioned, engine precache with progress */
-const CACHE_VERSION = "lmp-pwa-v1z-1420";
+const CACHE_VERSION = "lmx-pwa-v2000";
 const AI_RUNTIME_CACHE="lmp-ml-runtime-v1";
 // BGM files live in their own cache that survives app updates (no 19MB re-download per version)
 const BGM_CACHE = "lmp-bgm-v1";
@@ -114,7 +114,7 @@ self.addEventListener("install", (event) => {
     // reuse unchanged engine files from an older cache
     const reused = new Set();
     try {
-      const olds = (await caches.keys()).filter((k) => k.startsWith("lmp-pwa-") && k !== CACHE_VERSION);
+      const olds = (await caches.keys()).filter((k) => k.startsWith("lmx-pwa-") && k !== CACHE_VERSION);
       for (const rel of ENGINE_ASSETS) {
         if (ENGINE_CHANGED.has(rel)) continue;
         const url = toAbs(rel);
@@ -165,7 +165,7 @@ self.addEventListener("activate", (event) => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
     const keepCache = (k) => k === CACHE_VERSION || k === BGM_CACHE || ML_CACHE_PREFIXES.some((p) => k === p || k.startsWith(p));
-    await Promise.all(keys.filter((k) => k.startsWith("lmp-pwa-") && !keepCache(k)).map((k) => caches.delete(k)));
+    await Promise.all(keys.filter((k) => k.startsWith("lmx-pwa-") && !keepCache(k)).map((k) => caches.delete(k)));
     await self.clients.claim();
     await broadcast({ type: "sw-activated", cache: CACHE_VERSION });
   })());
