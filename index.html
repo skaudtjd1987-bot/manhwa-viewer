@@ -14731,6 +14731,29 @@ async function lmpMangaRoute(src){
   for(const pair of pairs)if(!await lmpMangaPackReady("mt-"+pair))return null;
   return "pivot";
 }
+async function lmpDiagnoseManga(src,sample,onPhase){
+  const errors=[];
+  if(src==="ko")return {route:"original",text:sample,errors};
+  for(const route of ["direct","pivot"]){
+    const ids=route==="direct"?["mt-manga-direct"]:lmpMangaPairs(src).map(p=>"mt-"+p);
+    if(!ids.length)continue;
+    const missing=[];
+    for(const id of ids){
+      if(await lmpMangaPackReady(id))continue;
+      const st=await dlPackStatus(id);
+      missing.push(id+(st.missing?.length?": "+st.missing.join(", "):": 파일 상태 또는 형식 오류")+(st.error?" ("+st.error+")":""));
+    }
+    if(missing.length){errors.push(route+" 모델 준비 안 됨: "+missing.join("; "));continue;}
+    onPhase(route);
+    try{
+      const tr=route==="pivot"?(await lmpMangaPivot([sample],src))[0]:(await mangaMtAsk({type:"mangaDirect",texts:[sample],src})).texts?.[0];
+      if(!validKo(tr))throw Error("한국어 출력 검증 실패");
+      return {route,text:tr,errors};
+    }catch(e){errors.push(route+" 추론 실패: "+String(e.message||e));}
+    finally{mgReleaseMT();}
+  }
+  throw Error(errors.join("\n")||"지원되는 번역 경로 없음");
+}
 function lmpMangaPacks(src,route) {
   const ocr=({ja:"ocr-jpn",en:"ocr-eng",ko:"ocr-kor",zh:"ocr-chi",es:"ocr-spa"})[src]||"ocr-jpn";
   return [ocr,...(src==="ko"?[]:route==="pivot"?lmpMangaPairs(src).map(p=>"mt-"+p):["mt-manga-direct"])];
@@ -15120,14 +15143,9 @@ function mgOpenSheet() {
       const btn=ev.currentTarget;btn.disabled=true;manga.busy=true;
       const src=srcOf()==="auto"?"ja":srcOf(),sample=({ja:"こんにちは。ありがとう。",en:"Hello. Thank you.",zh:"你好。谢谢。",es:"Hola. Gracias.",ko:"안녕하세요."})[src];
       try{
-        const route=await lmpMangaRoute(src);diag.textContent="원어: "+src+" · 모델: "+(route||"누락")+" · 네트워크: "+(navigator.onLine?"온라인":"오프라인");
-        if(!route)throw Error("번역 모델 파일이 준비되지 않았습니다");
-        let tr;
-        if(route==="original")tr=sample;
-        else if(route==="pivot")tr=(await lmpMangaPivot([sample],src))[0];
-        else{const r=await mangaMtAsk({type:"mangaDirect",texts:[sample],src});tr=r.texts?.[0];}
-        if(!validKo(tr))throw Error("한국어 출력 실패");
-        diag.textContent+="\n입력: "+sample+"\n출력: "+tr+"\n문장 추론 성공 (이미지 OCR과 별개)";
+        diag.textContent="원어: "+src+" · 네트워크: "+(navigator.onLine?"온라인":"오프라인")+"\n저장 모델 검사 중…";
+        const result=await lmpDiagnoseManga(src,sample,route=>{diag.textContent+="\n"+route+" 모델 추론 중…";});
+        diag.textContent+="\n사용 모델: "+result.route+"\n입력: "+sample+"\n출력: "+result.text+"\n"+(result.route==="original"?"한국어 원문 · 번역 엔진 검증 아님":"문장 추론 성공 (이미지 OCR과 별개)")+(result.errors.length?"\n대체 경로 진단:\n"+result.errors.join("\n"):"");
         localStorage.removeItem("lmp-manga-last-error");
       }catch(e){diag.textContent+="\n실패: "+String(e.message||e);try{localStorage.setItem("lmp-manga-last-error",String(e.message||e).slice(0,500));}catch(_){}}
       finally{mgReleaseMT();manga.busy=false;btn.disabled=false;capHideProg();}
