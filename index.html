@@ -13919,7 +13919,7 @@ DL_PACKS = DL_PACKS.concat([
   { id: "ocr-eng", group: "ocr", name: "영어 글자 인식", purpose: "만화·사진 속 영어를 읽습니다.", size: 10923060, sizeLabel: "약 11MB", tier: "OCR", files: [{ url: TESS_PATH + "/eng.traineddata.gz", optional: false }], kind: "ocr", lang: "eng" },
   { id: "ocr-kor", group: "ocr", name: "한국어 글자 인식", purpose: "만화·사진 속 한글을 읽습니다.", size: 6951378, sizeLabel: "약 7MB", tier: "OCR", files: [{ url: TESS_PATH + "/kor.traineddata.gz", optional: false }], kind: "ocr", lang: "kor" },
   { id: "ocr-jpn", group: "ocr", name: "일본어 글자 인식", purpose: "만화 말풍선 속 일본어를 읽습니다.", size: 16163676, sizeLabel: "약 16MB", tier: "OCR", files: [{ url: TESS_PATH + "/jpn.traineddata.gz", optional: false }, { url: TESS_PATH + "/jpn_vert.traineddata.gz", optional: false }], kind: "ocr", lang: "jpn" },
-  { id: "ocr-chi", group: "ocr", name: "중국어 글자 인식", purpose: "만화·사진 속 중국어를 읽습니다.", size: 20159757, sizeLabel: "약 20MB", tier: "OCR", files: [{ url: TESS_PATH + "/chi_sim.traineddata.gz", optional: true }, { url: TESS_PATH + "/chi_sim.traineddata", optional: true }], kind: "ocr", lang: "chi_sim" },
+  { id: "ocr-chi", group: "ocr", name: "중국어 글자 인식", purpose: "만화·사진 속 중국어를 읽습니다.", size: 20159757, sizeLabel: "약 20MB", tier: "OCR", files: [{ url: TESS_PATH + "/chi_sim.traineddata.gz", optional: false }, { url: TESS_PATH + "/chi_sim.traineddata", optional: true }], kind: "ocr", lang: "chi_sim" },
   { id: "ocr-spa", group: "ocr", name: "스페인어 글자 인식", purpose: "만화·사진 속 스페인어를 읽습니다.", size: 8362819, sizeLabel: "약 8MB", tier: "OCR", files: [{ url: TESS_PATH + "/spa.traineddata.gz", optional: false }], kind: "ocr", lang: "spa" },
   { id: "bgm-ko", group: "bgm", name: "LUNERA 한국어 음악", purpose: "기본 내장 한국어 곡을 오프라인으로 둡니다.", size: 0, sizeLabel: "음악 팩", tier: "음악", kind: "bgm", lang: "ko" },
   { id: "bgm-ja", group: "bgm", name: "LUNERA 일본어 음악", purpose: "기본 내장 일본어 곡을 오프라인으로 둡니다.", size: 0, sizeLabel: "음악 팩", tier: "음악", kind: "bgm", lang: "ja" },
@@ -14782,6 +14782,19 @@ async function lmpPrepareLanguage(src,mode,onPhase){
     return {route,text:tr};
   }finally{mgReleaseMT();}
 }
+const LUNERA_PACK_LABELS=Object.freeze({ja:"일본어",en:"영어",zh:"중국어",es:"스페인어",ko:"한국어"});
+async function lmpPrepareLanguageBatch(langs,mode,onPhase){
+  const selected=[...new Set(langs)].filter(s=>Object.prototype.hasOwnProperty.call(LUNERA_PACK_LABELS,s));
+  if(!selected.length)throw Error("언어를 하나 이상 선택하세요");
+  const results=[];
+  for(const lang of selected){
+    const label=LUNERA_PACK_LABELS[lang],phase=msg=>onPhase(label+" · "+msg);
+    try{const result=await lmpPrepareLanguage(lang,mode,phase);results.push({lang,ok:true,...result});}
+    catch(e){results.push({lang,ok:false,error:String(e.message||e)});}
+    finally{await mgReleaseOCR();mgReleaseMT();}
+  }
+  return results;
+}
 function lmpMangaPacks(src,route) {
   const ocr=({ja:"ocr-jpn",en:"ocr-eng",ko:"ocr-kor",zh:"ocr-chi",es:"ocr-spa"})[src]||"ocr-jpn";
   return [ocr,...(src==="ko"?[]:route==="pivot"?lmpMangaPairs(src).map(p=>"mt-"+p):["mt-manga-direct"])];
@@ -15134,16 +15147,27 @@ function mgOpenSheet() {
       catch (e) { toast(e.message || "중단했어요", 1400); }
     });
     body.querySelector("#btnMgModels").addEventListener("click", () => { closeSheet(); dlOpenSheet(); });
+    const packPanel=document.createElement("div");
+    packPanel.className="mg-acts";packPanel.style.cssText="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0";
+    const packTitle=document.createElement("b");packTitle.textContent="LUNERA TRANSLATE · 사전 저장할 언어";packTitle.style.flexBasis="100%";packPanel.append(packTitle);
+    for(const [lang,labelText] of Object.entries(LUNERA_PACK_LABELS)){
+      const label=document.createElement("label");label.style.cssText="display:flex;gap:5px;align-items:center;padding:8px;border:1px solid currentColor;border-radius:10px";
+      const check=document.createElement("input");check.type="checkbox";check.value=lang;check.checked=lang===(srcOf()==="auto"?"ja":srcOf());
+      label.append(check,document.createTextNode(labelText));packPanel.append(label);
+    }
+    body.querySelector("#btnMgPrepare").parentElement.before(packPanel);
+    body.querySelector("#btnMgPrepare").textContent="선택 언어팩 저장·검증";
     body.querySelector("#btnMgPrepare").addEventListener("click",async event=>{
       const btn=event.currentTarget,status=body.querySelector("#mgStatus");
       if(manga.busy||btn.disabled)return;
       manga.busy=true;btn.disabled=true;
-      const selected=srcOf()==="auto"?"ja":srcOf(),mode=body.querySelector("#mgPackMode").value;
+      const mode=body.querySelector("#mgPackMode").value,langs=[...packPanel.querySelectorAll("input:checked")].map(el=>el.value);
       try{
-        const result=await lmpPrepareLanguage(selected,mode,msg=>{status.textContent=msg;});
-        status.textContent="LUNERA 언어팩 준비 완료 · "+result.route+(result.text?" · 실제 번역: "+result.text:" · OCR 엔진 확인")+". 네트워크 차단 후 재실행은 별도 확인이 필요합니다.";
-        try{localStorage.removeItem("lmp-manga-last-error");}catch(_){}
-      }catch(e){status.textContent="언어팩 준비 실패: "+(e.message||e);try{localStorage.setItem("lmp-manga-last-error",String(e.message||e).slice(0,500));}catch(_){}}
+        const results=await lmpPrepareLanguageBatch(langs,mode,msg=>{status.textContent=msg;});
+        status.style.whiteSpace="pre-wrap";
+        status.textContent=results.map(r=>LUNERA_PACK_LABELS[r.lang]+" · "+(r.ok?(r.route==="original"?"OCR 초기화 성공":"OCR 초기화·문장 추론 성공 ("+r.route+") · "+r.text):"실패: "+r.error)).join("\n")+"\n비행기 모드 이미지 번역은 별도 검증입니다.";
+        try{if(results.every(r=>r.ok))localStorage.removeItem("lmp-manga-last-error");else localStorage.setItem("lmp-manga-last-error",results.filter(r=>!r.ok).map(r=>r.lang+": "+r.error).join("; ").slice(0,500));}catch(_){}
+      }catch(e){status.textContent="언어팩 준비 실패: "+(e.message||e);}
       finally{await mgReleaseOCR();mgReleaseMT();manga.busy=false;btn.disabled=false;capHideProg();}
     });
     const diag=body.querySelector("#mgDiagnostic");
