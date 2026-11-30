@@ -94,7 +94,21 @@ function union(g) {
   return { x0: Math.max(0, x0 - pad), y0: Math.max(0, y0 - pad), x1: x1 + pad, y1: y1 + pad };
 }
 
+function parseTsv(tsv){
+  const words=[],lines=new Map();
+  for(const row of String(tsv||"").split(/\r?\n/)){
+    const c=row.split("\t");
+    if(c.length<12||Number(c[0])!==5)continue;
+    const [x,y,w,h,conf]=c.slice(6,11).map(Number),text=c.slice(11).join("\t").trim();
+    if(!text||![x,y,w,h,conf].every(Number.isFinite)||w<=0||h<=0)continue;
+    const wd={text,confidence:conf,bbox:{x0:x,y0:y,x1:x+w,y1:y+h}};
+    words.push(wd);const k=c.slice(1,5).join(":");
+    if(!lines.has(k))lines.set(k,[]);lines.get(k).push(wd);
+  }
+  return {words,lines:[...lines.values()].map(a=>({text:a.map(w=>w.text).join(" "),bbox:{x0:Math.min(...a.map(w=>w.bbox.x0)),y0:Math.min(...a.map(w=>w.bbox.y0)),x1:Math.max(...a.map(w=>w.bbox.x1)),y1:Math.max(...a.map(w=>w.bbox.y1))}}))};
+}
 function extract(data, W, H, vertical) {
+  if(typeof data.tsv === "string" && data.tsv.trim())data={...data,...parseTsv(data.tsv)};
   const words = Array.isArray(data.words) ? data.words.slice() : [];
   const lines = Array.isArray(data.lines) ? data.lines.slice() : [];
   if (!words.length || !lines.length) {
@@ -117,7 +131,7 @@ function score(bubbles, japanese) {
 async function pass(w,image,W,H,psm,vertical){
   if(cancelled) throw Error("cancelled");
   await w.setParameters({tessedit_pageseg_mode:String(psm)});
-  const res=await w.recognize(image,{rotateAuto:false},{text:true,blocks:true,tsv:true});
+  const res=await w.recognize(image,{rotateAuto:false},{text:true,blocks:false,hocr:false,tsv:true,layoutBlocks:false});
   return extract(res&&res.data||{},W,H,vertical);
 }
 async function recognize(image, langs, width, height) {
@@ -184,6 +198,6 @@ self.onmessage = async (ev) => {
   } catch (e) {
     const msg = (e && e.message) || String(e);
     if (msg === "cancelled") self.postMessage({ type: "cancelled" });
-    else self.postMessage({ type: "error", message: msg });
+    else self.postMessage({ type: "error", message: (m.type === "ocr" ? "OCR 엔진: " : "OCR 모델 준비: ") + msg });
   }
 };

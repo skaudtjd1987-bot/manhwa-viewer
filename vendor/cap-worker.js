@@ -123,6 +123,32 @@ function resolvePair(pair) {
   const alias = { ja: "en-ja", ko: "en-ko", zh: "en-zh", es: "en-es", jap: "en-ja", jp: "en-ja", en: "ja-en" };
   return alias[p] || p;
 }
+async function checkMtJson(id,offline){
+  if(!self.caches)return;
+  const names=(await caches.keys()).filter(k=>k==="transformers-cache"||k.startsWith("lmp-ml-")||k.startsWith("transformers"));
+  const files=["config.json","generation_config.json","tokenizer.json","tokenizer_config.json","special_tokens_map.json","vocab.json"];
+  for(const file of files){
+    const url="https://huggingface.co/"+id+"/resolve/main/"+file;
+    const broken=[];let good=null;
+    for(const name of names){
+      const cache=await caches.open(name),hit=await cache.match(url);
+      if(!hit)continue;
+      try{const j=JSON.parse(await hit.clone().text());if(!j||typeof j!=="object")throw Error("invalid JSON");good=hit;}
+      catch(e){broken.push(cache);}
+    }
+    if(!broken.length)continue;
+    prog("mt",0,"번역 모델 JSON 복구: "+file);
+    if(!good){
+      if(offline)throw Error(file+" 손상 · Wi-Fi 연결 후 만화 번역 모델 준비를 눌러 주세요");
+      let fresh;
+      try{fresh=await fetch(url,{cache:"reload"});if(!fresh.ok)throw Error("HTTP "+fresh.status);const j=JSON.parse(await fresh.clone().text());if(!j||typeof j!=="object")throw Error("invalid JSON");}
+      catch(e){throw Error(file+" 복구 실패: "+(e.message||e));}
+      good=fresh;
+    }
+    for(const cache of broken)await cache.put(url,good.clone());
+  }
+}
+
 async function loadMt(pair, offline) {
   pair = resolvePair(pair);
   if (mt[pair]) return mt[pair];
@@ -130,6 +156,7 @@ async function loadMt(pair, offline) {
   if (!id) throw new Error("지원하지 않는 번역: " + pair);
   if (offline) env.allowRemoteModels = false;
   else env.allowRemoteModels = true;
+  await checkMtJson(id,offline);
   const heavy = KO_HEAVY.has(pair);
   const opts = {
     dtype: "q8",
@@ -147,7 +174,7 @@ async function loadMt(pair, offline) {
     return mt[pair];
   } catch (e) {
     const msg = (e && e.message) || String(e);
-    if (/너무 커서/.test(msg) || heavy) throw e;
+    if (/너무 커서|JSON|parse|hex digits/i.test(msg) || heavy) throw Error(pair+" 모델 로딩: "+msg);
     mt[pair] = await pipeline("translation", id, { ...opts, device: "wasm" });
     return mt[pair];
   }
@@ -298,7 +325,8 @@ async function translateCues(cues, pair) {
 }
 
 async function translateTexts(texts, pair) {
-  const pipe = await loadMt(pair);
+  let pipe;
+  try{pipe=await loadMt(pair);}catch(e){throw Error(pair+" 번역 모델: "+(e.message||e));}
   const out = [];
   for (let i = 0; i < texts.length; i++) {
     if (cancelled) throw new Error("cancelled");
