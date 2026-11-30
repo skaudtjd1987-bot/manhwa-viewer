@@ -373,6 +373,40 @@ async function translateTexts(texts, pair) {
   return out;
 }
 
+
+const MANGA_DIRECT_ID="Xenova/m2m100_418M";
+let mangaDirect=null;
+function goodKorean(s){
+  s=String(s||"").trim();
+  const hangul=(s.match(/[가-힣]/g)||[]).length, letters=(s.match(/[\p{L}]/gu)||[]).length;
+  return hangul>0 && hangul>=letters*.55 && !/<unk>|�/.test(s);
+}
+async function loadMangaDirect(){
+  if(mangaDirect)return mangaDirect;
+  await checkMtJson(MANGA_DIRECT_ID,true);
+  const p=await pipeline("translation",MANGA_DIRECT_ID,{dtype:"q8",device:"wasm",local_files_only:true,progress_callback:m=>prog("mt",Number(m.progress)||0,"직접 번역 모델 "+String(m.file||m.status||""))});
+  try{
+    const sample=await p("こんにちは。ありがとう。",{src_lang:"ja",tgt_lang:"ko",max_new_tokens:40,num_beams:2,do_sample:false});
+    const s=sample?.[0]?.translation_text||"";
+    if(!goodKorean(s))throw Error("일본어→한국어 기본문장 검사 실패");
+    mangaDirect=p;return p;
+  }catch(e){try{await p.dispose();}catch(_){}throw e;}
+}
+async function translateMangaDirect(texts,src){
+  const pipe=await loadMangaDirect(),out=[];
+  for(let i=0;i<texts.length;i++){
+    if(cancelled)throw Error("cancelled");
+    prog("mt",100*i/Math.max(1,texts.length),(i+1)+"/"+texts.length+" 말풍선 직접 번역");
+    const input=String(texts[i]||"").trim();
+    try{
+      const r=await pipe(input,{src_lang:src,tgt_lang:"ko",max_new_tokens:Math.min(128,Math.max(24,input.length*4)),num_beams:2,do_sample:false});
+      const s=r?.[0]?.translation_text||"";
+      out.push(goodKorean(s)?s.trim():null);
+    }catch(e){out.push(null);}
+  }
+  return out;
+}
+
 self.onmessage = async (ev) => {
   const m = ev.data || {};
   try {
@@ -420,6 +454,8 @@ self.onmessage = async (ev) => {
       self.postMessage({ type: "cues", kind: m.kind || m.pair, cues });
       return;
     }
+    if(m.type==="mangaVerify"){cancelled=false;await loadMangaDirect();self.postMessage({type:"verified",ok:true,id:"mt-manga-direct"});return;}
+    if(m.type==="mangaDirect"){cancelled=false;const texts=await translateMangaDirect(m.texts||[],m.src||"ja");self.postMessage({type:"texts",texts});return;}
     if (m.type === "translateTexts") {
       cancelled = false;
       const texts = await translateTexts(m.texts || [], resolvePair(m.pair || m.kind));

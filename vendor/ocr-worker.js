@@ -127,29 +127,30 @@ async function recognize(image, langs, width, height) {
     try{consider(await tryPass(w,image,W,H,psm,vertical));}catch(e){if(cancelled)throw e;lastError=e;}
     if(bestScore>=24 && best.length>=4)break;
   }
-  if(vertical && (bestScore<24||best.length<4) && typeof createImageBitmap==="function" && typeof OffscreenCanvas==="function"){
+  if(vertical && typeof createImageBitmap==="function" && typeof OffscreenCanvas==="function"){
     let bmp;
     try {
       prog(30,"만화 컷을 나누어 세로쓰기 재인식");
       bmp=await createImageBitmap(image);
       const found=[];
-      for(let row=0;row<2;row++)for(let col=1;col>=0;col--){
+      for(let row=0;row<4;row++)for(let col=1;col>=0;col--){
         if(cancelled)throw Error("cancelled");
-        const x=Math.max(0,Math.floor(W*col/2-W*.035)),y=Math.max(0,Math.floor(H*row/2-H*.035));
-        const tw=Math.min(W-x,Math.ceil(W*.57)),th=Math.min(H-y,Math.ceil(H*.57));
+        const x=Math.max(0,Math.floor(W*col/2-W*.035)),y=Math.max(0,Math.floor(H*row/4-H*.035));
+        const tw=Math.min(W-x,Math.ceil(W*.57)),th=Math.min(H-y,Math.ceil(H*.32));
         if(tw<10||th<10)continue;
         const scale=Math.min(2,Math.max(1,1600/Math.max(tw,th)));
         const cw=Math.round(tw*scale),ch=Math.round(th*scale);
         const cv=new OffscreenCanvas(cw,ch);cv.getContext("2d").drawImage(bmp,x,y,tw,th,0,0,cw,ch);
         const tile=await cv.convertToBlob({type:"image/png"});
-        let out=await tryPass(w,tile,cw,ch,5,true);
-        if(score(out,true)<2)out=await tryPass(w,tile,cw,ch,11,true);
+        let out=await tryPass(w,tile,cw,ch,3,true);
+        if(score(out,true)<2)out=await tryPass(w,tile,cw,ch,5,true);
         for(const b of out){
           const p={...b,x:(x+b.x*tw)/W,y:(y+b.y*th)/H,w:b.w*tw/W,h:b.h*th/H};
+          if(!/^[\s\u3040-\u30ff\u3400-\u9fff\u3000-\u303f！？。、・ー…0-9]+$/.test(p.text)||p.text.length<2)continue;
           if(!found.some(q=>q.text===p.text&&Math.abs(q.x-p.x)<.06&&Math.abs(q.y-p.y)<.06))found.push(p);
         }
       }
-      consider(found);
+      if(found.length>=3&&score(found,true)>=Math.max(8,bestScore*.55)){best=found;bestScore=score(found,true);}else consider(found);
     }catch(e){if(cancelled)throw e;lastError=e;}finally{if(bmp&&bmp.close)bmp.close();}
   }
   if(vertical && bestScore<6){
