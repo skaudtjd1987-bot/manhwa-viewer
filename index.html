@@ -2213,8 +2213,8 @@ body.v19-focus #bgmNp { opacity: 0; }
 #dlAdv[open] > summary::after { content: "▴"; }
 .cap-src-lab { display: block; margin: 8px 0 6px; font-size: 12.5px; font-weight: 700; color: var(--text2); }
 
-/* ===== v1.0-dev.5 polish ===== */
-/* ===== v1.0-dev.5 polish + offline + download errors ===== */
+/* ===== v1.0-dev.6 polish ===== */
+/* ===== v1.0-dev.6 polish + offline + download errors ===== */
 :root { --accent: #d6455a; }
 #btnDlAll { letter-spacing: -0.02em; }
 #btnDlAll small { display: block; font-size: 12px; font-weight: 600; opacity: .92; margin-top: 2px; }
@@ -2326,7 +2326,7 @@ button, .chip, .seg button, .lib-tab { touch-action: manipulation; }
       <div id="prefixFix" class="prefix-fix hidden"><span></span><button type="button" id="btnPrefixFix">이름 앞 날짜 빼기</button></div>
       <p class="ex-hint" id="photoHint">사진 앱에서 손가락을 밀어 여러 장을 한 번에 선택할 수 있습니다.</p>
       <div id="storageMeter" class="storage-meter"></div>
-      <div class="app-ver" id="appVer">LUNERA EDITION · v1.0-dev.5</div>
+      <div class="app-ver" id="appVer">LUNERA EDITION · v1.0-dev.6</div>
     </div>
     <div id="exSelectBar" class="ex-select hidden">
       <button type="button" id="btnSelectAll">전체 선택</button>
@@ -5532,7 +5532,7 @@ function applyReaderLook() {
 }
 
 /* ========== Book page curl ========== */
-const PWA_CACHE = "lmp-pwa-v1e";
+const PWA_CACHE = "lmp-pwa-v1f";
 const TURN_EFFECTS = ["curl", "slide", "none"];
 
 const flip = {
@@ -9417,7 +9417,7 @@ function updateReadProg() {
 }
 
 /* ===== v15: 시리즈·태그/검색, 시크릿 서재(PIN), 자동 넘김, 책갈피 메모 ===== */
-var APP_VER = "v1.0-dev.5";
+var APP_VER = "v1.0-dev.6";
 var META_KEY = "lmp-albummeta-v1", SECRET_KEY = "lmp-secret-v1", RECENT_KEY = "lmp-recent-v1";
 function v15Load(k, d) { try { const v = JSON.parse(localStorage.getItem(k) || "null"); return v && typeof v === "object" ? v : d; } catch (_) { return d; } }
 function v15Save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} }
@@ -14786,6 +14786,24 @@ function lmpNearSilent(pcm){
  return peak<0.0001&&Math.sqrt(sum/pcm.length)<0.00003;
 }
 
+
+/* Whole-video language preflight: independent, distributed audio samples. */
+function lmpPreflightSamples(duration,seconds=8){
+ if(!Number.isFinite(duration)||duration<=0)return [];
+ const width=Math.min(duration,seconds);
+ if(duration<=seconds*2)return [{start:0,duration:width}];
+ return [0.1,0.45,0.8].map(f=>({start:Math.min(duration-width,Math.max(0,duration*f-width/2)),duration:width}));
+}
+function lmpPreflightDecision(votes,planned){
+ const clean=votes.filter(v=>typeof v==="string"&&v);
+ const counts={};for(const v of clean)counts[v]=(counts[v]||0)+1;
+ const ordered=Object.entries(counts).sort((a,b)=>b[1]-a[1]);
+ if(!ordered.length)return {language:null,agreement:0,samples:0};
+ const [language,n]=ordered[0], second=ordered[1]?.[1]||0;
+ const decisive=n>second&&(planned===1?n===1:n>=2);
+ return {language:decisive?language:null,agreement:n/clean.length,samples:clean.length};
+}
+
 function lmpLiveWindow(done,focus,duration,step=6){
  if(!Number.isFinite(duration)||duration<=0)return null;
  const count=Math.ceil(duration/step),first=Math.min(count-1,Math.max(0,Math.floor((Number(focus)||0)/step)));
@@ -15083,10 +15101,37 @@ function lmpLiveOwnCues(cues,start,end,duration){
     return null;
   }
 
+  async function capPreflight(run,pcm,dur,tier){
+    const saved=cap.rec&&cap.rec.languageProfile;
+    if(saved&&saved.version===1&&saved.language&&LMP_LANG_LABELS[saved.language])return saved.language;
+    const spans=lmpPreflightSamples(Math.min(dur,pcm.length/16000)),votes=[];
+    for(let i=0;i<spans.length;i++){
+      if(cap.autoRun!==run)throw Error("cancelled");
+      const span=spans[i],sample=capSlicePcm(pcm,span.start,span.duration);
+      if(!sample||lmpNearSilent(sample))continue;
+      capAutoChip(true,"재생 전 원어 검사 "+(i+1)+"/"+spans.length+" · "+Math.round(span.start)+"초");
+      const res=await capAsk({type:"language",audio:sample,tier},[sample.buffer]);
+      if(cap.autoRun!==run)throw Error("cancelled");
+      if(res&&res.language)votes.push(res.language);
+    }
+    const result=lmpPreflightDecision(votes,spans.length);
+    if(!result.language)throw Error("원어 판별 불확실 · 자막 설정에서 원어를 직접 선택하세요");
+    if(!LMP_LANG_LABELS[result.language])throw Error("현재 한국어 통역 미지원 원어: "+result.language);
+    if(cap.rec&&cap.rec.key===run.key){
+      cap.rec.languageProfile={version:1,language:result.language,agreement:result.agreement,samples:result.samples,scannedAt:Date.now()};
+      try{await capPut(cap.rec);}catch(_){}
+    }
+    return result.language;
+  }
+  function capReleasePreflight(run){
+    if(cap.autoRun!==run)return;
+    run.preflight=false;
+    if(run.resumeAfterScan){run.resumeAfterScan=false;try{videoEl.play().catch(()=>toast("▶ 재생 버튼을 눌러 주세요",1600));}catch(_){}}
+  }
   async function capAutoLoop(run) {
     const item = run.item;
     cap.autoQuiet = true;
-    capAutoChip(true, "자막 준비 중…");
+    capAutoChip(true, run.preflight?"재생 전 음성 준비 중…":"자막 준비 중…");
     try {
       if (!cap.autoPcm || cap.autoPcm.key !== run.key) {
         const blob = await nodeToBlob(item);
@@ -15102,6 +15147,15 @@ function lmpLiveOwnCues(cues,start,end,duration){
       const tier = await capAutoTier();
       const vocab = cap.vocab || "";
       let langState={lock:null,candidate:null,votes:0},lastProbe=null,probeN=0;
+      if(lang==="auto"){
+        try {
+          const detected=await capPreflight(run,pcm,dur,tier);
+          if(cap.autoRun!==run)return;
+          langState.lock=detected;run.detectedLang=detected;lastProbe=run.focus||0;
+          capAutoChip(true,(LMP_LANG_LABELS[detected]||detected)+" · 원어 검사 완료");
+        }catch(e){if(cap.autoRun===run&&e.message!=="cancelled")toast(e.message||"원어 검사 실패",3000);return;}
+        finally{capReleasePreflight(run);}
+      }else capReleasePreflight(run);
       while (cap.autoRun === run && !cap.cancelled) {
         const focus = (videoEl && isFinite(videoEl.currentTime)) ? videoEl.currentTime : (run.focus || 0);
         run.focus = focus;
@@ -15121,8 +15175,8 @@ function lmpLiveOwnCues(cues,start,end,duration){
         try {
           if(lmpNearSilent(sl)){capMarkDone(run,start,start+span);if(cap.rec){cap.rec.lmpLiveVersion=2;cap.rec.liveDone=run.done.map(v=>v.slice());try{await capPut(cap.rec);}catch(_){}}continue;}
           if(lang==="auto"){
-            const mustProbe=!langState.lock||!!langState.candidate||probeN>=4||lastProbe===null||Math.abs(start-lastProbe)>30;
-            if(mustProbe){capAutoChip(true,"원어 음성 분석 중…");const sample=sl.slice();const detected=await capAsk({type:"language",audio:sample,tier},[sample.buffer]);if(cap.autoRun!==run)return;
+            const mustProbe=!langState.lock||!!langState.candidate||probeN>=15||lastProbe===null||Math.abs(start-lastProbe)>90;
+            if(mustProbe){capAutoChip(true,"원어 재확인 중…");const sample=sl.slice();const detected=await capAsk({type:"language",audio:sample,tier},[sample.buffer]);if(cap.autoRun!==run)return;
               if(!LMP_LANG_LABELS[detected.language])throw Error("현재 한국어 통역 미지원 원어: "+detected.language);
               langState=lmpLangVote(langState,detected.language);lastProbe=start;probeN=0;
             }
@@ -15173,7 +15227,7 @@ function lmpLiveOwnCues(cues,start,end,duration){
         try { toast("자동 자막을 만들지 못했어요", 1400); } catch (_) {}
       }
     } finally {
-      if (cap.autoRun === run) {cap.autoRun=null;cap.autoQuiet=false;capAutoChip(false);try{capHideProg();}catch(_){}}
+      if (cap.autoRun === run) {capReleasePreflight(run);cap.autoRun=null;cap.autoQuiet=false;capAutoChip(false);try{capHideProg();}catch(_){}}
     }
   }
 
@@ -15182,6 +15236,7 @@ function lmpLiveOwnCues(cues,start,end,duration){
     if (!item) return { ok: false, reason: "no-item" };
     if (!capAutoWanted()) { capOfferHide(); return { ok: false, reason: "off" }; }
     const key = capKey(item);
+    if(cap.autoRun&&cap.autoRun.key===key){if(cap.autoRun.preflight&&!videoEl.paused){cap.autoRun.resumeAfterScan=true;videoEl.pause();}return {ok:true,running:true};}
     if (!(cap.rec && cap.rec.key === key && capCoverageOk(cap.rec, (videoEl && videoEl.duration) || cap.rec.duration))) {
       try {
         const got = await capGet(key);
@@ -15221,7 +15276,10 @@ function lmpLiveOwnCues(cues,start,end,duration){
       focus: (videoEl && videoEl.currentTime) || 0,
       reason: reason || "play",
     };
+    run.preflight=(cap.lang==="auto"||!cap.lang)&&!(cap.rec&&cap.rec.languageProfile&&cap.rec.languageProfile.version===1&&LMP_LANG_LABELS[cap.rec.languageProfile.language]);
+    run.resumeAfterScan=run.preflight&&!videoEl.paused;
     cap.cancelled=false;cap.autoRun = run;
+    if(run.resumeAfterScan)videoEl.pause();
     capAutoLoop(run);
     return { ok: true, started: true };
   }
@@ -15286,7 +15344,7 @@ function lmpLiveOwnCues(cues,start,end,duration){
 
   if (!videoEl.dataset.v21bSeek) {
     videoEl.dataset.v21bSeek = "1";
-    videoEl.addEventListener("play", () => { try { capAutoStart("play"); } catch (_) {} });
+    videoEl.addEventListener("play", () => { if(cap.autoRun&&cap.autoRun.preflight){cap.autoRun.resumeAfterScan=true;videoEl.pause();return;}try { capAutoStart("play").catch(()=>{}); } catch (_) {} });
     videoEl.addEventListener("seeked", () => { try { capAutoOnSeek(); } catch (_) {} });
   }
 
@@ -15939,7 +15997,7 @@ function lmpLiveOwnCues(cues,start,end,duration){
 })();
 
 /*V21CJS-END*/
-/* ===== v1.0-dev.5: 받기 안정화 · 오프라인 · 가벼운 화면 ===== */
+/* ===== v1.0-dev.6: 받기 안정화 · 오프라인 · 가벼운 화면 ===== */
 (function v21dSolidDl() {
   const CHUNK = 4 * 1024 * 1024;
   const STALL_MS = 25000;
