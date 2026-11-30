@@ -1,5 +1,5 @@
 /* LUNERA MULTIPLAYER service worker: cache-first, versioned, engine precache with progress */
-const CACHE_VERSION = "lmp-pwa-v1v";
+const CACHE_VERSION = "lmp-pwa-v1w";
 // BGM files live in their own cache that survives app updates (no 19MB re-download per version)
 const BGM_CACHE = "lmp-bgm-v1";
 // Caption / translation models (transformers.js + ONNX) survive app updates
@@ -110,52 +110,7 @@ self.addEventListener("install", (event) => {
     // bypass the HTTP cache so the new app shell is really the new one
     await cache.addAll(appUrls.map((u) => new Request(u, { cache: "reload" })));
 
-    // reuse unchanged engine files from an older cache
-    const reused = new Set();
-    try {
-      const olds = (await caches.keys()).filter((k) => k.startsWith("lmp-pwa-") && k !== CACHE_VERSION);
-      for (const rel of ENGINE_ASSETS) {
-        if (ENGINE_CHANGED.has(rel)) continue;
-        const url = toAbs(rel);
-        for (const k of olds) {
-          const hit = await (await caches.open(k)).match(url, { ignoreSearch: true });
-          if (hit && hit.ok) { await cache.put(url, hit); reused.add(rel); break; }
-        }
-      }
-    } catch (_) {}
-    await broadcast({ type: "precache-start", files: ENGINE_ASSETS.length });
-
-    // Probe sizes (HEAD may be blocked; fall back to 0 and learn as we go)
-    let bytesTotal = 0;
-    const sizes = [];
-    const todo = ENGINE_ASSETS.filter((rel) => !reused.has(rel));
-    for (const rel of todo) {
-      const url = toAbs(rel);
-      let n = 0;
-      try {
-        const h = await fetch(url, { method: "HEAD", cache: "no-cache" });
-        n = Number(h.headers.get("content-length")) || 0;
-      } catch (_) {}
-      sizes.push(n);
-      bytesTotal += n;
-    }
-
-    let bytesLoaded = 0;
-    for (let i = 0; i < todo.length; i++) {
-      const rel = todo[i];
-      const url = toAbs(rel);
-      const got = await cacheWithProgress(cache, url, {
-        file: rel.replace("./", ""),
-        index: i + 1,
-        files: todo.length,
-        bytesLoaded,
-        bytesTotal: bytesTotal || 1,
-      });
-      bytesLoaded += got;
-      if (!sizes[i]) bytesTotal = Math.max(bytesTotal, bytesLoaded);
-    }
-
-    await broadcast({ type: "precache-complete", cache: CACHE_VERSION, bytesLoaded });
+    // Recovery release: activate the small app shell first; retain old engine caches.
     await self.skipWaiting();
   })());
 });
@@ -164,7 +119,7 @@ self.addEventListener("activate", (event) => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
     const keepCache = (k) => k === CACHE_VERSION || k === BGM_CACHE || ML_CACHE_PREFIXES.some((p) => k === p || k.startsWith(p));
-    await Promise.all(keys.filter((k) => k.startsWith("lmp-pwa-") && !keepCache(k)).map((k) => caches.delete(k)));
+    // Keep previous app/engine caches during recovery; never clear user model or media caches.
     await self.clients.claim();
     await broadcast({ type: "sw-activated", cache: CACHE_VERSION });
   })());
@@ -183,8 +138,16 @@ self.addEventListener("fetch", (event) => {
 
   event.respondWith((async () => {
     const cache = await caches.open(CACHE_VERSION);
+    if(event.request.mode==="navigate"){
+      try{const res=await fetch(event.request,{cache:"no-store"});if(res.ok)return res;}catch(_){}
+    }
     const cached = await cache.match(event.request, { ignoreSearch: true });
     if (cached) return cached;
+    if(ENGINE_ASSETS.some(rel=>toAbs(rel)===url.href.split("?")[0])){
+      for(const k of (await caches.keys()).filter(k=>k.startsWith("lmp-pwa-")&&k!==CACHE_VERSION).reverse()){
+        const hit=await (await caches.open(k)).match(event.request,{ignoreSearch:true});if(hit&&hit.ok)return hit;
+      }
+    }
 
     // Navigation fallback to the app shell
     if (event.request.mode === "navigate") {
