@@ -35,3 +35,6 @@ Automatic mode samples 3 distributed 8-second excerpts for videos longer than 16
 
 ## v1.1.0 NOCTURNE
 Signature navy/silver/gold identity and moon emblem; responsive root dashboard even with empty library, direct comic/video import, music and model manager shortcuts, connection status, revised UI theme. Existing viewer engines retained. JS syntax checked; actual browser layout and playback unverified.
+
+## v1.1.1 Transport controls
+Explicit labelled previous/next controls in full and mini music players; compact reader controls replace single playback orb while reader HUD is hidden (respects existing orb preference). Previous always selects prior queue entry; offline skipping bypasses unavailable tracks. JS syntax and 8 queue target tests passed. Safari rendering and real playback remain unverified.
