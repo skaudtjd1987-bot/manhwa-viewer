@@ -2411,21 +2411,69 @@ button, .chip, .seg button, .lib-tab { touch-action: manipulation; }
 .lmp-quick .lmp-ai-status{font-size:11px;color:#b5c3de;line-height:1.5;margin:9px 0 0;min-height:16px}
 
 
-#lmpFateDialog{box-sizing:border-box;width:min(92vw,680px);max-height:88vh;max-height:88dvh;overflow:auto;border:1px solid #a7a2bd66;border-radius:25px;padding:22px;background:radial-gradient(ellipse at top,#28344d,#101828 65%);color:#f1e7d3;box-shadow:0 20px 80px #0009;overscroll-behavior:contain;font:inherit}
-#lmpFateDialog::backdrop{background:#030811c9}
-#lmpFateDialog .fate-head{display:flex;justify-content:space-between;align-items:center;gap:10px}#lmpFateDialog h2{font-size:25px;margin:5px 0;color:#f1dfb5}#lmpFateDialog .fate-head small{font-size:10px;letter-spacing:.12em;color:#c1cbe4}
-#lmpFateDialog button,#lmpFateDialog select{min-height:44px;border:1px solid #a6aec255;border-radius:12px;padding:9px 12px;background:#27344c;color:#f2eee4;font:inherit;box-sizing:border-box}
-#lmpFateDialog .fate-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:16px 0}
-#lmpFateDialog .fate-tabs button{font-size:13px;padding:6px}#lmpFateDialog button[aria-pressed=true],#lmpFateDialog .fate-action{background:#e4d2aa;color:#151c2b;font-weight:700}
-#lmpFateDialog .fate-action{width:100%;margin:12px 0}#lmpFateDialog select{width:100%;margin:7px 0}
-#lmpFateDialog p{line-height:1.65;margin:10px 0}#lmpFateDialog .fate-note{font-size:12px;color:#bbc6da}
-#lmpFateDialog .fate-row{padding:11px 0;border-bottom:1px solid #99abc62c;line-height:1.6}#lmpFateDialog .fate-row strong{display:block;color:#e8d1a0;font-size:12px}
-#lmpFateDialog .fate-balls{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:24px 0}
-#lmpFateDialog .fate-ball{display:grid;place-items:center;aspect-ratio:1;border-radius:50%;background:linear-gradient(145deg,#f9edce,#b9a06f);color:#182033;font-size:clamp(14px,4vw,24px);font-weight:750}
-#lmpFateDialog .fate-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:8px}
-#lmpFateDialog .fate-card{padding:14px 10px;border:1px solid #dbc28b66;border-radius:14px;background:linear-gradient(155deg,#34415a,#1b2236);text-align:center;line-height:1.6}
-#lmpFateDialog .fate-card b{display:block;font-size:25px;color:#e8d1a0}
+
+/* HALL OF DESTINY — Gilded Observatory, self-contained offline UI */
+#lmpFateDialog{--fgold:#e5cda0;--fmuted:#b4b8c8;--fline:#bba37538;box-sizing:border-box;width:min(calc(100vw - 24px),900px);max-width:900px;max-height:92vh;max-height:92dvh;overflow:auto;margin:auto;padding:0;border:1px solid #a58c604d;border-radius:26px;background:linear-gradient(160deg,#192330,#0c111c 55%,#111926);color:#f3efe6;box-shadow:0 24px 100px #000a;overscroll-behavior:contain;font:inherit;color-scheme:dark}
+#lmpFateDialog::backdrop{background:#03060bd9;backdrop-filter:blur(6px)}
+#lmpFateDialog *{box-sizing:border-box}
+#lmpFateDialog .fate-hero{position:relative;isolation:isolate;overflow:hidden;min-height:230px;display:grid;place-items:center;text-align:center;padding:36px 18px 30px;background:radial-gradient(ellipse at 50% 110%,#bb8d3925,transparent 60%),radial-gradient(ellipse at 50% 45%,#38466280,transparent 65%),#101824;border-bottom:1px solid var(--fline)}
+#lmpFateDialog .fate-hero:before{content:"";position:absolute;z-index:-1;inset:0;background-image:radial-gradient(circle,#e9d8b09c 0 1px,transparent 1.5px),radial-gradient(circle,#e4e7f77a 0 .7px,transparent 1.4px);background-size:83px 71px,51px 63px;background-position:12px 10px,31px 19px;opacity:.48;mask-image:linear-gradient(#000,transparent)}
+#lmpFateDialog .fate-hero:after{content:"";position:absolute;z-index:-1;top:50%;left:50%;width:370px;height:370px;border:1px solid #bca17024;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 0 19px #cdb17c0b,0 0 0 45px #cdb17c0a}
+#lmpFateDialog .fate-crest{width:79px;height:79px;margin:0 auto 5px;color:var(--fgold);filter:drop-shadow(0 0 16px #dbb46b55)}
+#lmpFateDialog .fate-eyebrow{display:block;font-size:10px;letter-spacing:.25em;color:var(--fgold);font-weight:650}
+#lmpFateDialog h2{font-size:clamp(28px,5vw,38px);letter-spacing:.12em;color:#f6e6c4;margin:8px 0 4px;font-family:Georgia,"Times New Roman",serif;font-weight:500}
+#lmpFateDialog .fate-subtitle{font-size:11px;letter-spacing:.21em;color:#c7c7d0;margin:0}
+#lmpFateDialog button,#lmpFateDialog select{min-height:44px;border:1px solid var(--fline);border-radius:12px;padding:10px 12px;background:#192333;color:#f1eadb;font:inherit;touch-action:manipulation}
+#lmpFateDialog button:focus-visible,#lmpFateDialog select:focus-visible{outline:2px solid var(--fgold);outline-offset:3px}
+#lmpFateDialog #lmpFateClose{position:absolute;z-index:2;right:12px;top:12px;width:44px;background:#101722b0;border-color:#e5cda035;border-radius:50%;font-size:18px}
+#lmpFateDialog .fate-offline{display:inline-flex;gap:6px;align-items:center;margin-top:16px;color:#b8c8bb;font-size:10px;letter-spacing:.09em}
+#lmpFateDialog .fate-offline:before{content:"";width:6px;height:6px;border-radius:50%;background:#9fc5a4}
+#lmpFateDialog .fate-body{padding:16px clamp(12px,3vw,30px) 24px}
+#lmpFateDialog .fate-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 24px}
+#lmpFateDialog .fate-tabs button{min-width:0;padding:13px 5px;display:flex;flex-direction:column;align-items:center;gap:4px;background:#141d2a;border:1px solid #bba37527;border-radius:13px;font-size:13px;line-height:1.3}
+#lmpFateDialog .fate-tabs button span{font-size:22px;color:#d4bb86;line-height:1.3}
+#lmpFateDialog .fate-tabs button small{font-size:9px;color:#aab1c2;letter-spacing:.08em}
+#lmpFateDialog .fate-tabs button[aria-pressed=true]{background:linear-gradient(145deg,#3e382d,#252a34);border-color:#c9ae78;color:#ffedc8;box-shadow:inset 0 1px 0 #f2dab22a}
+#lmpFateDialog .fate-section-title{margin:0 0 4px;font-size:clamp(19px,4vw,25px);font-weight:650;letter-spacing:.04em;color:#f0ddba}
+#lmpFateDialog .fate-section-kicker{font-size:10px;letter-spacing:.2em;color:#c8a971;margin:0 0 8px}
+#lmpFateDialog .fate-note{font-size:12px;color:var(--fmuted);line-height:1.65;margin:10px 0}
+#lmpFateDialog .fate-action{width:100%;margin:16px 0 7px;min-height:52px;background:linear-gradient(120deg,#b79661,#f0ddb5 52%,#bd9a62);border:1px solid #f1dfb7;color:#211c16;font-weight:750;letter-spacing:.04em;box-shadow:0 4px 18px #bda16a18}
+#lmpFateDialog .fate-action:active{transform:translateY(1px)}
+#lmpFateDialog select{width:100%;margin:8px 0;background:#111b28}
+#lmpFateDialog .fate-date{color:var(--fgold);font-size:13px;margin:12px 0}
+#lmpFateDialog .fate-reading-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#lmpFateDialog .fate-row{padding:13px 12px;border:1px solid var(--fline);border-radius:12px;background:#ffffff04;line-height:1.55;font-size:14px;overflow-wrap:anywhere}
+#lmpFateDialog .fate-row:first-child{grid-column:1/-1;background:linear-gradient(110deg,#ac86431b,#ffffff03)}
+#lmpFateDialog .fate-row strong{display:block;color:var(--fgold);font-size:11px;letter-spacing:.06em;margin-bottom:6px}
+#lmpFateDialog .fate-number-stage{margin-top:18px;position:relative;isolation:isolate;padding:26px 12px 18px;border:1px solid var(--fline);border-radius:20px;background:radial-gradient(ellipse at 50% 25%,#b48a3c24,transparent 60%),linear-gradient(135deg,#151d29,#0c121b);overflow:hidden}
+#lmpFateDialog .fate-number-stage:before{content:"";position:absolute;z-index:-1;left:50%;top:50%;width:300px;height:300px;transform:translate(-50%,-50%);border:1px solid #bba37520;border-radius:50%;box-shadow:0 0 0 28px #bba37509,0 0 0 54px #bba37508}
+#lmpFateDialog .fate-stage-label{text-align:center;display:block;font-size:10px;color:#c8b68f;letter-spacing:.22em}
+#lmpFateDialog .fate-balls{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(4px,1vw,12px);max-width:540px;margin:22px auto 18px}
+#lmpFateDialog .fate-ball{position:relative;display:grid;place-items:center;aspect-ratio:1;min-width:0;border-radius:50%;background:radial-gradient(circle at 31% 23%,#fff1c5 0,#e3c58a 20%,#b58c4b 54%,#674a25 100%);border:1px solid #f9df9d;color:#31220d;font-family:Georgia,serif;font-size:clamp(15px,4vw,30px);font-weight:700;font-variant-numeric:tabular-nums;box-shadow:inset 0 -3px 9px #0003,0 5px 12px #0006;animation:fateAppear .3s both;animation-delay:calc(var(--i,0)*75ms)}
+#lmpFateDialog .fate-ball.is-empty{background:radial-gradient(circle at 30% 20%,#434137,#1c2330 70%);border:1px solid #a68b5366;color:#b8a37f;box-shadow:inset 0 0 0 3px #ffffff06;animation:none}
+#lmpFateDialog .fate-ball:after{content:"";position:absolute;inset:5%;border:1px solid #fff2c62e;border-radius:50%;pointer-events:none}
+#lmpFateDialog .fate-tarot-stage{margin-top:18px;padding:16px 8px 12px;border:1px solid var(--fline);border-radius:18px;background:radial-gradient(ellipse at center,#23334a,#0e1520 74%)}
+#lmpFateDialog .fate-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(6px,1.5vw,15px);max-width:720px;margin:0 auto}
+#lmpFateDialog .fate-card-slot{min-width:0;text-align:center}
+#lmpFateDialog .fate-card-role{display:block;min-height:29px;font-size:11px;color:#e7d3aa;line-height:1.4}
+#lmpFateDialog .fate-card{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:5px;width:100%;aspect-ratio:3/5;min-height:0;padding:10px 5px;border-radius:10px;border:1px solid #c8aa6b;background:linear-gradient(145deg,#273c4b,#121c2b 66%,#303247);color:#f0dcaf;box-shadow:0 7px 16px #0005;overflow:hidden;isolation:isolate}
+#lmpFateDialog .fate-card:before{content:"";position:absolute;z-index:-1;inset:5px;border:1px solid #c7a86c85;border-radius:6px}
+#lmpFateDialog .fate-card:after{content:"";position:absolute;z-index:-1;inset:10px;border:1px solid #c7a86c29;border-radius:4px}
+#lmpFateDialog .fate-card.is-back{justify-content:center;background:repeating-linear-gradient(45deg,#bfa36c0a 0 1px,transparent 1px 13px),repeating-linear-gradient(-45deg,#bfa36c0a 0 1px,transparent 1px 13px),radial-gradient(ellipse,#37444f,#131c2a 68%)}
+#lmpFateDialog .fate-card.is-front{animation:fateReveal .34s ease-out both;background:radial-gradient(ellipse at 50% 42%,#b6924f25,transparent 58%),linear-gradient(155deg,#344151,#182235 70%);cursor:default}
+#lmpFateDialog .fate-card-symbol{width:72%;max-width:124px;aspect-ratio:1;display:grid;place-items:center;border:1px solid #c7aa6b80;border-radius:50%;box-shadow:0 0 0 5px #c7aa6b0e;color:#f0d8a1;font-family:Georgia,serif;font-size:clamp(22px,6vw,55px);line-height:1}
+#lmpFateDialog .fate-card.is-back .fate-card-symbol{font-size:clamp(28px,7vw,64px)}
+#lmpFateDialog .fate-card-num{font-family:Georgia,serif;font-size:clamp(12px,2vw,19px);letter-spacing:.12em}
+#lmpFateDialog .fate-card-name{font-size:clamp(10px,2vw,15px);line-height:1.35;font-weight:650;overflow-wrap:anywhere}
+#lmpFateDialog .fate-card-help{font-size:10px;line-height:1.3;color:#c8b98e}
+#lmpFateDialog .fate-card-read{margin:9px 0 0;font-size:12px;color:#e9e6df;line-height:1.5;min-height:3em;overflow-wrap:anywhere}
+#lmpFateDialog .fate-card-read strong{display:block;color:#d6bd8a;font-size:10px;margin-bottom:4px}
+#lmpFateDialog .fate-footer{border-top:1px solid var(--fline);margin-top:22px;padding-top:12px;font-size:11px;color:#a9afbd;line-height:1.6}
 #lmpFateDialog [hidden]{display:none!important}
+@keyframes fateAppear{from{opacity:0;transform:translateY(7px) scale(.84)}to{opacity:1;transform:none}}
+@keyframes fateReveal{from{opacity:.5;transform:scaleX(.08)}to{opacity:1;transform:none}}
+@media(max-width:480px){#lmpFateDialog{border-radius:20px}#lmpFateDialog .fate-hero{min-height:190px;padding:25px 10px 22px}#lmpFateDialog .fate-crest{width:60px;height:60px}#lmpFateDialog .fate-body{padding:12px 10px 17px}#lmpFateDialog .fate-card{padding:8px 4px;gap:3px}#lmpFateDialog .fate-card-role{font-size:10px}#lmpFateDialog .fate-tabs{gap:5px}#lmpFateDialog .fate-tabs button{font-size:12px}}
+@media(prefers-reduced-motion:reduce){#lmpFateDialog .fate-ball,#lmpFateDialog .fate-card{animation:none}}
 
 </style>
 </head>
@@ -16821,18 +16869,51 @@ function el(tag,text,cls){const n=document.createElement(tag);if(cls)n.className
 LUNERA_FATE.animals.forEach((a,i)=>{const opt=el("option",a+"띠");opt.value=i;sel.append(opt);});
 try{const v=localStorage.getItem("lmp-fate-animal");if(v!==null&&/^(?:[0-9]|1[01])$/.test(v))sel.value=v;}catch(_){}
 function renderDaily(){const date=LUNERA_FATE.dateKey(),f=LUNERA_FATE.daily(Number(sel.value),date);by("lmpFateDailyDate").textContent=date+" · "+f.animal+"띠 · "+f.theme;const target=by("lmpFateDaily");target.replaceChildren();for(const [k,v] of [["오늘의 테마",f.theme],["일과 학업",f.work],["재물과 소비",f.money],["인간관계",f.love],["생활 조언",f.care],["행운 색상",f.color],["오늘의 상징 숫자",String(f.number)]]){const row=el("div",null,"fate-row");row.append(el("strong",k),el("span",v));target.append(row);}}
+function renderNumbers(values){const target=by("lmpFateNumbers");target.replaceChildren(...(values||Array(6).fill("·")).map((n,i)=>{const ball=el("span",String(n),"fate-ball"+(values?"":" is-empty"));ball.style.setProperty("--i",String(i));return ball;}));}
+const symbols=["✧","✦","☽","❀","♔","♜","♡","➳","∞","✴","⊙","⚖","◇","✣","◈","♢","ϟ","★","☾","☀","♧","◎"];
+const cardIDs=["0","I","II","III","IV","V","VI","VII","VIII","IX","X","XI","XII","XIII","XIV","XV","XVI","XVII","XVIII","XIX","XX","XXI"];
+const roles=["지나온 경험","현재의 상황","재물·생활 조언"];
+let spread=null;
+function renderTarot(){
+ const target=by("lmpFateTarot");target.replaceChildren();
+ for(let i=0;i<3;i++){
+  const slot=el("div",null,"fate-card-slot"),x=spread?.[i];slot.append(el("span",roles[i],"fate-card-role"));
+  const card=el("button",null,"fate-card is-back");card.type="button";card.setAttribute("aria-label",roles[i]+" 카드 "+(x?"열기":"준비"));
+  card.append(el("span","☾","fate-card-symbol"),el("span",x?"탭하여 공개":"ARCANA","fate-card-help"));
+  card.disabled=!x;
+  if(x)card.addEventListener("click",()=>{
+   if(card.classList.contains("is-front"))return;
+   card.classList.remove("is-back");card.classList.add("is-front");card.disabled=true;
+   const num=cardIDs.indexOf(x.card[0]);
+   const symbol=el("span",symbols[num]||"✦","fate-card-symbol");if(x.reverse)symbol.style.transform="rotate(180deg)";
+   card.replaceChildren(el("span",x.card[0],"fate-card-num"),symbol,el("span",x.card[1],"fate-card-name"),el("span",x.reverse?"역방향":"정방향","fate-card-help"));
+   card.setAttribute("aria-label",roles[i]+": "+x.card[1]+" "+(x.reverse?"역방향":"정방향"));
+   const read=el("div",null,"fate-card-read");read.append(el("strong",i===2?"생활 속 실천":"상징의 의미"),el("span",x.card[x.reverse?3:2]));slot.append(read);
+  });
+  slot.append(card);target.append(slot);
+ }
+}
 sel.addEventListener("change",()=>{try{localStorage.setItem("lmp-fate-animal",sel.value);}catch(_){}renderDaily();});
 by("lmpFateOpen").addEventListener("click",()=>{renderDaily();if(!d.open)d.showModal();});
 by("lmpFateClose").addEventListener("click",()=>d.close());
 d.querySelectorAll("[data-fate]").forEach(b=>b.addEventListener("click",()=>{d.querySelectorAll("[data-fate]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));d.querySelectorAll("[data-fate-panel]").forEach(p=>p.hidden=p.dataset.fatePanel!==b.dataset.fate);if(b.dataset.fate==="daily")renderDaily();}));
-by("lmpFateDraw").addEventListener("click",()=>{const target=by("lmpFateNumbers");try{target.replaceChildren(...LUNERA_FATE.numbers().map(n=>el("span",String(n),"fate-ball")));}catch(_){target.textContent="무작위 생성기를 사용할 수 없습니다."; }});
-by("lmpFateTarotDraw").addEventListener("click",()=>{const target=by("lmpFateTarot");try{target.replaceChildren(...LUNERA_FATE.tarot().map((x,i)=>{const card=el("div",null,"fate-card");card.append(el("small",["과거","현재","방향"][i]),el("b",x.card[0]),el("strong",x.card[1]),el("p",x.reverse?"역방향":"정방향"),el("p",x.card[x.reverse?3:2]));return card;}));}catch(_){target.textContent="카드를 뽑을 수 없습니다."; }});
+by("lmpFateDraw").addEventListener("click",()=>{try{renderNumbers(LUNERA_FATE.numbers());}catch(_){by("lmpFateNumbers").textContent="무작위 생성기를 사용할 수 없습니다."; }});
+by("lmpFateTarotDraw").addEventListener("click",()=>{try{spread=LUNERA_FATE.tarot();renderTarot();}catch(_){by("lmpFateTarot").textContent="카드를 뽑을 수 없습니다."; }});
+renderNumbers(null);renderTarot();
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&d.open)renderDaily();});
 })();
 
 });
 window.addEventListener("pagehide", () => { saveVideoPos(); saveReaderPos(); });
 </script>
-<dialog id="lmpFateDialog" aria-labelledby="lmpFateTitle"><div class="fate-head"><div><small>THE CLOWN ARTS · OFFLINE</small><h2 id="lmpFateTitle">☾ 운명의 관</h2></div><button type="button" id="lmpFateClose" aria-label="운명의 관 닫기">✕</button></div><p class="fate-note">기기에서만 작동하는 오락용 운세 · 한국 시간 기준</p><nav class="fate-tabs" aria-label="운명의 관 기능"><button type="button" data-fate="daily" aria-pressed="true">띠별 운세</button><button type="button" data-fate="numbers" aria-pressed="false">행운번호</button><button type="button" data-fate="tarot" aria-pressed="false">타로</button></nav><section data-fate-panel="daily"><label for="lmpFateAnimal">나의 띠</label><select id="lmpFateAnimal"></select><p id="lmpFateDailyDate"></p><div id="lmpFateDaily" aria-live="polite"></div></section><section data-fate-panel="numbers" hidden><p>1~45 중 겹치지 않는 숫자 6개를 무작위로 뽑습니다.</p><div id="lmpFateNumbers" class="fate-balls" aria-live="polite"></div><button type="button" id="lmpFateDraw" class="fate-action">행운번호 뽑기</button><p class="fate-note">당첨 예측이나 확률 개선 기능은 아닙니다.</p></section><section data-fate-panel="tarot" hidden><p>과거 · 현재 · 앞으로의 방향을 위한 세 장의 상징 카드입니다.</p><div id="lmpFateTarot" class="fate-cards" aria-live="polite"></div><button type="button" id="lmpFateTarotDraw" class="fate-action">카드 3장 뽑기</button></section><p class="fate-note">운세와 타로는 실제 미래를 예측하지 않으며 의료·금융 등의 판단 근거가 아닙니다.</p></dialog>
+<dialog id="lmpFateDialog" aria-labelledby="lmpFateTitle">
+<div class="fate-hero"><button type="button" id="lmpFateClose" aria-label="운명의 관 닫기">×</button>
+<div><svg class="fate-crest" viewBox="0 0 100 100" fill="none" aria-hidden="true"><circle cx="50" cy="50" r="47" stroke="currentColor" opacity=".5"/><circle cx="50" cy="50" r="39" stroke="currentColor" stroke-dasharray="1 5"/><path d="M62 18a34 34 0 1 0 20 55A33 33 0 0 1 62 18Z" fill="currentColor"/><path d="M76 22v20m-10-10h20M24 66v12m-6-6h12" stroke="currentColor" stroke-width="1.5"/><path d="m50 1 3 5-3 5-3-5ZM50 89l3 5-3 5-3-5Z" fill="currentColor"/></svg>
+<small class="fate-eyebrow">LUNERA · THE GILDED OBSERVATORY</small><h2 id="lmpFateTitle">운명의 관</h2><p class="fate-subtitle">HALL OF DESTINY</p><span class="fate-offline">OFFLINE · LOCAL EDITION</span></div></div>
+<div class="fate-body"><nav class="fate-tabs" aria-label="운명의 관 기능"><button type="button" data-fate="daily" aria-pressed="true"><span aria-hidden="true">☾</span>띠별 운세<small>ORACLE</small></button><button type="button" data-fate="numbers" aria-pressed="false"><span aria-hidden="true">✦</span>행운번호<small>NUMBERS</small></button><button type="button" data-fate="tarot" aria-pressed="false"><span aria-hidden="true">♧</span>타로<small>TAROT</small></button></nav>
+<section data-fate-panel="daily"><p class="fate-section-kicker">01 · DAILY ORACLE</p><h3 class="fate-section-title">오늘의 운세</h3><p class="fate-note">한국 시간 기준, 하루 한 번 바뀌는 상징과 조언.</p><label for="lmpFateAnimal">나의 띠</label><select id="lmpFateAnimal"></select><p class="fate-date" id="lmpFateDailyDate"></p><div class="fate-reading-grid" id="lmpFateDaily" aria-live="polite"></div></section>
+<section data-fate-panel="numbers" hidden><p class="fate-section-kicker">02 · GOLDEN NUMBERS</p><h3 class="fate-section-title">황금의 여섯 숫자</h3><p class="fate-note">1~45에서 중복 없이 여섯 숫자를 무작위로 추출합니다.</p><div class="fate-number-stage"><span class="fate-stage-label">✦ &nbsp; SIX SYMBOLS &nbsp; ✦</span><div id="lmpFateNumbers" class="fate-balls" aria-live="polite"></div><span class="fate-stage-label">01 — 45</span></div><button type="button" id="lmpFateDraw" class="fate-action">숫자 조합 보기</button><p class="fate-note">오락용 무작위 번호이며 당첨 가능성을 높이지 않습니다.</p></section>
+<section data-fate-panel="tarot" hidden><p class="fate-section-kicker">03 · ARCANA SALON</p><h3 class="fate-section-title">달빛의 세 장</h3><p class="fate-note">상징 카드로 지나온 경험, 현재의 상황, 재물과 생활의 방향을 돌아보세요.</p><div class="fate-tarot-stage"><div id="lmpFateTarot" class="fate-cards" aria-live="polite"></div></div><button type="button" id="lmpFateTarotDraw" class="fate-action">새 카드 펼치기</button><p class="fate-note">카드의 의미는 자기 성찰을 위한 상징입니다.</p></section>
+<footer class="fate-footer">THE CLOWN ARTS · LUNERA<br>운세와 타로는 오락용이며 실제 미래나 금전 결과를 예측하지 않습니다.</footer></div></dialog>
 </body>
 </html>
