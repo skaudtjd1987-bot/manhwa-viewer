@@ -193,11 +193,36 @@ function slicePcm(audio, sampleRate, start, dur) {
   return audio.subarray(a0, a1);
 }
 
+
+/* Acoustic language ID: Transformers.js 3.7.2 defaults to English without language.
+   Decode one token from SOT, restricting the first generated token to language IDs. */
+async function acousticLanguage(audio,tier){
+ const pipe=await loadAsr(tier);
+ const model=pipe.model, config=model._prepare_generation_config(null,{});
+ const map=config.lang_to_id||{};
+ const allowed=new Set(Object.values(map).map(Number));
+ const vocab=Number(model.config.vocab_size),sot=Number(config.decoder_start_token_id);
+ if(!allowed.size||!Number.isFinite(vocab)||!Number.isFinite(sot))throw Error("음성 언어 판별을 지원하지 않는 모델");
+ const blocked=Array.from({length:vocab},(_,i)=>i).filter(i=>!allowed.has(i));
+ const sample=audio.subarray(0,Math.min(audio.length,16000*24));
+ const features=await pipe.processor(sample);
+ try {
+  const out=await model.generate({inputs:features.input_features,decoder_input_ids:[sot],max_new_tokens:1,do_sample:false,num_beams:1,return_timestamps:false,return_token_timestamps:false,return_dict_in_generate:false,begin_suppress_tokens:blocked,forced_eos_token_id:null});
+  const seq=(out.sequences||out).tolist()[0];
+  const id=Number(seq[seq.length-1]);
+  const token=Object.keys(map).find(k=>Number(map[k])===id);
+  const lang=token&&token.match(/^<\|([a-z]+)\|>$/);
+  if(!lang||seq.length<2)throw Error("입력 언어 판별 실패 · 원어를 직접 선택하세요");
+  return lang[1];
+ }finally{try{features.input_features.dispose();}catch(_){}}
+}
+
 async function transcribeFull(audio, sampleRate, language, task, tier, vocab) {
   cancelled = false;
   const pipe = await loadAsr(tier);
   if (cancelled) throw new Error("cancelled");
   prog("asr", 5, "음성을 받아적는 중");
+  if(!language||language==="auto")language=await acousticLanguage(audio,tier);
   const opts = asrGenerateOpts(language, vocab);
   opts.task = task === "translate" ? "translate" : "transcribe";
   if (language && language !== "auto") opts.language = language;
@@ -210,6 +235,7 @@ async function transcribeProgressive(audio, sampleRate, language, task, tier, vo
   cancelled = false;
   await loadAsr(tier);
   if (cancelled) throw new Error("cancelled");
+  if(!language||language==="auto")language=await acousticLanguage(audio,tier);
   const dur = audio.length / (sampleRate || 16000);
   const win = 20, hop = 16;
   const all = [];
@@ -314,6 +340,7 @@ self.onmessage = async (ev) => {
       }
       return;
     }
+    if (m.type === "language") { cancelled=false;const language=await acousticLanguage(m.audio,m.tier||"balanced");self.postMessage({type:"language",language});return; }
     if (m.type === "transcribe") {
       cancelled = false;
       const off = Number(m.offset) || 0;
