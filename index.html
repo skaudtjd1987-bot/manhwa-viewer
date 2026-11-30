@@ -2311,7 +2311,7 @@ button, .chip, .seg button, .lib-tab { touch-action: manipulation; }
       <div id="prefixFix" class="prefix-fix hidden"><span></span><button type="button" id="btnPrefixFix">이름 앞 날짜 빼기</button></div>
       <p class="ex-hint" id="photoHint">사진 앱에서 손가락을 밀어 여러 장을 한 번에 선택할 수 있습니다.</p>
       <div id="storageMeter" class="storage-meter"></div>
-      <div class="app-ver" id="appVer">만화뷰어 v21.3 · 오프라인</div>
+      <div class="app-ver" id="appVer">만화뷰어 v21.4 · 오프라인</div>
     </div>
     <div id="exSelectBar" class="ex-select hidden">
       <button type="button" id="btnSelectAll">전체 선택</button>
@@ -9353,7 +9353,7 @@ function updateReadProg() {
 }
 
 /* ===== v15: 시리즈·태그/검색, 시크릿 서재(PIN), 자동 넘김, 책갈피 메모 ===== */
-var APP_VER = "v21.3";
+var APP_VER = "v21.4";
 var META_KEY = "mhv-albummeta-v1", SECRET_KEY = "mhv-secret-v1", RECENT_KEY = "mhv-recent-v1";
 function v15Load(k, d) { try { const v = JSON.parse(localStorage.getItem(k) || "null"); return v && typeof v === "object" ? v : d; } catch (_) { return d; } }
 function v15Save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} }
@@ -14299,20 +14299,71 @@ function mgPair(src, tgt) {
   if (src === "en") return ["en-" + tgt];
   return ["ja-en", "en-" + tgt];
 }
-async function mgTranslateBubbles(bubbles, src, tgt) {
-  const texts = bubbles.map((b) => b.text);
+/* ===== 말풍선 번역 안정화 v21.4 (아이폰 대응: OCR선저장 + 배치번역 + 중간저장) ===== */
+function mgIsIOS() {
+  return /iP(hone|od|ad)/.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+}
+async function mgDownscaleForOcr(bmp) {
+  const maxSide = mgIsIOS() ? 1280 : 1800;
+  const w = bmp.width, h = bmp.height;
+  const scale = Math.min(1, maxSide / Math.max(w, h));
+  if (scale >= 0.98) return { canvas: null, scale: 1 };
+  const cw = Math.max(1, Math.round(w * scale));
+  const ch = Math.max(1, Math.round(h * scale));
+  const c = document.createElement("canvas");
+  c.width = cw; c.height = ch;
+  const ctx = c.getContext("2d", { alpha: false });
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(bmp, 0, 0, cw, ch);
+  return { canvas: c, scale };
+}
+async function mgSafePut(rec) {
+  try {
+    await mgPut(rec);
+    return true;
+  } catch (e) {
+    console.warn("mgPut fail", e);
+    try {
+      await new Promise(r => setTimeout(r, 150));
+      await mgPut(rec);
+      return true;
+    } catch (e2) {
+      toast("말풍선 저장 실패 · 저장 공간을 확인해 주세요", 2200);
+      return false;
+    }
+  }
+}
+async function mgTranslateBubbles(bubbles, src, tgt, onBatch) {
+  const texts = bubbles.map((b) => b.text || "");
   const pairs = mgPair(src, tgt);
-  if (!pairs || !pairs.length || tgt === "orig") return bubbles.map((b) => Object.assign({}, b, { tr: b.text }));
+  if (!pairs || !pairs.length || tgt === "orig") {
+    return bubbles.map((b) => Object.assign({}, b, { tr: b.text }));
+  }
   let cur = texts.slice();
+  const BATCH = mgIsIOS() ? 5 : 8;
   for (const pair of pairs) {
     if (!pair || pair.endsWith("-undefined")) continue;
-    try {
-      const r = await capAsk({ type: "translateTexts", texts: cur, pair, kind: pair });
-      cur = r.texts || cur;
-    } catch (e) {
-      toast("번역 팩을 열지 못했어요 · 다운로드 관리에서 " + pair + " 팩을 받아 주세요", 2000);
-      throw e;
+    const next = cur.slice();
+    for (let i = 0; i < cur.length; i += BATCH) {
+      const slice = cur.slice(i, i + BATCH);
+      try {
+        const r = await capAsk({ type: "translateTexts", texts: slice, pair, kind: pair });
+        const out = r.texts || slice;
+        for (let j = 0; j < out.length; j++) next[i + j] = out[j];
+      } catch (e) {
+        console.warn("batch translate fail", pair, i, e);
+        toast("번역 일부 실패 · 다운로드 관리에서 " + pair + " 팩을 확인해 주세요", 2200);
+      }
+      // 현재까지 번역된 배열을 onBatch에 넘겨서 중간 저장 가능하게
+      const partial = bubbles.map((b, idx) => Object.assign({}, b, { tr: next[idx] || b.tr || "" }));
+      if (typeof onBatch === "function") {
+        await onBatch(Math.min(i + slice.length, cur.length), cur.length, pair, partial);
+      }
+      await new Promise(r => setTimeout(r, mgIsIOS() ? 50 : 12));
     }
+    cur = next;
   }
   return bubbles.map((b, i) => Object.assign({}, b, { tr: cur[i] || b.text }));
 }
@@ -14328,40 +14379,128 @@ async function mgTranslatePage(opts) {
   const index = opts.index != null ? opts.index : reader.index;
   const key = mgKey(index);
   if (!key) throw new Error("페이지가 없어요");
+  if (manga.busy) throw new Error("이미 번역 중이에요");
   manga.busy = true;
+  let bmp = null;
   try {
+    // 기존 결과 재사용 / 이어서 번역
     if (!opts.force) {
       const hit = await mgGet(key);
       if (hit && hit.bubbles && hit.bubbles.length && !opts.reocr) {
-        manga.rec = hit; manga.mode = opts.mode || manga.mode || "tr";
-        mgPaint(); return hit;
+        const needMt = !opts.skipMt && hit.bubbles.some((b) => b.text && !b.tr);
+        if (!needMt) {
+          manga.rec = hit;
+          manga.mode = opts.mode || manga.mode || "tr";
+          mgPaint();
+          return hit;
+        }
+        capOnProgress({ phase: "mt", pct: 18, detail: "이어서 번역하는 중" });
+        const src = hit.src || mgDetectSrc(hit.bubbles);
+        const tgt = opts.tgt || hit.tgt || "ko";
+        const done = await mgTranslateBubbles(hit.bubbles, src, tgt, (doneCnt, total) => {
+          const pct = 18 + Math.round((doneCnt / Math.max(1, total)) * 72);
+          capOnProgress({ phase: "mt", pct, detail: "번역 중 " + doneCnt + "/" + total });
+        });
+        hit.bubbles = done;
+        hit.tgt = tgt;
+        await mgSafePut(hit);
+        manga.rec = hit;
+        manga.mode = opts.mode || manga.mode || "tr";
+        mgPaint();
+        toast(done.length + "개 말풍선 번역을 이어서 저장했어요", 1600);
+        return hit;
       }
     }
-    capOnProgress({ phase: "ocr", pct: 4, detail: "페이지 글자를 읽는 중" });
-    let bubbles;
-    if (opts.bubbles) bubbles = opts.bubbles;
-    else {
+
+    // OCR
+    capOnProgress({ phase: "ocr", pct: 5, detail: "페이지 글자를 읽는 중" });
+    let bubbles = opts.bubbles || null;
+    if (!bubbles) {
       const blob = await mgPageBlob(index);
-      const bmp = await createImageBitmap(blob);
-      const canvas = document.createElement("canvas");
-      canvas.width = bmp.width; canvas.height = bmp.height;
-      canvas.getContext("2d").drawImage(bmp, 0, 0);
-      const r = await mgAsk({ type: "ocr", image: canvas, langs: opts.langs || mgGuessLangs(opts.src || "auto") });
-      bubbles = r.bubbles || [];
+      bmp = await createImageBitmap(blob);
+      const ds = await mgDownscaleForOcr(bmp);
+      let imgForOcr = ds.canvas;
+      if (!imgForOcr) {
+        imgForOcr = document.createElement("canvas");
+        imgForOcr.width = bmp.width;
+        imgForOcr.height = bmp.height;
+        imgForOcr.getContext("2d").drawImage(bmp, 0, 0);
+      }
+      try {
+        const r = await mgAsk({
+          type: "ocr",
+          image: imgForOcr,
+          langs: opts.langs || mgGuessLangs(opts.src || "auto")
+        });
+        bubbles = r.bubbles || [];
+      } finally {
+        try { if (bmp && bmp.close) bmp.close(); } catch (_) {}
+        bmp = null;
+        if (ds.canvas) { ds.canvas.width = 0; ds.canvas.height = 0; }
+        if (imgForOcr && imgForOcr !== ds.canvas) { imgForOcr.width = 0; imgForOcr.height = 0; }
+        // 아이폰: OCR 워커 메모리 즉시 해제
+        if (mgIsIOS() && manga.worker) {
+          try { manga.worker.postMessage({ type: "release" }); } catch (_) {}
+          try { manga.worker.terminate(); } catch (_) {}
+          manga.worker = null;
+        }
+      }
     }
+
     const src = opts.src || mgDetectSrc(bubbles);
     const tgt = opts.tgt || "ko";
-    const done = opts.skipMt ? bubbles.map((b) => Object.assign({}, b, { tr: b.tr || b.text })) : await mgTranslateBubbles(bubbles, src, tgt);
-    const rec = { key, index, name: (reader.pages[index] && reader.pages[index].name) || "", src, tgt, bubbles: done };
-    await mgPut(rec);
+
+    // 원문 먼저 저장 (여기까지라도 살림)
+    let rec = {
+      key,
+      index,
+      name: (reader.pages[index] && reader.pages[index].name) || "",
+      src,
+      tgt,
+      bubbles: bubbles.map((b) => Object.assign({}, b, { tr: b.tr || "" }))
+    };
+    capOnProgress({ phase: "ocr", pct: 32, detail: "말풍선 저장 중 (원문)" });
+    await mgSafePut(rec);
+    manga.rec = rec;
+    manga.mode = "orig";
+    mgPaint();
+
+    if (opts.skipMt || !bubbles.length) {
+      toast(bubbles.length ? (bubbles.length + "개 말풍선(원문)을 저장했어요") : "글자를 찾지 못했어요 · 직접 고칠 수 있어요", 1600);
+      return rec;
+    }
+
+    // 배치 번역 + 중간 저장 (번역된 텍스트를 누적해서 저장)
+    const done = await mgTranslateBubbles(bubbles, src, tgt, async (doneCnt, total, pair, partial) => {
+      const pct = 38 + Math.round((doneCnt / Math.max(1, total)) * 52);
+      capOnProgress({ phase: "mt", pct, detail: "번역 중 " + doneCnt + "/" + total });
+      if (partial && (doneCnt === total || doneCnt % (mgIsIOS() ? 5 : 8) === 0)) {
+        rec.bubbles = partial;
+        rec.tgt = tgt;
+        capOnProgress({ phase: "mt", pct, detail: "말풍선 저장 중 (" + doneCnt + "/" + total + ")" });
+        await mgSafePut(rec);
+      }
+    });
+
+    rec.bubbles = done;
+    rec.tgt = tgt;
+    capOnProgress({ phase: "mt", pct: 96, detail: "말풍선 저장 중 (번역)" });
+    await mgSafePut(rec);
+
     manga.rec = rec;
     manga.mode = opts.mode || manga.mode || "tr";
     mgPaint();
-    toast(done.length ? (done.length + "개 말풍선을 번역했어요") : "글자를 찾지 못했어요 · 직접 고칠 수 있어요", 1800);
+    toast(done.length ? (done.length + "개 말풍선을 번역·저장했어요") : "글자를 찾지 못했어요 · 직접 고칠 수 있어요", 1800);
     return rec;
+  } catch (e) {
+    if (String(e && e.message) === "cancelled") throw e;
+    console.error(e);
+    toast("번역 중 오류 · 다시 누르면 이어서 시도해요", 2200);
+    throw e;
   } finally {
     manga.busy = false;
     capHideProg();
+    try { if (bmp && bmp.close) bmp.close(); } catch (_) {}
   }
 }
 async function mgTranslateAlbum(opts) {
@@ -14369,9 +14508,17 @@ async function mgTranslateAlbum(opts) {
   const n = (reader.pages || []).length;
   let ok = 0;
   for (let i = 0; i < n; i++) {
-    try { await mgTranslatePage(Object.assign({}, opts, { index: i, force: false })); ok++; }
-    catch (e) { if (String(e.message) === "cancelled") break; }
-    toast("만화 번역 " + (i + 1) + "/" + n, 800);
+    try {
+      await mgTranslatePage(Object.assign({}, opts, { index: i, force: false }));
+      ok++;
+    } catch (e) {
+      if (String(e && e.message) === "cancelled") break;
+      // 한 페이지 실패해도 다음 페이지 계속
+      console.warn("album page fail", i, e);
+    }
+    toast("만화 번역 " + (i + 1) + "/" + n, 700);
+    // 아이폰 숨 돌리기
+    await new Promise(r => setTimeout(r, mgIsIOS() ? 80 : 20));
   }
   toast(ok + "쪽 번역을 저장했어요", 1600);
   return ok;
