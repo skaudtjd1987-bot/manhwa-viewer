@@ -32,3 +32,6 @@ Verified pinned Transformers.js 3.7.2 models.js _retrieve_init_tokens defaults t
 
 ## v1.0-dev.6 Video language preflight
 Automatic mode samples 3 distributed 8-second excerpts for videos longer than 16 seconds (one excerpt for short clips), skips near-digital silence, chooses a 2-vote majority or reports uncertainty, stores the language profile per video. Initial playback pauses while a new profile is analyzed, then attempts to resume if previously requested. Existing translated records remain usable. Manual language setting bypasses preflight. Periodic language recheck reduced to roughly 90 seconds or a large seek; two observations required for a switch. JS syntax and nine isolated sample/majority tests passed. Actual acoustic inference, playback gating, iOS, offline behavior and deployment unverified. No new charges.
+
+## v1.1.0 NOCTURNE
+Signature navy/silver/gold identity and moon emblem; responsive root dashboard even with empty library, direct comic/video import, music and model manager shortcuts, connection status, revised UI theme. Existing viewer engines retained. JS syntax checked; actual browser layout and playback unverified.

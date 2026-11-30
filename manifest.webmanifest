@@ -1,5 +1,5 @@
 {
-  "name": "LUNERA MULTIPLAYER — LUNERA EDITION",
+  "name": "LUNERA MULTIPLAYER — NOCTURNE",
   "short_name": "LUNERA",
   "description": "루네라 공식 음악 라이브러리와 만화·영상 플레이어",
   "lang": "ko",
@@ -12,8 +12,8 @@
     "standalone",
     "minimal-ui"
   ],
-  "background_color": "#0c0b0d",
-  "theme_color": "#0c0b0d",
+  "background_color": "#080b16",
+  "theme_color": "#080b16",
   "orientation": "any",
   "icons": [
     {

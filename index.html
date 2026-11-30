@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="LUNERA MULTIPLAYER">
 <meta name="application-name" content="LUNERA MULTIPLAYER">
-<meta name="theme-color" content="#0c0b0d">
+<meta name="theme-color" content="#080b16">
 <meta name="format-detection" content="telephone=no">
 <title>LUNERA MULTIPLAYER</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -2213,8 +2213,8 @@ body.v19-focus #bgmNp { opacity: 0; }
 #dlAdv[open] > summary::after { content: "▴"; }
 .cap-src-lab { display: block; margin: 8px 0 6px; font-size: 12.5px; font-weight: 700; color: var(--text2); }
 
-/* ===== v1.0-dev.6 polish ===== */
-/* ===== v1.0-dev.6 polish + offline + download errors ===== */
+/* ===== v1.1.0 polish ===== */
+/* ===== v1.1.0 polish + offline + download errors ===== */
 :root { --accent: #d6455a; }
 #btnDlAll { letter-spacing: -0.02em; }
 #btnDlAll small { display: block; font-size: 12px; font-weight: 600; opacity: .92; margin-top: 2px; }
@@ -2272,6 +2272,46 @@ button, .chip, .seg button, .lib-tab { touch-action: manipulation; }
 .lmp-edition a{display:inline-flex;align-items:center;min-height:44px;color:var(--gold);font-size:12px;text-decoration:none}
 @media(min-width:700px){.lmp-edition{padding:20px}.lmp-actions{grid-template-columns:repeat(4,minmax(0,1fr))}}
 
+
+/* LUNERA NOCTURNE signature edition */
+:root{--bg:#080b16;--surface:#101727;--surface2:#172034;--surface3:#222d45;--elev:rgba(10,15,29,.94);--glass:rgba(18,25,44,.8);--glass-strong:rgba(14,20,36,.96);--text:#f1f3ff;--text2:#bdc6df;--muted:#8996b2;--faint:#92a0ba;--border:#29364f;--hair:rgba(179,200,255,.13);--hair2:rgba(179,200,255,.22);--accent:#a6baff;--accent-deep:#5365ac;--accent-soft:rgba(144,164,255,.15);--accent-line:rgba(144,164,255,.5);--accent-ink:#fff;--gold:#ebc98a;--gold-soft:rgba(235,201,138,.12);--gold-line:rgba(235,201,138,.4);--ivory:#f8ecd2;--star:#f2ce84;--heart:#a6baff}
+#screen-explorer{background:radial-gradient(ellipse at 10% 4%,#24294f 0,transparent 44%),var(--bg)}
+#screen-explorer>.topbar{background:#0b1122f2;border-bottom:1px solid #2d3852}
+#screen-explorer .topbar-inner{gap:2px}
+#screen-explorer #exTitle{font-size:clamp(13px,3.7vw,20px)!important;letter-spacing:.035em}
+#screen-explorer .icon-btn{min-width:36px;min-height:40px}
+@media(max-width:400px){#screen-explorer .topbar-inner{padding:0 4px}#screen-explorer .icon-btn{min-width:32px;width:32px}#screen-explorer .icon-btn svg{width:19px}}
+.lmp-atlas{margin:14px calc(12px + var(--safe-r)) 18px calc(12px + var(--safe-l));max-width:1100px;isolation:isolate}
+.lmp-atlas-hero{position:relative;overflow:hidden;min-height:176px;padding:22px 20px 18px;border-radius:24px;border:1px solid #68779b;box-shadow:0 12px 40px #0007;background:radial-gradient(ellipse at 82% 17%,#5464a0 0%,#252f55 32%,#111a33 67%,#0b1022 100%)}
+.lmp-atlas-hero>div{position:relative;z-index:1;max-width:85%}
+.lmp-atlas-hero .lmp-moon{position:absolute;right:4%;top:15px;width:130px;height:130px;opacity:.78;pointer-events:none;filter:drop-shadow(0 0 20px #9cb7ff55)}
+.lmp-atlas .lmp-kicker{color:#e9c98b;font-weight:800;font-size:10px;letter-spacing:.18em}
+.lmp-atlas h2{font-size:clamp(26px,6vw,48px);letter-spacing:-.045em;margin:6px 0 0;line-height:.96;color:#f5f4ff;font-weight:850}
+.lmp-atlas .lmp-sub{font-size:12px;letter-spacing:.15em;color:#e8c98b;font-weight:750;margin:7px 0}
+.lmp-atlas .lmp-caption{font-size:12px;line-height:1.5;color:#cbd6ed;margin:10px 0 12px}
+.lmp-atlas .lmp-version{display:inline-block;color:#d2ddfc;border:1px solid #8a9bc477;border-radius:20px;padding:5px 9px;font-size:10px;font-weight:650}
+.lmp-atlas .lmp-stations{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:10px}
+.lmp-atlas .lmp-station{min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:7px;text-align:left;min-height:113px;padding:12px;border:1px solid #344564;border-radius:17px;background:linear-gradient(145deg,#1c2843,#10192c);color:#f2f4ff;box-shadow:0 4px 14px #0003}
+.lmp-atlas .lmp-station:active{transform:scale(.98);background:#283b5d}
+.lmp-atlas .lmp-station svg{width:28px;height:28px;stroke:#e8c98c;stroke-width:1.6;fill:none;stroke-linejoin:round;stroke-linecap:round}
+.lmp-atlas .lmp-station b{font-size:14px;letter-spacing:-.02em}
+.lmp-atlas .lmp-station small{color:#aab9d6;font-size:10px;line-height:1.4;white-space:normal}
+.lmp-atlas .lmp-station[data-station="music"]{background:linear-gradient(145deg,#342849,#17182d);border-color:#776184}
+.lmp-atlas .lmp-station[data-station="ai"]{background:linear-gradient(145deg,#193a46,#101f31);border-color:#3d6979}
+.lmp-atlas .lmp-atlas-status{display:flex;gap:8px;align-items:center;color:#b5c6e7;font-size:11px;margin-top:10px;padding:0 4px}
+.lmp-atlas .lmp-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#8fd8b7;box-shadow:0 0 8px #8fd8b766}
+.lmp-atlas[data-offline="true"] .lmp-dot{background:#ebc98a}
+#screen-explorer .empty{margin:10px auto 0}
+#screen-explorer .lmp-edition{background:linear-gradient(135deg,#2d2441,#111a31);border-color:#5a587e}
+#screen-explorer .thumb{border-radius:16px;border-color:#35435e;box-shadow:0 5px 14px #0003}
+#screen-explorer .lib-tab.on{background:#354472;color:#f4f6ff}
+.sheet,.cap-sheet,.mg-sheet{background:var(--surface);border-color:#394a6a}
+#screen-video .topbar,#screen-reader .topbar{background:#0b1122e8}
+#screen-video #capChip{background:#142439ef;color:#d5e8ff;border-color:#5675a1}
+#screen-reader #btnMangaTr{color:#e9c98b}
+#screen-explorer .btn-primary,#screen-explorer .fab{background:#5365ac;box-shadow:0 6px 20px #1f2d5655}
+@media(min-width:700px){.lmp-atlas{margin:20px auto;width:calc(100% - 48px)}.lmp-atlas-hero{padding:28px 32px;min-height:210px}.lmp-atlas-hero .lmp-moon{right:12%;width:178px;height:178px}.lmp-atlas .lmp-stations{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.lmp-atlas .lmp-station{min-height:132px;padding:17px}.lmp-atlas .lmp-station b{font-size:16px}}
+
 </style>
 </head>
 <body>
@@ -2279,6 +2319,7 @@ button, .chip, .seg button, .lib-tab { touch-action: manipulation; }
 <input id="filePick" type="file" multiple hidden
   accept=".zip,.ZIP,.cbz,.CBZ,.rar,.RAR,.cbr,.CBR,.7z,.cb7,.tar,.tgz,.tbz,.txz,.gz,.bz2,.xz,image/*,video/*,.jpg,.jpeg,.JPG,.JPEG,.png,.PNG,.webp,.WEBP,.gif,.GIF,.bmp,.BMP,.avif,.AVIF,.heic,.HEIC,.heif,.tif,.tiff,.TIFF,.ico,.mp4,.MP4,.mov,.MOV,.m4v,.webm,.mkv,.avi,.wmv,.flv,.mpeg,.mpg,.3gp,.ts">
 <input id="filePickAll" type="file" multiple hidden>
+<input id="lmpVideoPick" type="file" multiple hidden accept="video/*,.mp4,.mov,.m4v,.mkv,.avi,.webm,.wmv,.flv,.ts">
 <input id="dirPick" type="file" multiple webkitdirectory directory hidden>
 <input id="enginePick" type="file" multiple hidden>
 <input id="photoPick" type="file" multiple accept="image/*,video/*" hidden>
@@ -2326,7 +2367,7 @@ button, .chip, .seg button, .lib-tab { touch-action: manipulation; }
       <div id="prefixFix" class="prefix-fix hidden"><span></span><button type="button" id="btnPrefixFix">이름 앞 날짜 빼기</button></div>
       <p class="ex-hint" id="photoHint">사진 앱에서 손가락을 밀어 여러 장을 한 번에 선택할 수 있습니다.</p>
       <div id="storageMeter" class="storage-meter"></div>
-      <div class="app-ver" id="appVer">LUNERA EDITION · v1.0-dev.6</div>
+      <div class="app-ver" id="appVer">LUNERA EDITION · v1.1.0</div>
     </div>
     <div id="exSelectBar" class="ex-select hidden">
       <button type="button" id="btnSelectAll">전체 선택</button>
@@ -2336,6 +2377,7 @@ button, .chip, .seg button, .lib-tab { touch-action: manipulation; }
       <button type="button" id="btnCancelSelect">취소</button>
     </div>
     <div id="exScroll" class="scroll">
+      <section id="lmpAtlas" class="lmp-atlas" aria-label="루네라 미디어 스테이션"><div class="lmp-atlas-hero"><svg class="lmp-moon" viewBox="0 0 140 140" aria-hidden="true"><circle cx="70" cy="70" r="61" stroke="#a8b9df" stroke-opacity=".3" fill="none"/><circle cx="70" cy="70" r="53" stroke="#d9c48c" stroke-opacity=".6" fill="none" stroke-dasharray="1 6"/><path d="M83 20A51 51 0 1 0 119 100 43 43 0 0 1 83 20Z" fill="#e9dcb9"/><path d="M104 30v24m-12-12h24M25 19v12m-6-6h12M119 74v12m-6-6h12" stroke="#f3e6c7" stroke-width="1.5"/></svg><div><span class="lmp-kicker">THE CLOWN ARTS · ORIGINAL</span><h2>LUNERA<br>MULTIPLAYER</h2><p class="lmp-sub">NOCTURNE EDITION</p><p class="lmp-caption">나만의 미디어 서재. 읽고, 보고, 듣고, 통역하다.</p><span class="lmp-version">v1.1 · MEDIA STATION</span></div></div><nav class="lmp-stations" aria-label="미디어 바로가기"><button type="button" class="lmp-station" data-station="comic"><svg viewBox="0 0 24 24"><path d="M12 5v15M3 4c4-1 6 0 9 2 3-2 5-3 9-2v15c-4-1-6 0-9 2-3-2-5-3-9-2Z"/></svg><b>COMIC STUDIO</b><small>만화 · 사진 · 압축파일</small></button><button type="button" class="lmp-station" data-station="cinema"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m10 8 6 4-6 4Z"/></svg><b>CINEMA</b><small>영상 · 선행 통역 자막</small></button><button type="button" class="lmp-station" data-station="music"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M12 3v3M21 12h-3"/></svg><b>LUNERA MUSIC</b><small>루네라 음원 · 플레이리스트</small></button><button type="button" class="lmp-station" data-station="ai"><svg viewBox="0 0 24 24"><path d="M3 12h2l2-6 3 12 3-14 3 16 3-8h2"/></svg><b>AI INTERPRETER</b><small>언어 모델 · OCR · 자막</small></button></nav><div class="lmp-atlas-status" role="status"><span class="lmp-dot"></span><span id="lmpAtlasStatus">연결 상태 확인 중</span></div></section>
       <div id="emptyState" class="empty">
         <h2>LUNERA MULTIPLAYER</h2>
         <p>사진을 앱에 보관해 두면, 다음에 열 때 다시 고르지 않아도 바로 볼 수 있습니다.</p>
@@ -4591,6 +4633,7 @@ function renderExplorer() {
   const back = $("btnExBack");
   let items = cwd === homeNode ? childrenOf(cwd) : childrenOf(cwd).sort(cmpIn(cwd));
   const atHome = cwd === homeNode || cwd.id === "home";
+  if($("lmpAtlas"))$("lmpAtlas").classList.toggle("hidden",!atHome||explorerUI.selecting);
   if ($("photoHint")) $("photoHint").classList.toggle("hidden", !(atHome && childrenOf(cwd).length === 0));
   if ($("screen-explorer")) $("screen-explorer").classList.toggle("has-library", childrenOf(homeNode).length > 0);
   const lv = libViewItems(items, atHome);
@@ -5532,7 +5575,7 @@ function applyReaderLook() {
 }
 
 /* ========== Book page curl ========== */
-const PWA_CACHE = "lmp-pwa-v1f";
+const PWA_CACHE = "lmp-pwa-v1g";
 const TURN_EFFECTS = ["curl", "slide", "none"];
 
 const flip = {
@@ -9417,7 +9460,7 @@ function updateReadProg() {
 }
 
 /* ===== v15: 시리즈·태그/검색, 시크릿 서재(PIN), 자동 넘김, 책갈피 메모 ===== */
-var APP_VER = "v1.0-dev.6";
+var APP_VER = "v1.1.0";
 var META_KEY = "lmp-albummeta-v1", SECRET_KEY = "lmp-secret-v1", RECENT_KEY = "lmp-recent-v1";
 function v15Load(k, d) { try { const v = JSON.parse(localStorage.getItem(k) || "null"); return v && typeof v === "object" ? v : d; } catch (_) { return d; } }
 function v15Save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} }
@@ -10598,6 +10641,7 @@ $("filePick").addEventListener("change", async (e) => {
   await addPickedFiles(e.target.files);
   e.target.value = "";
 });
+$("lmpVideoPick").addEventListener("change", async(e)=>{try{await addPickedFiles(e.target.files);}catch(err){toast(friendlyError(err));}finally{e.target.value="";}});
 $("dirPick").addEventListener("change", async (e) => {
   await quickImportFolder(e.target.files);
   e.target.value = "";
@@ -15997,7 +16041,7 @@ function lmpLiveOwnCues(cues,start,end,duration){
 })();
 
 /*V21CJS-END*/
-/* ===== v1.0-dev.6: 받기 안정화 · 오프라인 · 가벼운 화면 ===== */
+/* ===== v1.1.0: 받기 안정화 · 오프라인 · 가벼운 화면 ===== */
 (function v21dSolidDl() {
   const CHUNK = 4 * 1024 * 1024;
   const STALL_MS = 25000;
@@ -16361,6 +16405,7 @@ function lmpLiveOwnCues(cues,start,end,duration){
  }));return r;};
 })();
 
+(function lmpAtlasBind(){const atlas=$("lmpAtlas");if(!atlas)return;const status=$("lmpAtlasStatus");const paint=()=>{const off=navigator.onLine===false;atlas.dataset.offline=String(off);status.textContent=off?"오프라인 · 저장된 파일을 이용하세요":"온라인 · 파일과 AI 모델은 기기에서 관리";};atlas.querySelectorAll("[data-station]").forEach(b=>b.addEventListener("click",()=>{const k=b.dataset.station;if(k==="comic")$("filePick").click();else if(k==="cinema")$("lmpVideoPick").click();else if(k==="music")openBgmPlayer("lunera");else if(k==="ai")dlOpenSheet();}));window.addEventListener("online",paint);window.addEventListener("offline",paint);paint();})();
 window.addEventListener("pagehide", () => { saveVideoPos(); saveReaderPos(); });
 </script>
 </body>
