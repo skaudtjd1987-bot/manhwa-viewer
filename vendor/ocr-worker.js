@@ -95,7 +95,7 @@ function mergeDisplay(normal,extra){
   for(const b of extra){
     const same=out.findIndex(q=>overlap(q,b)/Math.max(.000001,Math.min(q.w*q.h,b.w*b.h))>.7);
     if(same<0)out.push(b);
-    else if(b.kind==="effect"&&out[same].text.replace(/\s/g,"")===b.text.replace(/\s/g,""))out[same]=b;
+    else if((b.kind==="effect"||b.kind==="display")&&out[same].text.replace(/\s/g,"")===b.text.replace(/\s/g,""))out[same]=b;
   }
   return out;
 }
