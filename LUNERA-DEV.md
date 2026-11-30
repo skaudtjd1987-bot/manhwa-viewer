@@ -53,3 +53,6 @@ Added 30-second skip to existing 5/10/15-second selector and preference validati
 
 ## v1.4.0 MULTIPLEX — 운명의 관
 Local-only Hall of Destiny: 12 zodiac daily readings (Seoul calendar, deterministic per date and sign), unbiased 6-of-45 random lucky numbers, and 3 unique cards from 22 major arcana with orientations. No fetch, API, third-party assets or payment required by the module. Entertainment only; not prediction. Independent implementation, not the official site's original engine. 225 isolated logic checks and inline JS syntax passed. Device rendering, offline cold launch and deployment remain unverified. Existing music and AI caches untouched.
+
+## v1.4.1 — saved-model manga translation
+Fixed Transformers offline-mode flag conflict (local and remote previously both disabled), explicit cache adapter reads complete responses from both known model caches, and fallback to already-downloaded per-language translation packs when direct M2M100 unavailable or throws. Manga translation requests explicitly set offline=true for fallback. 13 mock checks and JS syntax passed; actual Japanese→Korean model inference, CDN runtime cold offline restart, and iOS device behavior remain unverified. No Apple system translation integration in Safari.
