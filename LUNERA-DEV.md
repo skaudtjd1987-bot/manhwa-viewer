@@ -38,3 +38,6 @@ Signature navy/silver/gold identity and moon emblem; responsive root dashboard e
 
 ## v1.1.1 Transport controls
 Explicit labelled previous/next controls in full and mini music players; compact reader controls replace single playback orb while reader HUD is hidden (respects existing orb preference). Previous always selects prior queue entry; offline skipping bypasses unavailable tracks. JS syntax and 8 queue target tests passed. Safari rendering and real playback remain unverified.
+
+## v1.2.0 — Nocturne Listening Room
+Art-first adaptive music layout, atmospheric cover background, warm metallic playback centerpiece, softer navigation and track list. Standard media transport previous/next file moved out of edit-only controls and separated from time skip; queue boundaries and switching protected. Syntax, DOM-source ordering and mocked navigation verified. Actual Safari visual rendering and playback unverified.
