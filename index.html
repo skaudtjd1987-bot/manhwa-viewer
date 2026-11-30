@@ -13388,7 +13388,6 @@ function lmpSerialWorker(getWorker,resetWorker,finalTypes,progress,chunk,timeout
 }
 
 function capWorker() {
-  if(LMP_AI_RECOVERY)throw Error("AI 음성·번역 엔진 일시 중지 · 복구판");
   if (cap.worker) return cap.worker;
   const url = new URL("vendor/cap-worker.js", document.baseURI);
   cap.worker = new Worker(url, { type: "module", name: "lmp-cap" });
@@ -13856,7 +13855,7 @@ async function dlPutCache(url, resp) {
 }
 async function dlFileInfo(file) {
   const hit = await dlCached(file.url);
-  if(hit){const size=Number(hit.headers.get("Content-Length"));return {have:true,bytes:Number.isFinite(size)?size:0};}
+  if(hit){const size=Number(hit.headers.get("Content-Length"));return {have:hit.status===200&&!hit.headers.get("content-range"),bytes:Number.isFinite(size)?size:0};}
   const part = await dlPartGet(file.url);
   if (part && part.blob) return { have: false, partial: part.blob.size, bytes: part.blob.size, total: part.total || 0 };
   return { have: false, bytes: 0 };
@@ -13899,12 +13898,11 @@ async function dlEstimate() {
     if (navigator.storage && navigator.storage.persisted) out.persist = await navigator.storage.persisted();
   } catch (_) {}
   try {
-    if(LMP_AI_RECOVERY)return out;
     for (const name of [DL_CACHE, "lmp-ml-v1"]) {
       const c = await caches.open(name);
       const keys = await c.keys();
       for (const req of keys) {
-        try { const r = await c.match(req); if (r) out.models += (await r.clone().blob()).size; } catch (_) {}
+        try {const r=await c.match(req);if(r)out.models+=Number(r.headers.get("Content-Length"))||0;}catch(_){}
       }
     }
   } catch (_) {}
@@ -14024,9 +14022,8 @@ async function dlRun(id) {
     toast(p.name + "을 받지 못했어요 · " + msg, 2000);
   }
 }
-const LMP_AI_RECOVERY=true;
-const dlInflight=new Map();
-function dlDownload(id){if(LMP_AI_RECOVERY&&dlPack(id)?.kind!=="bgm"){toast("AI 모델 다운로드는 안정화 중입니다. 저장된 파일은 유지됩니다.",2200);return Promise.resolve(false);}if(dlInflight.has(id))return dlInflight.get(id);const p=Promise.resolve().then(()=>dlRun(id)).finally(()=>dlInflight.delete(id));dlInflight.set(id,p);return p;}
+const dlInflight=new Map();let dlQueue=Promise.resolve();
+function dlDownload(id){if(dlInflight.has(id))return dlInflight.get(id);const p=dlQueue.then(()=>dlRun(id)).finally(()=>dlInflight.delete(id));dlQueue=p.catch(()=>{});dlInflight.set(id,p);return p;}
 function dlPause(id) { const j = dl.jobs[id]; if (!j) return; j.state = "pause"; try { j.ctrl.abort(); } catch (_) {} }
 function dlCancel(id) { const j = dl.jobs[id]; if (!j) return; j.state = "cancel"; try { j.ctrl.abort(); } catch (_) {} }
 async function dlResume(id) { return dlDownload(id); }
@@ -14578,7 +14575,6 @@ async function mgPut(rec) {
   return rec;
 }
 function mgWorker() {
-  if(LMP_AI_RECOVERY)throw Error("OCR 엔진 일시 중지 · 복구판");
   if (manga.worker) return manga.worker;
   manga.worker = new Worker(new URL("vendor/ocr-worker.js", document.baseURI), { type: "module", name: "lmp-ocr" });
   return manga.worker;
@@ -14622,7 +14618,7 @@ async function lmpMangaPackReady(id) {
   for(const f of p.files.filter(f=>!f.optional)){
     const r=await dlCached(f.url);
     if(!r||r.status!==200||r.headers.get("content-range"))return false;
-    if(!await dlValidModelBlob(f.url,await r.blob())){await dlRemoveBadFile(f.url);return false;}
+    if(!/\.onnx$/.test(f.url)&&!await dlValidModelBlob(f.url,await r.blob())){await dlRemoveBadFile(f.url);return false;}
   }
   return true;
 }
@@ -14681,7 +14677,6 @@ function mgDetectSrc(bubbles) {
   return "en";
 }
 async function mgTranslatePage(opts) {
-  if(LMP_AI_RECOVERY)throw Error("만화 번역 일시 중지 · 기본 플레이어 복구판");
   opts = opts || {};
   const index = opts.index != null ? opts.index : reader.index;
   const key = mgKey(index);
@@ -16107,7 +16102,6 @@ function lmpLiveOwnCues(cues,start,end,duration){
   }
 
   dlOpenSheet = function () {
-    if(LMP_AI_RECOVERY){showSheet("다운로드 관리 · 복구판",null,{custom:true,build(body){const p=document.createElement("p");p.textContent="AI 다운로드는 일시 중지했습니다. 기존 음악·만화·영상·모델 파일은 삭제하지 않았습니다. 음악 저장은 음악 메뉴에서 이용할 수 있습니다.";body.appendChild(p);}});return;}
     showSheet("다운로드 관리", null, { custom: true, build(body) {
       body.classList.add("dl-sheet");
       const head = document.createElement("div");
@@ -16295,7 +16289,7 @@ function lmpLiveOwnCues(cues,start,end,duration){
 /*V21CJS-END*/
 /* ===== v1.3.11: 받기 안정화 · 오프라인 · 가벼운 화면 ===== */
 (function v21dSolidDl() {
-  const CHUNK = 4 * 1024 * 1024;
+  const CHUNK = 2 * 1024 * 1024;
   const STALL_MS = 60000;
   const MAX_TRY = 5;
 
@@ -16368,49 +16362,45 @@ function lmpLiveOwnCues(cues,start,end,duration){
     });
   };
 
-  async function dlChunkList(url) {
-    try {
-      const db = await dlIdb();
-      const rows = await new Promise((res, rej) => {
-        if (!db.objectStoreNames.contains("chunks")) return res([]);
-        const q = db.transaction("chunks", "readonly").objectStore("chunks").getAll(IDBKeyRange.bound(url+"::",url+"::\uffff"));
-        q.onsuccess = () => res(q.result || []);
-        q.onerror = () => rej(q.error);
-      });
-      return (rows || []).filter((x) => x.url === url).sort((a, b) => a.index - b.index);
-    } catch (_) { return []; }
+  const chunkMeta=new Map();
+  async function dlChunkRead(key){
+    const db=await dlIdb();
+    try{return await new Promise((resolve,reject)=>{const q=db.transaction("chunks","readonly").objectStore("chunks").get(key);q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error);});}finally{db.close();}
   }
-  async function dlChunkBytes(url) {
-    const rows = await dlChunkList(url);
-    return rows.reduce((s, r) => s + ((r.buf && r.buf.byteLength) || r.size || 0), 0);
+  async function dlChunkList(url){
+    if(chunkMeta.has(url))return chunkMeta.get(url).slice();
+    const db=await dlIdb();let keys;
+    try{keys=await new Promise((resolve,reject)=>{const q=db.transaction("chunks","readonly").objectStore("chunks").getAllKeys(IDBKeyRange.bound(url+"::",url+"::\uffff"));q.onsuccess=()=>resolve(q.result||[]);q.onerror=()=>reject(q.error);});}finally{db.close();}
+    const rows=[];
+    for(const key of keys){const r=await dlChunkRead(key);if(r&&r.url===url)rows.push({key:r.key,index:r.index,size:r.size||r.buf?.byteLength||r.blob?.size||0,total:r.total||0});}
+    rows.sort((a,b)=>a.index-b.index);chunkMeta.set(url,rows);return rows.slice();
   }
-  async function dlChunkPut(url, index, buf, total) {
-    const db = await dlIdb();
-    if (!db.objectStoreNames.contains("chunks")) return;
-    const bytes=buf instanceof Blob?await buf.arrayBuffer():buf;
+  async function dlChunkBytes(url){return (await dlChunkList(url)).reduce((s,r)=>s+r.size,0);}
+  async function dlChunkPut(url,index,buf,total){
+    const rows=await dlChunkList(url);
+    const db=await dlIdb(),bytes=buf instanceof Blob?await buf.arrayBuffer():buf;
     const rec={key:url+"::"+index,url,index,buf:bytes,size:bytes.byteLength,total:total||0};
-    await new Promise((res, rej) => {
-      const tx=db.transaction("chunks","readwrite");tx.objectStore("chunks").put(rec);
-      tx.oncomplete=()=>res();tx.onerror=()=>rej(tx.error);tx.onabort=()=>rej(tx.error||Error("분할 저장 중단"));
-    });
+    try{await new Promise((res,rej)=>{const tx=db.transaction("chunks","readwrite");tx.objectStore("chunks").put(rec);tx.oncomplete=res;tx.onerror=()=>rej(tx.error);tx.onabort=()=>rej(tx.error||Error("분할 저장 중단"));});}finally{db.close();}
+    const next=rows.filter(r=>r.index!==index);next.push({key:rec.key,index,size:rec.size,total:rec.total});next.sort((a,b)=>a.index-b.index);chunkMeta.set(url,next);
   }
-  async function dlChunkClear(url) {
-    try {
-      const rows = await dlChunkList(url);
-      if (!rows.length) return;
-      const db = await dlIdb();
-      await new Promise((res, rej) => {
-        const tx = db.transaction("chunks", "readwrite");
-        const st = tx.objectStore("chunks");
-        rows.forEach((r) => st.delete(r.key));
-        tx.oncomplete = () => res();
-        tx.onerror = () => rej(tx.error);
-      });
-    } catch (_) {}
+  async function dlChunkClear(url){
+    const rows=await dlChunkList(url);if(!rows.length)return;
+    const db=await dlIdb();try{await new Promise((res,rej)=>{const tx=db.transaction("chunks","readwrite"),st=tx.objectStore("chunks");for(const r of rows)st.delete(r.key);tx.oncomplete=res;tx.onerror=()=>rej(tx.error);tx.onabort=()=>rej(tx.error||Error("분할 정리 중단"));});chunkMeta.delete(url);}finally{db.close();}
   }
-  async function dlChunkBlob(url) {
-    const rows = await dlChunkList(url);
-    return new Blob(rows.map(r=>r.blob||r.buf),{type:"application/octet-stream"});
+  async function dlChunkCommit(url,job,expected,type){
+    const rows=await dlChunkList(url),size=rows.reduce((s,r)=>s+r.size,0);
+    if(!rows.length||rows.some((r,i)=>r.index!==i||r.size<=0)||size!==expected)throw Error("분할 파일 크기·순서 불일치");
+    if(/\.onnx$/.test(url)){
+      const first=await dlChunkRead(rows[0].key),head=first.buf?new Uint8Array(first.buf,0,Math.min(8,first.buf.byteLength)):new Uint8Array(await first.blob.slice(0,8).arrayBuffer());
+      if(head[0]!==8)throw Error("ONNX 파일 헤더 오류");
+      if(url.includes("/Xenova/m2m100_418M/")&&size<(url.includes("encoder_model")?280000000:335000000))throw Error("모델 용량 부족");
+    }
+    let i=0;
+    const stream=new ReadableStream({async pull(controller){if(i>=rows.length){controller.close();return;}try{const row=rows[i++],rec=await dlChunkRead(row.key);if(!rec)throw Error("저장 조각 누락");const data=rec.buf?new Uint8Array(rec.buf):new Uint8Array(await rec.blob.arrayBuffer());if(data.byteLength!==row.size)throw Error("조각 크기 불일치");controller.enqueue(data);}catch(e){controller.error(e);}}},{highWaterMark:1});
+    job.stage="저장 중";dlEmit();
+    try{await dlPutCache(url,new Response(stream,{headers:{"Content-Type":type||"application/octet-stream","Content-Length":String(size)}}));}
+    catch(e){throw Error("캐시 저장 실패(받은 분량 보존): "+(e.name||"Error")+" "+(e.message||e));}
+    await dlChunkClear(url);await dlPartDel(url);return size;
   }
 
   async function dlFlushBatch(url, index, batch, total) {
@@ -16439,9 +16429,8 @@ function lmpLiveOwnCues(cues,start,end,duration){
     }
     if (r.status === 404 && file.optional) return 0;
     if (r.status === 416) {
-      const existing=await dlChunkBlob(file.url);
-      const rows=await dlChunkList(file.url);const recorded=Number(rows[rows.length-1]?.total)||0;const serverTotal=Number((/\*\/(\d+)$/.exec(r.headers.get("Content-Range")||"")||[])[1])||0;
-      if(existing.size>0&&(serverTotal||recorded)===existing.size&&await dlValidModelBlob(file.url,existing)){job.stage="저장 중";dlEmit();await dlPutCache(file.url,new Response(existing,{headers:{"Content-Length":String(existing.size)}}));await dlChunkClear(file.url);return existing.size;}
+      const rows=await dlChunkList(file.url),size=rows.reduce((s,r)=>s+r.size,0),recorded=Number(rows[rows.length-1]?.total)||0,serverTotal=Number((/\*\/(\d+)$/.exec(r.headers.get("Content-Range")||"")||[])[1])||0;
+      if(size>0&&(serverTotal||recorded)===size)return dlChunkCommit(file.url,job,size,"application/octet-stream");
       await dlChunkClear(file.url);
       await dlPartDel(file.url);
       throw new Error("416");
@@ -16517,22 +16506,11 @@ function lmpLiveOwnCues(cues,start,end,duration){
     }
     } finally { if (stallTimer) clearTimeout(stallTimer); }
     if (batchBytes) index = await dlFlushBatch(file.url, index, batch, total);
-    const buf = await dlChunkBlob(file.url);
-    if(buf.size!==got){await dlChunkClear(file.url);throw Error("저장 바이트 불일치");}
+    const size=await dlChunkBytes(file.url);
+    if(size!==got)throw Error("저장 바이트 불일치 · 조각 보존");
     if((total&&got<total)||(range&&got<Number(range[3])))throw Error("파일 일부 저장 · 이어받기 필요");
-    if((total&&got>total)||(range&&got!==Number(range[2])+1)){await dlChunkClear(file.url);throw Error("다운로드 바이트 불일치");}
-    if(!await dlValidModelBlob(file.url,buf)){await dlChunkClear(file.url);await dlPartDel(file.url);throw Error("모델 파일 무결성 검사 실패");}
-    const type = (r.headers.get("Content-Type") || "application/octet-stream");
-    job.stage="저장 중";dlEmit();
-    try {
-      await dlPutCache(file.url, new Response(buf, { headers: { "Content-Type": type,"Content-Length":String(buf.size) } }));
-    } catch (e) {
-      if (dlIsQuota(e)) throw e;
-      throw Error("캐시 저장 실패(받은 분량 보존): "+(e.name||"Error")+" "+(e.message||e));
-    }
-    await dlChunkClear(file.url);
-    try { await dlPartDel(file.url); } catch (_) {}
-    return buf.size;
+    if((total&&got>total)||(range&&got!==Number(range[2])+1))throw Error("다운로드 바이트 불일치 · 조각 보존");
+    return dlChunkCommit(file.url,job,size,r.headers.get("Content-Type")||"application/octet-stream");
   }
 
   async function dlSmallJson(file,job){
@@ -16568,13 +16546,11 @@ function lmpLiveOwnCues(cues,start,end,duration){
   const _dlFetchFile = dlFetchFile;
   dlFetchFile = async function (file, job) {
     const hit = await dlCached(file.url);
-    if (hit) {
-      try { const blob=await hit.blob();if(await dlValidModelBlob(file.url,blob))return blob.size;await dlRemoveBadFile(file.url); } catch (_) {}
-    }
+    if(hit){const size=Number(hit.headers.get("Content-Length"))||0;if(/\.onnx$/.test(file.url)&&hit.status===200&&!hit.headers.get("content-range")){return size;}try{const blob=await hit.blob();if(await dlValidModelBlob(file.url,blob))return blob.size;await dlRemoveBadFile(file.url);}catch(e){throw Error("기존 파일 검사 실패: "+e.message);}}
     if(/\.json(?:$|\?)/.test(file.url))return dlSmallJson(file,job);
     let start = await dlChunkBytes(file.url);
     const rows=await dlChunkList(file.url);const expected=expectedModelBytes(file.url)||Number(rows[rows.length-1]?.total)||0;
-    if(expected&&start===expected){const blob=await dlChunkBlob(file.url);if(await dlValidModelBlob(file.url,blob)){job.stage="저장 중";dlEmit();await dlPutCache(file.url,new Response(blob,{headers:{"Content-Length":String(blob.size),"Content-Type":"application/octet-stream"}}));await dlChunkClear(file.url);return blob.size;}}
+    if(expected&&start===expected)return dlChunkCommit(file.url,job,start,"application/octet-stream");
     if(expected&&start>expected){await dlChunkClear(file.url);start=0;}
     if (!start) {
       try {
@@ -16733,7 +16709,7 @@ function lmpLiveOwnCues(cues,start,end,duration){
  const wantSpeech=()=>/iPhone/.test(navigator.userAgent||"")?"asr-base":"asr-small";
  async function fileReady(id){const pack=dlPack(id);if(!pack||!pack.files||!pack.files.length)return false;const files=pack.files.filter(f=>!f.optional);if(!files.length)return false;for(const f of files){const r=await dlCached(f.url);if(!r||r.status!==200||r.headers.get("content-range"))return false;}return true;}
  async function inspect(){const token=++rev,selected=lang.value;let asr=null;for(const id of [wantSpeech(),...speech.filter(x=>x!==wantSpeech())]){if(await fileReady(id)){asr=id;break;}}const missing=[];if(!asr)missing.push(wantSpeech());for(const id of mt[selected]||[]){if(!await fileReady(id))missing.push(id);}if(token!==rev)return null;const names=missing.map(id=>dlPack(id)?.name||id);status.textContent=busy?"모델 준비 진행 중…":missing.length?"필요한 모델: "+names.join(" · "):"필요 모델 파일 저장 확인 · 실제 AI 실행은 별도 검증";prepare.disabled=busy||!missing.length||navigator.onLine===false;prepare.textContent=busy?"준비 중…":missing.length?"모델 준비":"저장 확인";return missing;}
- const safeInspect=()=>{if(LMP_AI_RECOVERY){status.textContent="AI 기능 일시 중지 · 저장된 파일 유지 · 기본 플레이어 복구판";prepare.disabled=true;prepare.textContent="안정화 중";return Promise.resolve(null);}return inspect().catch(()=>{status.textContent="모델 상태를 확인하지 못했어요";prepare.disabled=busy||navigator.onLine===false;});};
+ const safeInspect=()=>inspect().catch(()=>{status.textContent="모델 상태를 확인하지 못했어요";prepare.disabled=busy||navigator.onLine===false;});
  const refresh=()=>{const all=bgmBuiltinTracks(),saved=all.filter(t=>bgm.cached.has(t.id)),picks=lmpFeatured(all);$q("lmpQuickCounts").textContent=bgm.cat?(bgm.cat.tracks||[]).length+"곡":"목록 불러오는 중";$q("lmpQuickSavedCount").textContent=saved.length+"곡 저장 확인";$q("lmpQuickSaved").disabled=!saved.length;$q("lmpQuickSelect").disabled=!lmpEditionQueue(picks,navigator.onLine!==false,bgm.cached).length;};
  const play=q=>{if(!q.length)return;bgmSetCtx({tab:"builtin",lang:"all"});bgmPlayTrack(q[0],q);};
  $q("lmpQuickSaved").onclick=()=>play(bgmBuiltinTracks().filter(t=>bgm.cached.has(t.id)));
@@ -16741,7 +16717,7 @@ function lmpLiveOwnCues(cues,start,end,duration){
  $q("lmpQuickSelect").onclick=()=>play(lmpEditionQueue(lmpFeatured(bgmBuiltinTracks()),navigator.onLine!==false,bgm.cached));
  $q("lmpQuickAll").onclick=()=>openBgmPlayer("lunera");
  lang.onchange=safeInspect;
- prepare.onclick=async()=>{if(LMP_AI_RECOVERY||busy||navigator.onLine===false)return;const missing=await inspect();if(!missing||!missing.length||busy)return;busy=true;lang.disabled=true;prepare.disabled=true;try{for(let i=0;i<missing.length;i++){const id=missing[i];status.textContent=(i+1)+"/"+missing.length+" · "+(dlPack(id)?.name||id)+" 저장 중";await dlDownload(id);if(!await fileReady(id)){toast("다운로드 관리에서 이어서 받아 주세요",2000);break;}}}catch(e){toast("모델 준비 실패",1800);}finally{busy=false;lang.disabled=false;safeInspect();}};
+ prepare.onclick=async()=>{if(busy||navigator.onLine===false)return;const missing=await inspect();if(!missing||!missing.length||busy)return;busy=true;lang.disabled=true;prepare.disabled=true;try{for(let i=0;i<missing.length;i++){const id=missing[i];status.textContent=(i+1)+"/"+missing.length+" · "+(dlPack(id)?.name||id)+" 저장 중";await dlDownload(id);if(!await fileReady(id)){toast("다운로드 관리에서 이어서 받아 주세요",2000);break;}}}catch(e){toast("모델 준비 실패",1800);}finally{busy=false;lang.disabled=false;safeInspect();}};
  dlOn(()=>{if(!busy){clearTimeout(checkTimer);checkTimer=setTimeout(safeInspect,700);}});
  window.addEventListener("online",()=>{refresh();safeInspect();});window.addEventListener("offline",()=>{refresh();safeInspect();});
  document.addEventListener("visibilitychange",()=>{if(!document.hidden){refresh();safeInspect();}});
