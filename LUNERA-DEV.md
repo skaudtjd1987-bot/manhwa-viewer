@@ -20,3 +20,6 @@ Do NOT merge into main or change existing GitHub Pages. Deploy this branch to a 
 
 ## v1.0-dev.2 LUNERA Edition
 414 catalog listings, 251 bundled audio tracks (97 KO, 77 JA, 77 EN), 163 stream-only. Catalog snapshot 2026-11-27. All bundled audio sizes and cover paths match the Git tree. Home edition panel, curated seven-track selection, save missing tracks and play saved-only queue. Full-response cache validation excludes partial/error/HTML/size mismatch. JS parse and 9 isolated unit checks passed; browser, live deployment, iOS, offline playback and ML remain unverified.
+
+## v1.0-dev.3 AI translation/captions
+Fixed non-cloneable HTML canvas transfer by sending PNG Blob + explicit dimensions. Native decoder fallback and 4096px longest-side bound; worker cleanup and serialized requests; language-aware reuse, current-page/album guards, honest failed/empty page counters; failed ASR segments no longer marked complete; translation errors surfaced. Added AI model manager home shortcut and OCR warmup verification. JS syntax (worker module imports stripped for parse) and mock serial-worker recovery test passed. External CDN dependencies are not fully bundled; cold offline model inference, real OCR/ASR and iOS remain unverified. No live deployment.

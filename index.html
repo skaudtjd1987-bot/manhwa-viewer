@@ -2213,8 +2213,8 @@ body.v19-focus #bgmNp { opacity: 0; }
 #dlAdv[open] > summary::after { content: "▴"; }
 .cap-src-lab { display: block; margin: 8px 0 6px; font-size: 12.5px; font-weight: 700; color: var(--text2); }
 
-/* ===== v1.0-dev.2 polish ===== */
-/* ===== v1.0-dev.2 polish + offline + download errors ===== */
+/* ===== v1.0-dev.3 polish ===== */
+/* ===== v1.0-dev.3 polish + offline + download errors ===== */
 :root { --accent: #d6455a; }
 #btnDlAll { letter-spacing: -0.02em; }
 #btnDlAll small { display: block; font-size: 12px; font-weight: 600; opacity: .92; margin-top: 2px; }
@@ -2326,7 +2326,7 @@ button, .chip, .seg button, .lib-tab { touch-action: manipulation; }
       <div id="prefixFix" class="prefix-fix hidden"><span></span><button type="button" id="btnPrefixFix">이름 앞 날짜 빼기</button></div>
       <p class="ex-hint" id="photoHint">사진 앱에서 손가락을 밀어 여러 장을 한 번에 선택할 수 있습니다.</p>
       <div id="storageMeter" class="storage-meter"></div>
-      <div class="app-ver" id="appVer">LUNERA EDITION · v1.0-dev.2</div>
+      <div class="app-ver" id="appVer">LUNERA EDITION · v1.0-dev.3</div>
     </div>
     <div id="exSelectBar" class="ex-select hidden">
       <button type="button" id="btnSelectAll">전체 선택</button>
@@ -5532,7 +5532,7 @@ function applyReaderLook() {
 }
 
 /* ========== Book page curl ========== */
-const PWA_CACHE = "lmp-pwa-v1b";
+const PWA_CACHE = "lmp-pwa-v1c";
 const TURN_EFFECTS = ["curl", "slide", "none"];
 
 const flip = {
@@ -9417,7 +9417,7 @@ function updateReadProg() {
 }
 
 /* ===== v15: 시리즈·태그/검색, 시크릿 서재(PIN), 자동 넘김, 책갈피 메모 ===== */
-var APP_VER = "v1.0-dev.2";
+var APP_VER = "v1.0-dev.3";
 var META_KEY = "lmp-albummeta-v1", SECRET_KEY = "lmp-secret-v1", RECENT_KEY = "lmp-recent-v1";
 function v15Load(k, d) { try { const v = JSON.parse(localStorage.getItem(k) || "null"); return v && typeof v === "object" ? v : d; } catch (_) { return d; } }
 function v15Save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} }
@@ -11759,7 +11759,7 @@ function lmpEditionPaint(parent){
  const full=(bgm.cat&&bgm.cat.tracks||[]).length, pending=picks.filter(t=>!bgm.cached.has(t.id)), online=navigator.onLine!==false;
  const mb=(pending.reduce((s,t)=>s+(t.bytes||0),0)/1e6).toFixed(1), pct=all.length?Math.round(saved.length/all.length*100):0;
  const panel=document.createElement("section");panel.className="lmp-edition";panel.setAttribute("aria-label","LUNERA Edition");
- panel.innerHTML='<small>THE CLOWN ARTS · ORIGINAL MUSIC</small><h2>LUNERA EDITION</h2><p>음악과 만화·영상을 하나의 라이브러리에서</p><div class="lmp-counts"><div><b>'+full+'</b><span>전체 카탈로그</span></div><div><b>'+all.length+'</b><span>내장 음원</span></div><div><b>'+saved.length+'</b><span>저장 확인</span></div></div><progress max="100" value="'+pct+'" aria-label="음원 저장 진행률"></progress><p class="lmp-status"></p><div class="lmp-actions"><button data-act="play">루네라 셀렉트 ▶</button><button data-act="save">셀렉트 저장</button><button data-act="offline">저장된 곡 ▶</button><button data-act="all">전체 음악</button></div><a href="https://lunera-music.theclown87.chatgpt.site/" target="_blank" rel="noopener noreferrer">루네라 공식 사이트 ↗</a>';
+ panel.innerHTML='<small>THE CLOWN ARTS · ORIGINAL MUSIC</small><h2>LUNERA EDITION</h2><p>음악과 만화·영상을 하나의 라이브러리에서</p><div class="lmp-counts"><div><b>'+full+'</b><span>전체 카탈로그</span></div><div><b>'+all.length+'</b><span>내장 음원</span></div><div><b>'+saved.length+'</b><span>저장 확인</span></div></div><progress max="100" value="'+pct+'" aria-label="음원 저장 진행률"></progress><p class="lmp-status"></p><div class="lmp-actions"><button data-act="play">루네라 셀렉트 ▶</button><button data-act="save">셀렉트 저장</button><button data-act="offline">저장된 곡 ▶</button><button data-act="all">전체 음악</button><button data-act="ai">AI 번역·자막 모델</button></div><a href="https://lunera-music.theclown87.chatgpt.site/" target="_blank" rel="noopener noreferrer">루네라 공식 사이트 ↗</a>';
  const get=k=>panel.querySelector('[data-act="'+k+'"]'), save=get("save");
  panel.querySelector(".lmp-status").textContent=!bgm.cat?"음원 목록 불러오는 중…":(online?"온라인":"오프라인")+" · 셀렉트 "+(picks.length-pending.length)+"/"+picks.length+"곡 저장"+(pending.length?" · 남은 음원 약 "+mb+"MB":"");
  save.disabled=lmpEditionBusy||!!bgm.pre||!online||!pending.length;
@@ -11770,6 +11770,7 @@ function lmpEditionPaint(parent){
  get("play").onclick=()=>play(lmpEditionQueue(picks,navigator.onLine!==false,bgm.cached));
  get("offline").onclick=()=>play(all.filter(t=>bgm.cached.has(t.id)));
  get("all").onclick=()=>openBgmPlayer("lunera");
+ get("ai").onclick=()=>dlOpenSheet();
  save.onclick=async()=>{if(lmpEditionBusy||bgm.pre||!pending.length||navigator.onLine===false)return;lmpEditionBusy=true;save.disabled=true;save.textContent="저장 중…";try{
  await bgmPrecacheBuiltin((i,n)=>{const el=parent.querySelector(".lmp-status");if(el)el.textContent=i+"/"+n+"곡 처리 중";},pending);await bgmRefreshCached();toast(picks.filter(t=>bgm.cached.has(t.id)).length+"/"+picks.length+"곡 저장 확인",2000);
  }catch(_){toast("음원 저장 실패 · 연결과 저장 공간을 확인해 주세요",2400);}finally{lmpEditionBusy=false;delete parent.dataset.sig;renderMusicShelf();bgmRenderList();}};
@@ -13162,6 +13163,30 @@ async function capDecodePcm(blob) {
 }
 
 /* ---------- worker ---------- */
+
+/* LMP: separate worker requests, handle startup and structured-clone errors. */
+function lmpSerialWorker(getWorker,resetWorker,finalTypes,progress,chunk,timeoutMs){
+ let tail=Promise.resolve();
+ return function(msg,transfer){
+  const run=()=>new Promise((resolve,reject)=>{
+   let w; try{w=getWorker();}catch(e){reject(e);return;}
+   let timer,finished=false;
+   function clean(){clearTimeout(timer);w.removeEventListener("message",on);w.removeEventListener("error",err);w.removeEventListener("messageerror",err);}
+   function finish(e,d,reset){if(finished)return;finished=true;clean();if(reset){try{resetWorker(w);}catch(_){}}if(e)reject(e);else resolve(d);}
+   function arm(){clearTimeout(timer);timer=setTimeout(()=>finish(Error("AI 엔진 응답 시간 초과 · 모델과 연결 상태를 확인하세요"),null,true),timeoutMs);}
+   function err(e){finish(Error(e.message||"AI 엔진 로드 또는 메시지 오류 · 모델 준비를 확인하세요"),null,true);}
+   function on(e){const d=e.data||{};if(d.type==="progress"){arm();if(progress)progress(d);return;}if(d.type==="chunk"){arm();if(chunk)chunk(d);return;}
+    if(d.type==="cancelled"){finish(Error("cancelled"));return;}
+    if(d.type==="error"){finish(Error(d.message||"AI 엔진 오류"));return;}
+    if(finalTypes.includes(d.type))finish(null,d);
+   }
+   w.addEventListener("message",on);w.addEventListener("error",err);w.addEventListener("messageerror",err);arm();
+   try{if(transfer)w.postMessage(msg,transfer);else w.postMessage(msg);}catch(e){finish(e);}
+  });
+  const task=tail.then(run);tail=task.catch(()=>{});return task;
+ };
+}
+
 function capWorker() {
   if (cap.worker) return cap.worker;
   const url = new URL("vendor/cap-worker.js", document.baseURI);
@@ -13826,13 +13851,14 @@ async function dlVerify(id) {
   const p = dlPack(id); if (!p) return { ok: false, reason: "없는 팩" };
   const st = await dlPackStatus(id);
   if (st.state !== "done") return { ok: false, reason: "아직 다 받지 않았어요", status: st };
+  if (p.kind === "ocr") { try{const d=await mgAsk({type:"warmup",langs:p.lang});return {ok:d.type==="ready",status:st,message:"OCR 엔진 로드 확인 · 실제 오프라인 인식은 별도 시험 필요"};}catch(e){return {ok:false,status:st,message:String(e.message||e)};} }
   if (p.kind === "asr" || p.kind === "mt") {
     try {
       const d = await capAsk({ type: "verify", kind: p.kind, tier: p.asrTier, pair: p.pair, id: p.id });
       return { ok: !!d.ok, status: st, message: d.message || "" };
     } catch (e) { return { ok: false, status: st, message: String(e && e.message || e) }; }
   }
-  return { ok: true, status: st, offlineReady: true };
+  return { ok: true, status: st, offlineReady: false, message:"파일 저장만 확인 · 실제 오프라인 재생/추론은 별도 확인" };
 }
 function dlOpenSheet() {
   showSheet("다운로드 관리", null, { custom: true, build(body) {
@@ -13940,23 +13966,7 @@ window.__viewer.cap.set = function (o) {
   if (typeof o.vocab === "string") cap.vocab = o.vocab;
   return _v21capSet(o);
 };
-capAsk = function (msg, transfer) {
-  return new Promise((res, rej) => {
-    const w = capWorker();
-    const on = (ev) => {
-      const d = ev.data || {};
-      if (d.type === "progress") { capOnProgress(d); return; }
-      if (d.type === "chunk") { capOnChunk(d); return; }
-      if (d.type === "cancelled") { w.removeEventListener("message", on); rej(new Error("cancelled")); return; }
-      if (d.type === "error") { w.removeEventListener("message", on); rej(new Error(d.message || "오류")); return; }
-      if (d.type === "cues" || d.type === "ready" || d.type === "info" || d.type === "verified" || d.type === "texts") {
-        w.removeEventListener("message", on); res(d);
-      }
-    };
-    w.addEventListener("message", on);
-    if (transfer) w.postMessage(msg, transfer); else w.postMessage(msg);
-  });
-};
+capAsk = lmpSerialWorker(capWorker,w=>{w.terminate();if(cap.worker===w)cap.worker=null;},["cues","ready","info","verified","texts"],d=>capOnProgress(d),d=>capOnChunk(d),600000);
 function capOnChunk(d) {
   if (!cap.rec) return;
   cap.rec.tracks = cap.rec.tracks || {};
@@ -14365,20 +14375,7 @@ function mgWorker() {
   manga.worker = new Worker(new URL("vendor/ocr-worker.js", document.baseURI), { type: "module", name: "lmp-ocr" });
   return manga.worker;
 }
-function mgAsk(msg, transfer) {
-  return new Promise((res, rej) => {
-    const w = mgWorker();
-    const on = (ev) => {
-      const d = ev.data || {};
-      if (d.type === "progress") { capOnProgress(d); return; }
-      if (d.type === "cancelled") { w.removeEventListener("message", on); rej(new Error("cancelled")); return; }
-      if (d.type === "error") { w.removeEventListener("message", on); rej(new Error(d.message || "오류")); return; }
-      if (d.type === "bubbles" || d.type === "ready") { w.removeEventListener("message", on); res(d); }
-    };
-    w.addEventListener("message", on);
-    if (transfer) w.postMessage(msg, transfer); else w.postMessage(msg);
-  });
-}
+const mgAsk=lmpSerialWorker(mgWorker,w=>{w.terminate();if(manga.worker===w)manga.worker=null;},["bubbles","ready"],d=>capOnProgress(d),null,300000);
 async function mgPageBlob(index) {
   const i = index == null ? reader.index : index;
   const p = reader.pages[i];
@@ -14440,13 +14437,13 @@ async function mgTranslatePage(opts) {
   const index = opts.index != null ? opts.index : reader.index;
   const key = mgKey(index);
   if (!key) throw new Error("페이지가 없어요");
+  if(manga.busy)throw Error("다른 만화 번역이 진행 중입니다");
   manga.busy = true;
   try {
     if (!opts.force) {
       const hit = await mgGet(key);
-      if (hit && hit.bubbles && hit.bubbles.length && !opts.reocr) {
-        manga.rec = hit; manga.mode = opts.mode || manga.mode || "tr";
-        mgPaint(); return hit;
+      if (hit && hit.bubbles && hit.bubbles.length && !opts.reocr && hit.tgt === (opts.tgt || "ko") && (!opts.src || opts.src === "auto" || hit.src === opts.src)) {
+        if(mgKey()===key){manga.rec=hit;manga.mode=opts.mode||manga.mode||"tr";mgPaint();}return hit;
       }
     }
     capOnProgress({ phase: "ocr", pct: 4, detail: "페이지 글자를 읽는 중" });
@@ -14454,21 +14451,27 @@ async function mgTranslatePage(opts) {
     if (opts.bubbles) bubbles = opts.bubbles;
     else {
       const blob = await mgPageBlob(index);
-      const bmp = await createImageBitmap(blob);
       const canvas = document.createElement("canvas");
-      canvas.width = bmp.width; canvas.height = bmp.height;
-      canvas.getContext("2d").drawImage(bmp, 0, 0);
-      const r = await mgAsk({ type: "ocr", image: canvas, langs: opts.langs || mgGuessLangs(opts.src || "auto") });
-      bubbles = r.bubbles || [];
+      let bmp, url;
+      try {
+        try { if(typeof createImageBitmap==="function") bmp=await createImageBitmap(blob); } catch(_) {}
+        if(!bmp){url=await blobToImageUrl(blob,reader.pages[index]&&reader.pages[index].name);bmp=await new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>reject(Error("OCR 이미지 읽기 실패"));im.src=url;});}
+        const w=bmp.naturalWidth||bmp.width,h=bmp.naturalHeight||bmp.height;
+        if(!w||!h)throw Error("이미지 크기를 읽지 못했습니다");
+        const scale=Math.min(1,4096/Math.max(w,h));
+        canvas.width=Math.max(1,Math.round(w*scale));canvas.height=Math.max(1,Math.round(h*scale));
+        canvas.getContext("2d").drawImage(bmp,0,0,canvas.width,canvas.height);
+        const image=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error("OCR 이미지 변환 실패")),"image/png"));
+        const r=await mgAsk({type:"ocr",image,width:canvas.width,height:canvas.height,langs:opts.langs||mgGuessLangs(opts.src||"auto")});
+        bubbles=r.bubbles||[];
+      }finally{if(bmp&&bmp.close)bmp.close();if(url&&url.startsWith("blob:"))URL.revokeObjectURL(url);canvas.width=1;canvas.height=1;}
     }
-    const src = opts.src || mgDetectSrc(bubbles);
+    const src = opts.src && opts.src !== "auto" ? opts.src : mgDetectSrc(bubbles);
     const tgt = opts.tgt || "ko";
     const done = opts.skipMt ? bubbles.map((b) => Object.assign({}, b, { tr: b.tr || b.text })) : await mgTranslateBubbles(bubbles, src, tgt);
     const rec = { key, index, name: (reader.pages[index] && reader.pages[index].name) || "", src, tgt, bubbles: done };
     await mgPut(rec);
-    manga.rec = rec;
-    manga.mode = opts.mode || manga.mode || "tr";
-    mgPaint();
+    if(mgKey()===key){manga.rec=rec;manga.mode=opts.mode||manga.mode||"tr";mgPaint();}
     toast(done.length ? (done.length + "개 말풍선을 번역했어요") : "글자를 찾지 못했어요 · 직접 고칠 수 있어요", 1800);
     return rec;
   } finally {
@@ -14478,14 +14481,15 @@ async function mgTranslatePage(opts) {
 }
 async function mgTranslateAlbum(opts) {
   opts = opts || {};
-  const n = (reader.pages || []).length;
-  let ok = 0;
-  for (let i = 0; i < n; i++) {
-    try { await mgTranslatePage(Object.assign({}, opts, { index: i, force: false })); ok++; }
+  const pages=reader.pages, n=(pages||[]).length;
+  let ok=0,empty=0;
+  for(let i=0;i<n;i++){
+    if(reader.pages!==pages)break;
+    try{const rec=await mgTranslatePage(Object.assign({},opts,{index:i,force:false}));if(rec.bubbles&&rec.bubbles.length)ok++;else empty++;}
     catch (e) { if (String(e.message) === "cancelled") break; }
     toast("만화 번역 " + (i + 1) + "/" + n, 800);
   }
-  toast(ok + "쪽 번역을 저장했어요", 1600);
+  toast(ok+"쪽 번역 저장 · "+empty+"쪽 글자 없음 · "+(n-ok-empty)+"쪽 미완료",2400);
   return ok;
 }
 function mgEnsureOv() {
@@ -14669,8 +14673,8 @@ function mgRenderFix(body) {
 }
 async function mgLoadCurrent() {
   const key = mgKey();
-  manga.rec = key ? await mgGet(key) : null;
-  mgPaint();
+  const rec=key?await mgGet(key):null;
+  if(mgKey()===key){manga.rec=rec;mgPaint();}
 }
 const _v21fillView = fillView;
 fillView = async function (el, index, g) {
@@ -15118,8 +15122,8 @@ window.__viewer.manga = {
           cues = (r && r.cues) || [];
         } catch (e) {
           if (String(e && e.message) === "cancelled") break;
-          capMarkDone(run, start, start + span);
-          continue;
+          toast("자막 생성 중단 · "+(e.message||"엔진 오류")+" · 다시 시도하세요",2400);
+          break;
         }
         if (!cap.autoRun || run.gen !== cap.autoRun.gen) return;
         if (capKey(capItem()) !== run.key) return;
@@ -15677,13 +15681,13 @@ window.__viewer.manga = {
         go.dataset.v21c = "1";
         const fresh = go.cloneNode(true);
         go.parentNode.replaceChild(fresh, go);
-        fresh.addEventListener("click", () => mgTranslatePage({ src: srcOf(), tgt: "ko", force: true }));
+        fresh.addEventListener("click",async()=>{fresh.disabled=true;try{await mgTranslatePage({src:srcOf(),tgt:"ko",force:true});mgRenderFix(body);}catch(e){toast(e.message||"번역 실패",2200);}finally{fresh.disabled=false;}});
       }
       if (alb && !alb.dataset.v21c) {
         alb.dataset.v21c = "1";
         const fresh = alb.cloneNode(true);
         alb.parentNode.replaceChild(fresh, alb);
-        fresh.addEventListener("click", () => mgTranslateAlbum({ src: srcOf(), tgt: "ko" }));
+        fresh.addEventListener("click",async()=>{fresh.disabled=true;try{await mgTranslateAlbum({src:srcOf(),tgt:"ko"});mgRenderFix(body);}catch(e){toast(e.message||"번역 실패",2200);}finally{fresh.disabled=false;}});
       }
     });
     return r;
@@ -15909,7 +15913,7 @@ window.__viewer.manga = {
 })();
 
 /*V21CJS-END*/
-/* ===== v1.0-dev.2: 받기 안정화 · 오프라인 · 가벼운 화면 ===== */
+/* ===== v1.0-dev.3: 받기 안정화 · 오프라인 · 가벼운 화면 ===== */
 (function v21dSolidDl() {
   const CHUNK = 4 * 1024 * 1024;
   const STALL_MS = 25000;

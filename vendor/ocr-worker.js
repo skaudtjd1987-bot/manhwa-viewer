@@ -92,14 +92,14 @@ function union(g) {
   return { x0: Math.max(0, x0 - pad), y0: Math.max(0, y0 - pad), x1: x1 + pad, y1: y1 + pad };
 }
 
-async function recognize(image, langs) {
+async function recognize(image, langs, width, height) {
   cancelled = false;
   const w = await getWorker(langs || "eng+jpn");
   if (cancelled) throw new Error("cancelled");
   const res = await w.recognize(image, { rotateAuto: true });
   const data = res && res.data || {};
-  const W = data.imageWidth || (image && image.width) || 1;
-  const H = data.imageHeight || (image && image.height) || 1;
+  const W = Number(width)||data.imageWidth||(image&&image.width)||1;
+  const H = Number(height)||data.imageHeight||(image&&image.height)||1;
   const words = (data.words || []).map((wd) => ({
     text: wd.text,
     confidence: wd.confidence,
@@ -123,7 +123,7 @@ self.onmessage = async (ev) => {
     }
     if (m.type === "ocr") {
       cancelled = false;
-      const bubbles = await recognize(m.image, m.langs || "eng+jpn");
+      const bubbles = await recognize(m.image,m.langs||"eng+jpn",m.width,m.height);
       self.postMessage({ type: "bubbles", bubbles });
       return;
     }

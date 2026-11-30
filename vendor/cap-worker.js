@@ -265,7 +265,7 @@ async function translateCues(cues, pair) {
       const r = await pipe(src, { max_new_tokens: 160 });
       const item = Array.isArray(r) ? r[0] : r;
       text = (item && (item.translation_text || item.text)) || src;
-    } catch (_) { text = src; }
+    } catch (e) { throw Error("번역 추론 실패: "+(e.message||e)); }
     out.push({ start: cues[i].start, end: cues[i].end, text: String(text).trim() || src });
   }
   return out;
@@ -282,7 +282,7 @@ async function translateTexts(texts, pair) {
       const r = await pipe(src, { max_new_tokens: 160 });
       const item = Array.isArray(r) ? r[0] : r;
       text = (item && (item.translation_text || item.text)) || src;
-    } catch (_) { text = src; }
+    } catch (e) { throw Error("번역 추론 실패: "+(e.message||e)); }
     out.push(String(text).trim() || src);
   }
   return out;
