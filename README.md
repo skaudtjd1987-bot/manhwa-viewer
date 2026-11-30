@@ -16,3 +16,6 @@ Translation and OCR checkpoint records now use native app-support files with SHA
 
 ## 0.3 — playback continuity
 Bundled viewer v1.3.15 adds 30-second skips and loaded-item-only resume checkpoints every five seconds while playing. Native Stream Vault adds previous/next saved media, 5/15/30-second jumps, playback rate selection and per-file position checkpoints. Bundled JavaScript syntax checked; Apple SDK build, actual native resume, HLS and device playback remain unverified. Existing iPhone production deployment and main remain untouched.
+
+## 0.4 — MULTIPLEX
+Bundled viewer v1.4.0 adds the same independent local Hall of Destiny module as the phone branch: daily zodiac, random lucky numbers, and three-card tarot. All logic and styling are bundled in HTML. 225 isolated logic checks and JS syntax passed; actual iPadOS build, WebKit display and offline cold launch remain unverified. Not a direct migration of the public site's original fortune source; full saju is not yet implemented.
