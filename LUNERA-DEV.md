@@ -50,3 +50,6 @@ Root dashboard now exposes saved music, playlists, Select, catalog, and per-lang
 
 ## v1.3.15 — transport and resume
 Added 30-second skip to existing 5/10/15-second selector and preference validation. Checkpoints use the actually loaded video instead of the queue index, skip writes during source switches, and save every five seconds while playing. App-shell service-worker cache version bumped; audio/model caches unchanged. Inline script and service-worker syntax plus four isolated resume checks passed. Real Safari/device and live deployment not verified; original main untouched.
+
+## v1.4.0 MULTIPLEX — 운명의 관
+Local-only Hall of Destiny: 12 zodiac daily readings (Seoul calendar, deterministic per date and sign), unbiased 6-of-45 random lucky numbers, and 3 unique cards from 22 major arcana with orientations. No fetch, API, third-party assets or payment required by the module. Entertainment only; not prediction. Independent implementation, not the official site's original engine. 225 isolated logic checks and inline JS syntax passed. Device rendering, offline cold launch and deployment remain unverified. Existing music and AI caches untouched.
