@@ -1,6 +1,7 @@
 import { chromium } from "playwright";
 import { createServer } from "node:http";
-import { readFile, stat } from "node:fs/promises";
+import { readFile, stat, mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { resolve, extname } from "node:path";
 const base=process.cwd(),types={".js":"text/javascript",".html":"text/html",".json":"application/json",".wasm":"application/wasm",".png":"image/png",".woff2":"font/woff2",".webmanifest":"application/manifest+json"};
 const server=createServer(async(req,res)=>{
@@ -14,10 +15,11 @@ const server=createServer(async(req,res)=>{
 });
 await new Promise(r=>server.listen(0,"127.0.0.1",r));
 const url="http://127.0.0.1:"+server.address().port;
-let browser;
+const profile=await mkdtemp(resolve(tmpdir(),"lmp-offline-"));
+let context;
 try {
- browser=await chromium.launch({headless:true});
- const context=await browser.newContext(),page=await context.newPage();
+ context=await chromium.launchPersistentContext(profile,{headless:true});
+ const page=context.pages()[0]||await context.newPage();
  page.on("console",m=>console.log("browser",m.type(),m.text().slice(0,500)));
  page.on("pageerror",e=>console.error("page",e.message));
  await page.goto(url+"/probe.html");
@@ -30,7 +32,7 @@ try {
  await page.evaluate(async()=>{
  const c=await caches.open("transformers-cache"),root="https://huggingface.co/Xenova/m2m100_418M/resolve/main/";
  for(const file of ["config.json","generation_config.json","tokenizer.json","tokenizer_config.json","special_tokens_map.json","onnx/encoder_model_quantized.onnx","onnx/decoder_model_merged_quantized.onnx"]){
-  const u=root+file,r=await fetch(u);if(!r.ok)throw Error(file+" HTTP "+r.status);await c.put(u,r);console.log("cached",file);
+  const u=root+file,r=await fetch(u);if(!r.ok||r.status!==200||r.headers.has("content-range"))throw Error(file+" HTTP "+r.status);console.log("caching",file,r.headers.get("content-length"),JSON.stringify(await navigator.storage.estimate()));try{await c.put(u,r);}catch(e){throw Error("Cache write "+file+": "+e.message+" "+JSON.stringify(await navigator.storage.estimate()));}const saved=await c.match(u);if(!saved||saved.status!==200)throw Error("Cache readback "+file);console.log("cached",file);
  }
  const u="https://tessdata.projectnaptha.com/4.0.0/eng.traineddata.gz",r=await fetch(u);if(!r.ok)throw Error("OCR pack HTTP "+r.status);await c.put(u,r);
  });
@@ -55,5 +57,4 @@ try {
  console.log("Warm run",await probe());
  await context.setOffline(true);
  console.log("Fresh worker, network disabled",await probe());
- await context.close();
-}finally{if(browser)await browser.close();server.close();}
+}finally{try{if(context)await context.close();}finally{server.close();await rm(profile,{recursive:true,force:true});}}
