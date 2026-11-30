@@ -1,0 +1,81 @@
+name: iPad native build verification
+on:
+  push:
+    branches: [lunera-ipad-native]
+    paths: ['LUNERAStudio.swiftpm/**', '.github/workflows/ipad-build.yml', 'ci/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Inspect Xcode
+        run: xcodebuild -version && xcodebuild -showsdks
+      - name: Generate Xcode project
+        run: |
+          command -v xcodegen >/dev/null || brew install xcodegen
+          mkdir -p NativeBuild
+          cp LUNERAStudio.swiftpm/*.swift NativeBuild/
+          rm NativeBuild/Package.swift
+          cp -R LUNERAStudio.swiftpm/Resources/Viewer NativeBuild/Viewer
+          # SwiftPM uses Bundle.module; standalone Xcode target copies Viewer directly.
+          sed -i '' 's/Bundle\.module\.url(/Bundle.main.url(/g' NativeBuild/StudioApp.swift
+          cat > NativeBuild/project.yml <<'YAML'
+          name: LUNERAStudio
+          options:
+            deploymentTarget:
+              iOS: "18.0"
+          targets:
+            LUNERAStudio:
+              type: application
+              platform: iOS
+              sources:
+                - StudioApp.swift
+                - StreamVault.swift
+                - path: Viewer
+                  type: folder
+                  buildPhase: resources
+              settings:
+                base:
+                  PRODUCT_BUNDLE_IDENTIFIER: com.theclownart.lunera.studio
+                  GENERATE_INFOPLIST_FILE: YES
+                  INFOPLIST_KEY_CFBundleDisplayName: LUNERA Studio
+                  INFOPLIST_KEY_UILaunchScreen_Generation: YES
+                  TARGETED_DEVICE_FAMILY: "1,2"
+                  SWIFT_VERSION: "5.0"
+                  MARKETING_VERSION: "0.4"
+                  CURRENT_PROJECT_VERSION: "4"
+                  CODE_SIGNING_ALLOWED: NO
+          YAML
+          cd NativeBuild
+          xcodegen generate
+      - name: Compile for iPad simulator
+        run: |
+          set -o pipefail
+          xcodebuild -project NativeBuild/LUNERAStudio.xcodeproj -scheme LUNERAStudio -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build-simulator CODE_SIGNING_ALLOWED=NO build | tee simulator-build.log
+      - name: Compile for physical iPad (unsigned)
+        run: |
+          set -o pipefail
+          xcodebuild -project NativeBuild/LUNERAStudio.xcodeproj -scheme LUNERAStudio -configuration Release -destination 'generic/platform=iOS' -derivedDataPath build-device CODE_SIGNING_ALLOWED=NO build | tee device-build.log
+          mkdir -p unsigned/Payload
+          cp -R build-device/Build/Products/Release-iphoneos/LUNERAStudio.app unsigned/Payload/
+          cd unsigned
+          ditto -c -k --keepParent Payload ../LUNERAStudio-UNSIGNED.ipa
+      - name: Upload diagnostic logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-build-logs
+          path: '*-build.log'
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Upload unsigned build (not installable)
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: LUNERAStudio-unsigned-not-installable
+          path: LUNERAStudio-UNSIGNED.ipa
+          retention-days: 7
