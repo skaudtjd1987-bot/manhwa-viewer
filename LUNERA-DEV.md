@@ -47,3 +47,6 @@ Added visible home dashboard install button, native deferred install prompt wher
 
 ## v1.3.0 Quick library & interpreter preparation
 Root dashboard now exposes saved music, playlists, Select, catalog, and per-language model file checks and explicit download preparation. Cached built-in tracks preferred over duplicate catalog streams; offline playlist filters unavailable entries. File checks are not inference verification. Syntax and eight isolated queue tests passed; actual iOS playback, model downloads and rendering remain unverified.
+
+## v1.3.15 — transport and resume
+Added 30-second skip to existing 5/10/15-second selector and preference validation. Checkpoints use the actually loaded video instead of the queue index, skip writes during source switches, and save every five seconds while playing. App-shell service-worker cache version bumped; audio/model caches unchanged. Inline script and service-worker syntax plus four isolated resume checks passed. Real Safari/device and live deployment not verified; original main untouched.
