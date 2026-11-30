@@ -2100,6 +2100,8 @@ body.v19-focus #bgmNp { opacity: 0; }
   background: rgba(255,255,255,.94);
   font-family: "Pretendard LUNERA", Pretendard, system-ui, sans-serif;
 }
+#mangaOv .mg-b.mg-display{background:rgba(12,15,22,.80);color:#fff;border-radius:4px;padding:1px 4px;height:auto;min-height:14px;text-shadow:0 1px 2px #000;overflow:hidden;word-break:break-word;}
+#mangaOv.mode-orig .mg-b.mg-display{background:transparent;color:transparent;text-shadow:none;}
 #mangaOv .mg-b.vert { writing-mode: vertical-rl; text-orientation: mixed; }
 #mangaOv.mode-orig .mg-b { background: transparent; color: transparent; }
 #mangaSplit {
@@ -2213,8 +2215,8 @@ body.v19-focus #bgmNp { opacity: 0; }
 #dlAdv[open] > summary::after { content: "▴"; }
 .cap-src-lab { display: block; margin: 8px 0 6px; font-size: 12.5px; font-weight: 700; color: var(--text2); }
 
-/* ===== v1.3.13 polish ===== */
-/* ===== v1.3.13 polish + offline + download errors ===== */
+/* ===== v1.3.14 polish ===== */
+/* ===== v1.3.14 polish + offline + download errors ===== */
 :root { --accent: #d6455a; }
 #btnDlAll { letter-spacing: -0.02em; }
 #btnDlAll small { display: block; font-size: 12px; font-weight: 600; opacity: .92; margin-top: 2px; }
@@ -2463,7 +2465,7 @@ button, .chip, .seg button, .lib-tab { touch-action: manipulation; }
       <div id="prefixFix" class="prefix-fix hidden"><span></span><button type="button" id="btnPrefixFix">이름 앞 날짜 빼기</button></div>
       <p class="ex-hint" id="photoHint">사진 앱에서 손가락을 밀어 여러 장을 한 번에 선택할 수 있습니다.</p>
       <div id="storageMeter" class="storage-meter"></div>
-      <div class="app-ver" id="appVer">LUNERA EDITION · v1.3.13</div>
+      <div class="app-ver" id="appVer">LUNERA EDITION · v1.3.14</div>
     </div>
     <div id="exSelectBar" class="ex-select hidden">
       <button type="button" id="btnSelectAll">전체 선택</button>
@@ -2473,7 +2475,7 @@ button, .chip, .seg button, .lib-tab { touch-action: manipulation; }
       <button type="button" id="btnCancelSelect">취소</button>
     </div>
     <div id="exScroll" class="scroll">
-      <section id="lmpAtlas" class="lmp-atlas" aria-label="루네라 미디어 스테이션"><div class="lmp-atlas-hero"><svg class="lmp-moon" viewBox="0 0 140 140" aria-hidden="true"><circle cx="70" cy="70" r="61" stroke="#a8b9df" stroke-opacity=".3" fill="none"/><circle cx="70" cy="70" r="53" stroke="#d9c48c" stroke-opacity=".6" fill="none" stroke-dasharray="1 6"/><path d="M83 20A51 51 0 1 0 119 100 43 43 0 0 1 83 20Z" fill="#e9dcb9"/><path d="M104 30v24m-12-12h24M25 19v12m-6-6h12M119 74v12m-6-6h12" stroke="#f3e6c7" stroke-width="1.5"/></svg><div><span class="lmp-kicker">THE CLOWN ARTS · ORIGINAL</span><h2>LUNERA<br>MULTIPLAYER</h2><p class="lmp-sub">NOCTURNE EDITION</p><p class="lmp-caption">나만의 미디어 서재. 읽고, 보고, 듣고, 통역하다.</p><span class="lmp-version">v1.3.13 · MEDIA STATION</span></div></div><nav class="lmp-stations" aria-label="미디어 바로가기"><button type="button" class="lmp-station" data-station="comic"><svg viewBox="0 0 24 24"><path d="M12 5v15M3 4c4-1 6 0 9 2 3-2 5-3 9-2v15c-4-1-6 0-9 2-3-2-5-3-9-2Z"/></svg><b>COMIC STUDIO</b><small>만화 · 사진 · 압축파일</small></button><button type="button" class="lmp-station" data-station="cinema"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m10 8 6 4-6 4Z"/></svg><b>CINEMA</b><small>영상 · 선행 통역 자막</small></button><button type="button" class="lmp-station" data-station="music"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M12 3v3M21 12h-3"/></svg><b>LUNERA MUSIC</b><small>루네라 음원 · 플레이리스트</small></button><button type="button" class="lmp-station" data-station="ai"><svg viewBox="0 0 24 24"><path d="M3 12h2l2-6 3 12 3-14 3 16 3-8h2"/></svg><b>AI INTERPRETER</b><small>언어 모델 · OCR · 자막</small></button></nav><button type="button" id="lmpInstallBtn" class="lmp-install"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M12 7v10M7 12h10"/></svg><span><b>홈 화면에 추가</b><small>루네라를 독립 앱처럼 열기</small></span><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button><section class="lmp-quick" id="lmpQuickMusic"><header><b>MUSIC LIBRARY</b><small id="lmpQuickCounts">목록 확인 중</small></header><div class="lmp-quick-grid"><button type="button" id="lmpQuickSaved">오프라인 음악<small id="lmpQuickSavedCount">저장 확인 중</small></button><button type="button" id="lmpQuickPlaylist">내 플레이리스트<small>재생목록 관리</small></button><button type="button" id="lmpQuickSelect">LUNERA SELECT<small>대표곡 바로 재생</small></button><button type="button" id="lmpQuickAll">전체 카탈로그<small>음원 검색 · 감상</small></button></div></section><section class="lmp-quick" id="lmpQuickAI"><header><b>INTERPRETER READY CHECK</b><small>언어별 준비</small></header><div class="lmp-ai-row"><select id="lmpQuickLanguage" aria-label="영상 원어"><option value="ja">일본어 → 한국어</option><option value="en">영어 → 한국어</option><option value="zh">중국어 → 한국어</option><option value="es">스페인어 → 한국어</option><option value="ko">한국어 받아쓰기</option></select><button type="button" id="lmpQuickPrepare">모델 준비</button></div><p class="lmp-ai-status" id="lmpQuickAIStatus" role="status">저장 상태 확인 중…</p></section><div class="lmp-atlas-status" role="status"><span class="lmp-dot"></span><span id="lmpAtlasStatus">연결 상태 확인 중</span></div></section>
+      <section id="lmpAtlas" class="lmp-atlas" aria-label="루네라 미디어 스테이션"><div class="lmp-atlas-hero"><svg class="lmp-moon" viewBox="0 0 140 140" aria-hidden="true"><circle cx="70" cy="70" r="61" stroke="#a8b9df" stroke-opacity=".3" fill="none"/><circle cx="70" cy="70" r="53" stroke="#d9c48c" stroke-opacity=".6" fill="none" stroke-dasharray="1 6"/><path d="M83 20A51 51 0 1 0 119 100 43 43 0 0 1 83 20Z" fill="#e9dcb9"/><path d="M104 30v24m-12-12h24M25 19v12m-6-6h12M119 74v12m-6-6h12" stroke="#f3e6c7" stroke-width="1.5"/></svg><div><span class="lmp-kicker">THE CLOWN ARTS · ORIGINAL</span><h2>LUNERA<br>MULTIPLAYER</h2><p class="lmp-sub">NOCTURNE EDITION</p><p class="lmp-caption">나만의 미디어 서재. 읽고, 보고, 듣고, 통역하다.</p><span class="lmp-version">v1.3.14 · MEDIA STATION</span></div></div><nav class="lmp-stations" aria-label="미디어 바로가기"><button type="button" class="lmp-station" data-station="comic"><svg viewBox="0 0 24 24"><path d="M12 5v15M3 4c4-1 6 0 9 2 3-2 5-3 9-2v15c-4-1-6 0-9 2-3-2-5-3-9-2Z"/></svg><b>COMIC STUDIO</b><small>만화 · 사진 · 압축파일</small></button><button type="button" class="lmp-station" data-station="cinema"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m10 8 6 4-6 4Z"/></svg><b>CINEMA</b><small>영상 · 선행 통역 자막</small></button><button type="button" class="lmp-station" data-station="music"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M12 3v3M21 12h-3"/></svg><b>LUNERA MUSIC</b><small>루네라 음원 · 플레이리스트</small></button><button type="button" class="lmp-station" data-station="ai"><svg viewBox="0 0 24 24"><path d="M3 12h2l2-6 3 12 3-14 3 16 3-8h2"/></svg><b>AI INTERPRETER</b><small>언어 모델 · OCR · 자막</small></button></nav><button type="button" id="lmpInstallBtn" class="lmp-install"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M12 7v10M7 12h10"/></svg><span><b>홈 화면에 추가</b><small>루네라를 독립 앱처럼 열기</small></span><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button><section class="lmp-quick" id="lmpQuickMusic"><header><b>MUSIC LIBRARY</b><small id="lmpQuickCounts">목록 확인 중</small></header><div class="lmp-quick-grid"><button type="button" id="lmpQuickSaved">오프라인 음악<small id="lmpQuickSavedCount">저장 확인 중</small></button><button type="button" id="lmpQuickPlaylist">내 플레이리스트<small>재생목록 관리</small></button><button type="button" id="lmpQuickSelect">LUNERA SELECT<small>대표곡 바로 재생</small></button><button type="button" id="lmpQuickAll">전체 카탈로그<small>음원 검색 · 감상</small></button></div></section><section class="lmp-quick" id="lmpQuickAI"><header><b>INTERPRETER READY CHECK</b><small>언어별 준비</small></header><div class="lmp-ai-row"><select id="lmpQuickLanguage" aria-label="영상 원어"><option value="ja">일본어 → 한국어</option><option value="en">영어 → 한국어</option><option value="zh">중국어 → 한국어</option><option value="es">스페인어 → 한국어</option><option value="ko">한국어 받아쓰기</option></select><button type="button" id="lmpQuickPrepare">모델 준비</button></div><p class="lmp-ai-status" id="lmpQuickAIStatus" role="status">저장 상태 확인 중…</p></section><div class="lmp-atlas-status" role="status"><span class="lmp-dot"></span><span id="lmpAtlasStatus">연결 상태 확인 중</span></div></section>
       <div id="emptyState" class="empty">
         <h2>LUNERA MULTIPLAYER</h2>
         <p>사진을 앱에 보관해 두면, 다음에 열 때 다시 고르지 않아도 바로 볼 수 있습니다.</p>
@@ -9588,7 +9590,7 @@ function updateReadProg() {
 }
 
 /* ===== v15: 시리즈·태그/검색, 시크릿 서재(PIN), 자동 넘김, 책갈피 메모 ===== */
-var APP_VER = "v1.3.13";
+var APP_VER = "v1.3.14";
 var META_KEY = "lmp-albummeta-v1", SECRET_KEY = "lmp-secret-v1", RECENT_KEY = "lmp-recent-v1";
 function v15Load(k, d) { try { const v = JSON.parse(localStorage.getItem(k) || "null"); return v && typeof v === "object" ? v : d; } catch (_) { return d; } }
 function v15Save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} }
@@ -14643,7 +14645,10 @@ function mgPair(src, tgt) {
   if (src === "en") return ["en-" + tgt];
   return ["ja-en", "en-" + tgt];
 }
-function safeBubble(b){return b&&[b.x,b.y,b.w,b.h].every(Number.isFinite)&&b.x>=0&&b.y>=0&&b.w>0&&b.h>0&&b.x+b.w<=1.001&&b.y+b.h<=1.001&&b.w<=.42&&b.h<=.25&&b.w*b.h<=.065;}
+const MANGA_SFX={"ドン":"쿵","ドーン":"쾅","ドカン":"쾅","バン":"탕","バーン":"쾅","ガーン":"충격","ガチャ":"철컥","カチャ":"찰칵","パチパチ":"짝짝","ドキドキ":"두근두근","ワクワク":"두근두근","キラキラ":"반짝반짝","ゴゴゴ":"쿠구구","ゴロゴロ":"데굴데굴","ザザッ":"사사삭","ザザー":"쏴아","ザーザー":"쏴아쏴아","ピカッ":"번쩍","パッ":"팟","バッ":"홱","サッ":"슥","スッ":"슥","ガタガタ":"덜덜","ブルブル":"부들부들","シーン":"고요","ニコニコ":"방긋방긋","ニヤニヤ":"히죽히죽","チラッ":"힐끗","ジーッ":"지그시","バタバタ":"허둥지둥","ペコペコ":"꾸벅꾸벅","モグモグ":"우물우물","ゴクゴク":"꿀꺽꿀꺽","クスクス":"킥킥","ゲラゲラ":"깔깔","ワンワン":"멍멍","ニャー":"야옹","ポタポタ":"똑똑","ポツポツ":"톡톡","ピンポン":"딩동","ブーン":"부웅","キーン":"끼이잉","ズキズキ":"욱신욱신","ヒュッ":"휙","ビクッ":"움찔","カチカチ":"딸깍딸깍","カシャ":"찰칵","カシャッ":"찰칵","カチッ":"딸깍","ガクッ":"털썩","ハッ":"흠칫","あっ":"앗","えっ":"엥","わっ":"와앗","ピッ":"삑","ピー":"삐","シーッ":"쉿","シッ":"쉿","フー":"후","ハアハア":"헉헉"};
+function mangaSfx(text){const t=String(text||"").normalize("NFKC").replace(/[\s!！?？、。…・]+/g,"").replace(/[\u3041-\u3096]/g,c=>String.fromCharCode(c.charCodeAt(0)+96));return MANGA_SFX[t]||MANGA_SFX[String(text||"").trim()]||"";}
+
+function safeBubble(b){return b&&[b.x,b.y,b.w,b.h].every(Number.isFinite)&&b.x>=0&&b.y>=0&&b.w>0&&b.h>0&&b.x+b.w<=1.001&&b.y+b.h<=1.001&&(b.kind==="effect"||b.kind==="display"?b.w<=.85&&b.h<=.38&&b.w*b.h<=.12&&String(b.text||"").length<=45:b.w<=.42&&b.h<=.25&&b.w*b.h<=.065);}
 function validKo(t){t=String(t||"");const n=(t.match(/[가-힣]/g)||[]).length,l=(t.match(/[\p{L}]/gu)||[]).length;return n>0&&n>=l*.55&&!/<unk>|�/i.test(t);}
 function sourceMangaOK(t,src){t=String(t||"").replace(/\s/g,"");if(t.length<2||t.length>140||/<unk>|�/.test(t))return false;if(src==="ja"){const n=(t.match(/[\u3040-\u30ff\u3400-\u9fff]/g)||[]).length;return n>=2&&n>=t.length*.65;}return true;}
 function validMangaRecord(rec){return !!(rec&&rec.bubbles?.length&&rec.bubbles.every(b=>safeBubble(b)&&(rec.tgt!=="ko"||validKo(b.tr))));}
@@ -14691,7 +14696,7 @@ async function mgTranslatePage(opts) {
     lmpMangaStatus("1/3 · 페이지 글자를 인식하는 중…");
     capOnProgress({ phase: "ocr", pct: 4, detail: "페이지 글자를 읽는 중" });
     let bubbles;
-    const draftKey=key+"::ocr-v1.3.12",draft=await mgGet(draftKey);
+    const draftKey=key+"::ocr-v1.3.14",draft=await mgGet(draftKey);
     if(opts.bubbles)bubbles=opts.bubbles;
     else if(!opts.reocr&&draft?.bubbles?.length&&draft.requestSrc===(opts.src||"auto"))bubbles=draft.bubbles;
     else {
@@ -14781,17 +14786,18 @@ function mgPaint() {
     if(!safeBubble(b)||(rec.tgt==="ko"&&!validKo(b.tr)))return;
     const el = document.createElement("button");
     el.type = "button";
-    el.className = "mg-b" + (b.dir === "v" && rec.tgt !== "ko" ? " vert" : "");
+    const display=b.kind==="effect"||b.kind==="display";
+    el.className="mg-b"+(display?" mg-display":"")+(b.dir==="v"&&rec.tgt!=="ko"?" vert":"");
     el.dataset.i = String(i);
     el.style.left = (b.x * 100) + "%";
     el.style.top = (b.y * 100) + "%";
     el.style.width = (b.w * 100) + "%";
-    el.style.height = (b.h * 100) + "%";
+    el.style.height=(display?Math.min(b.h,.045):b.h)*100+"%";
     const text = manga.mode === "orig" ? (b.text || "") : (b.tr || b.text || "");
     el.textContent = manga.mode === "orig" ? "" : text;
-    el.setAttribute("aria-label", "말풍선");
+    el.setAttribute("aria-label",display?"효과음·큰 글자 번역":"글자 번역");
     const side = Math.max(24, Math.min(r.w * b.w, r.h * b.h));
-    el.style.fontSize = Math.max(8, Math.min(28, side / Math.max(4, Math.sqrt((text || "").length) * 1.8))) + "px";
+    el.style.fontSize=(display?Math.max(9,Math.min(20,r.w*b.w/Math.max(2,text.length)*1.1)):Math.max(8,Math.min(28,side/Math.max(4,Math.sqrt((text||"").length)*1.8))))+"px";
     ov.appendChild(el);
   });
   if (manga.mode === "split") mgPaintSplit();
@@ -14819,15 +14825,15 @@ function mgPaintSplit() {
   (manga.rec && manga.rec.bubbles || []).forEach((b) => {
     if(!safeBubble(b)||(manga.rec.tgt==="ko"&&!validKo(b.tr)))return;
     const x = b.x * nw, y = b.y * nh, w = b.w * nw, h = b.h * nh;
-    ctx.fillStyle = "rgba(255,255,255,0.96)";
-    ctx.beginPath(); ctx.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2); ctx.fill();
+    const display=b.kind==="effect"||b.kind==="display",dh=Math.min(h,nh*.045);
+    if(display){ctx.fillStyle="rgba(12,15,22,.8)";ctx.fillRect(x,y,w,dh);}else{ctx.fillStyle="rgba(255,255,255,.96)";ctx.beginPath();ctx.ellipse(x+w/2,y+h/2,w/2,h/2,0,0,Math.PI*2);ctx.fill();}
     const text = b.tr || b.text || "";
-    ctx.fillStyle = "#141210";
+    ctx.fillStyle=display?"#ffffff":"#141210";
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    let size = Math.min(h * 0.32, 36);
+    let size=Math.min((display?dh:h)*.62,36);
     ctx.font = "800 " + size + "px \"Pretendard LUNERA\", sans-serif";
     while (size > 8 && ctx.measureText(text).width > w * 0.9) { size -= 1; ctx.font = "800 " + size + "px \"Pretendard LUNERA\", sans-serif"; }
-    ctx.fillText(text, x + w / 2, y + h / 2, w * 0.92);
+    ctx.fillText(text,x+w/2,y+(display?dh:h)/2,w*.92);
   });
   R.appendChild(c);
 }
@@ -14899,7 +14905,7 @@ function mgOpenSheet() {
       + "<button type=\"button\" id=\"btnMgAlbum\">앨범 전체 번역</button>"
       + "<button type=\"button\" id=\"btnMgPrepare\">만화 번역 모델 준비</button>"
       + "<button type=\"button\" id=\"btnMgModels\">다운로드 관리</button></div>"
-      + "<p id=\"mgStatus\" class=\"note\" role=\"status\" aria-live=\"polite\">일본어 세로쓰기 지원 · 처음에는 Wi-Fi에서 OCR·번역 모델을 준비하세요.</p>"
+      + "<p id=\"mgStatus\" class=\"note\" role=\"status\" aria-live=\"polite\">대사·효과음·큰 글자 인식 · 처음에는 Wi-Fi에서 OCR·번역 모델을 준비하세요.</p>"
       + "<div class=\"cap-prog\" id=\"capProg\"><b>준비 중</b><div class=\"bar\"><i></i></div><span></span></div>"
       + "<div id=\"mgFix\"></div>";
     const srcOf = () => (body.querySelector("#mgSrc button.on") || {}).dataset.s || "auto";
@@ -14948,8 +14954,8 @@ function mgOpenSheet() {
 function mgRenderFix(body) {
   const box = (body || document).querySelector("#mgFix"); if (!box) return;
   const rec = manga.rec;
-  if (!validMangaRecord(rec)) { box.innerHTML = "<p class='note'>아직 이 페이지의 말풍선이 없어요.</p>"; return; }
-  box.innerHTML = "<h3>말풍선 고치기</h3>" + rec.bubbles.map((b, i) => "<div class=\"ed-row\" data-i=\"" + i + "\">"
+  if (!validMangaRecord(rec)) { box.innerHTML = "<p class='note'>아직 이 페이지에서 인식한 글자가 없어요.</p>"; return; }
+  box.innerHTML = "<h3>대사·효과음·글자 고치기</h3>" + rec.bubbles.map((b, i) => "<div class=\"ed-row\" data-i=\"" + i + "\">"
     + "<textarea data-f=\"text\" data-i=\"" + i + "\" placeholder=\"원문\">" + String(b.text || "").replace(/</g, "&lt;") + "</textarea>"
     + "<textarea data-f=\"tr\" data-i=\"" + i + "\" placeholder=\"번역\">" + String(b.tr || "").replace(/</g, "&lt;") + "</textarea></div>").join("")
     + "<div class=\"mg-acts\"><button type=\"button\" id=\"btnMgSave\">저장</button></div>";
@@ -16079,9 +16085,11 @@ function lmpLiveOwnCues(cues,start,end,duration){
     const eligible=bubbles.filter(b=>safeBubble(b)&&sourceMangaOK(b.text,detected));
     if(!eligible.length)throw Error("읽을 수 있는 원문 말풍선이 없습니다");
     const prev=checkpoint?.key&&!checkpoint.reset?await mgGet(checkpoint.key):null;
-    const {saved,pending}=mangaPendingTexts(eligible,prev?.src===detected?prev.entries:[],validKo);
+    const {saved}=mangaPendingTexts(eligible,prev?.src===detected?prev.entries:[],validKo);
+    if(detected==="ja")for(const b of eligible){const tr=mangaSfx(b.text);if(tr&&!saved.has(String(b.text)))saved.set(String(b.text),tr);}
+    const pending=[...new Set(eligible.map(b=>String(b.text)))].filter(t=>!saved.has(t));
     const persist=async()=>{if(checkpoint?.key)await mgPut({key:checkpoint.key,src:detected,entries:[...saved]});};
-    if(checkpoint?.reset)await persist();
+    if(checkpoint?.reset||saved.size)await persist();
     if(pending.length&&!await lmpMangaPackReady("mt-manga-direct"))throw Error("직접 번역 모델 필요 · Wi-Fi에서 만화 번역 모델 준비를 눌러 주세요 (약 641MB)");
     let count=eligible.filter(b=>saved.has(String(b.text))).length;
     for(const text of pending){
@@ -16090,7 +16098,7 @@ function lmpLiveOwnCues(cues,start,end,duration){
       const tr=r.texts?.[0];
       if(validKo(tr)){saved.set(text,tr);await persist();count=eligible.filter(b=>saved.has(String(b.text))).length;}
     }
-    const done=eligible.map(b=>({...b,tr:saved.get(String(b.text))||""})).filter(b=>validKo(b.tr));
+    const done=eligible.map(b=>({...b,kind:b.kind||(detected==="ja"&&mangaSfx(b.text)?"effect":undefined),tr:saved.get(String(b.text))||""})).filter(b=>validKo(b.tr));
     if(!done.length)throw Error("직접 번역 모델이 유효한 한국어를 만들지 못했습니다");
     return done;
   };
@@ -16302,7 +16310,7 @@ function lmpLiveOwnCues(cues,start,end,duration){
 })();
 
 /*V21CJS-END*/
-/* ===== v1.3.13: 받기 안정화 · 오프라인 · 가벼운 화면 ===== */
+/* ===== v1.3.14: 받기 안정화 · 오프라인 · 가벼운 화면 ===== */
 (function v21dSolidDl() {
   const CHUNK = 2 * 1024 * 1024;
   const STALL_MS = 60000;

@@ -4,6 +4,9 @@ import Tesseract from "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/+esm";
 const LANG_PATH = "https://tessdata.projectnaptha.com/4.0.0";
 let worker = null, workerLangs = "";
 let cancelled = false;
+const MANGA_SFX={"ドン":"쿵","ドーン":"쾅","ドカン":"쾅","バン":"탕","バーン":"쾅","ガーン":"충격","ガチャ":"철컥","カチャ":"찰칵","パチパチ":"짝짝","ドキドキ":"두근두근","ワクワク":"두근두근","キラキラ":"반짝반짝","ゴゴゴ":"쿠구구","ゴロゴロ":"데굴데굴","ザザッ":"사사삭","ザザー":"쏴아","ザーザー":"쏴아쏴아","ピカッ":"번쩍","パッ":"팟","バッ":"홱","サッ":"슥","スッ":"슥","ガタガタ":"덜덜","ブルブル":"부들부들","シーン":"고요","ニコニコ":"방긋방긋","ニヤニヤ":"히죽히죽","チラッ":"힐끗","ジーッ":"지그시","バタバタ":"허둥지둥","ペコペコ":"꾸벅꾸벅","モグモグ":"우물우물","ゴクゴク":"꿀꺽꿀꺽","クスクス":"킥킥","ゲラゲラ":"깔깔","ワンワン":"멍멍","ニャー":"야옹","ポタポタ":"똑똑","ポツポツ":"톡톡","ピンポン":"딩동","ブーン":"부웅","キーン":"끼이잉","ズキズキ":"욱신욱신","ヒュッ":"휙","ビクッ":"움찔","カチカチ":"딸깍딸깍","カシャ":"찰칵","カシャッ":"찰칵","カチッ":"딸깍","ガクッ":"털썩","ハッ":"흠칫","あっ":"앗","えっ":"엥","わっ":"와앗","ピッ":"삑","ピー":"삐","シーッ":"쉿","シッ":"쉿","フー":"후","ハアハア":"헉헉"};
+function mangaSfx(text){const t=String(text||"").normalize("NFKC").replace(/[\s!！?？、。…・]+/g,"").replace(/[\u3041-\u3096]/g,c=>String.fromCharCode(c.charCodeAt(0)+96));return MANGA_SFX[t]||MANGA_SFX[String(text||"").trim()]||"";}
+
 
 function prog(pct, detail) {
   self.postMessage({ type: "progress", phase: "ocr", pct: Math.max(0, Math.min(100, pct || 0)), detail: detail || "" });
@@ -34,7 +37,7 @@ async function getWorker(langs) {
 
 function clusterWords(words,W,H,vertical=false){
   const cjk=/[\u3040-\u30ff\u3400-\u9fff]/g;
-  const usable=words.filter(o=>{const t=String(o.text||"").trim(), b=o.bbox||{},w=b.x1-b.x0,h=b.y1-b.y0;return t&&o.confidence>=25&&w>3&&h>3&&w<W*.4&&h<H*.23&&(!vertical||(t.match(cjk)||[]).length>=Math.max(1,Math.ceil(t.replace(/\s/g,"").length*.45)));});
+  const usable=words.filter(o=>!mangaSfx(o.text)&&{const t=String(o.text||"").trim(), b=o.bbox||{},w=b.x1-b.x0,h=b.y1-b.y0;return t&&o.confidence>=25&&w>3&&h>3&&w<W*.4&&h<H*.23&&(!vertical||(t.match(cjk)||[]).length>=Math.max(1,Math.ceil(t.replace(/\s/g,"").length*.45)));});
   const rect=g=>({x0:Math.min(...g.map(o=>o.bbox.x0)),y0:Math.min(...g.map(o=>o.bbox.y0)),x1:Math.max(...g.map(o=>o.bbox.x1)),y1:Math.max(...g.map(o=>o.bbox.y1))});
   const median=a=>{a=a.slice().sort((x,y)=>x-y);return a[Math.floor(a.length/2)]||12;};
   const char=median(usable.map(o=>vertical?o.bbox.x1-o.bbox.x0:o.bbox.y1-o.bbox.y0));
@@ -86,6 +89,27 @@ function parseTsv(tsv){
   }
   return {words,lines:[...lines.values()].map(a=>({text:a.map(w=>w.text).join(" "),bbox:{x0:Math.min(...a.map(w=>w.bbox.x0)),y0:Math.min(...a.map(w=>w.bbox.y0)),x1:Math.max(...a.map(w=>w.bbox.x1)),y1:Math.max(...a.map(w=>w.bbox.y1))}}))};
 }
+function overlap(a,b){return Math.max(0,Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x))*Math.max(0,Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y));}
+function mergeDisplay(normal,extra){
+  const out=normal.slice();
+  for(const b of extra){
+    const same=out.findIndex(q=>overlap(q,b)/Math.max(.000001,Math.min(q.w*q.h,b.w*b.h))>.7);
+    if(same<0)out.push(b);
+    else if(b.kind==="effect"&&out[same].text.replace(/\s/g,"")===b.text.replace(/\s/g,""))out[same]=b;
+  }
+  return out;
+}
+function displayRegions(words,W,H,vertical){
+  const heights=words.map(o=>Math.min(o.bbox.x1-o.bbox.x0,o.bbox.y1-o.bbox.y0)).filter(x=>x>=4).sort((a,b)=>a-b);
+  const typical=heights[Math.floor(heights.length/2)]||12;
+  return words.map(o=>{
+    const text=String(o.text||"").trim(),a=o.bbox,w=a.x1-a.x0,h=a.y1-a.y0,known=mangaSfx(text);
+    const large=Math.min(w,h)>=Math.max(12,typical*1.7)||w>W*.42||h>H*.25;
+    if(!text||text.length>45||(!known&&!large)||o.confidence<(known?30:55)||w<4||h<4||w/W>.85||h/H>.38||w*h/(W*H)>.12||!/\p{L}/u.test(text))return null;
+    return {x:a.x0/W,y:a.y0/H,w:w/W,h:h/H,text,kind:known?"effect":"display",confidence:o.confidence,dir:vertical?"v":"h"};
+  }).filter(Boolean);
+}
+
 function extract(data, W, H, vertical) {
   if(typeof data.tsv === "string" && data.tsv.trim())data={...data,...parseTsv(data.tsv)};
   const words = Array.isArray(data.words) ? data.words.slice() : [];
@@ -100,8 +124,9 @@ function extract(data, W, H, vertical) {
   }
   const valid = o => o && o.bbox && [o.bbox.x0,o.bbox.y0,o.bbox.x1,o.bbox.y1].every(Number.isFinite) && o.bbox.x1>o.bbox.x0 && o.bbox.y1>o.bbox.y0 && String(o.text||"").trim();
   let bubbles = clusterWords(words.filter(valid),W,H,vertical);
+  const display=displayRegions(words.filter(valid),W,H,vertical);
   if (!bubbles.length) bubbles=clusterWords(lines.filter(valid).map(l=>({...l,confidence:l.confidence??40})),W,H,vertical);
-  return bubbles.map(b=>{const x=Math.max(0,Math.min(1,b.x)),y=Math.max(0,Math.min(1,b.y));return {...b,x,y,w:Math.min(1-x,b.w),h:Math.min(1-y,b.h)};}).filter(b=>b.w>0&&b.h>0);
+  return mergeDisplay(bubbles,display).map(b=>{const x=Math.max(0,Math.min(1,b.x)),y=Math.max(0,Math.min(1,b.y));return {...b,x,y,w:Math.min(1-x,b.w),h:Math.min(1-y,b.h)};}).filter(b=>b.w>0&&b.h>0);
 }
 function score(bubbles, japanese) {
   const s=bubbles.map(b=>b.text).join("");
@@ -153,8 +178,8 @@ async function recognize(image, langs, width, height) {
       if(found.length>=3&&score(found,true)>=Math.max(8,bestScore*.55)){best=found;bestScore=score(found,true);}else consider(found);
     }catch(e){if(cancelled)throw e;lastError=e;}finally{if(bmp&&bmp.close)bmp.close();}
   }
-  if(vertical && bestScore<6){
-    try{prog(35,"일본어 일반 모델로 재인식");const h=await getWorker("jpn");consider(await tryPass(h,image,W,H,11,false));}catch(e){if(cancelled)throw e;lastError=e;}
+  if(vertical){
+    try{prog(35,"가로 글자·효과음·큰 글자 인식");const h=await getWorker("jpn");const extra=await tryPass(h,image,W,H,11,false);if(bestScore<6)consider(extra);else best=mergeDisplay(best,extra.filter(b=>b.kind==="effect"||b.kind==="display"||mangaSfx(b.text)));}catch(e){if(cancelled)throw e;lastError=e;}
   }
   if(!completed&&lastError)throw lastError;
   return best.sort((a,b)=>Math.abs(a.y-b.y)>.10?a.y-b.y:vertical?b.x-a.x:a.x-b.x);
