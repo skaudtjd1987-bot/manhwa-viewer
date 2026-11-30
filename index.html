@@ -6,11 +6,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<meta name="apple-mobile-web-app-title" content="LUNERA MULTIPLAYER">
-<meta name="application-name" content="LUNERA MULTIPLAYER">
+<meta name="apple-mobile-web-app-title" content="LUNERA VIEWER">
+<meta name="application-name" content="LUNERA VIEWER">
 <meta name="theme-color" content="#080b16">
 <meta name="format-detection" content="telephone=no">
-<title>LUNERA MULTIPLAYER</title>
+<title>LUNERA VIEWER</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" sizes="180x180">
 <link rel="icon" type="image/png" href="icons/icon-192.png" sizes="192x192">
@@ -2475,10 +2475,31 @@ button, .chip, .seg button, .lib-tab { touch-action: manipulation; }
 @media(max-width:480px){#lmpFateDialog{border-radius:20px}#lmpFateDialog .fate-hero{min-height:190px;padding:25px 10px 22px}#lmpFateDialog .fate-crest{width:60px;height:60px}#lmpFateDialog .fate-body{padding:12px 10px 17px}#lmpFateDialog .fate-card{padding:8px 4px;gap:3px}#lmpFateDialog .fate-card-role{font-size:10px}#lmpFateDialog .fate-tabs{gap:5px}#lmpFateDialog .fate-tabs button{font-size:12px}}
 @media(prefers-reduced-motion:reduce){#lmpFateDialog .fate-ball,#lmpFateDialog .fate-card{animation:none}}
 
+
+#lmpAtlas .lmp-atlas-hero .lmp-moon{display:none}
+#lmpAtlas .lmp-atlas-hero:after{content:"";position:absolute;right:4%;top:50%;transform:translateY(-50%);width:clamp(72px,18vw,170px);aspect-ratio:1;background:url("icons/icon-192.png") center/cover;border-radius:24%;box-shadow:0 12px 28px #0005;pointer-events:none}
+#lmpAtlas .lmp-atlas-hero>div{max-width:72%}
+#v19Splash .mark{background:url("icons/icon-192.png") center/cover!important}
+#v19Splash .mark b{visibility:hidden}
+.lmx-workspace{display:flex;gap:8px;margin:12px 0;flex-wrap:wrap}
+.lmx-workspace button{flex:1;min-width:0;min-height:44px;padding:8px 5px;background:#192839;color:#d5e0eb;border:1px solid #95b2b05a;border-radius:10px;font:inherit;font-size:13px}
+.lmx-workspace button[aria-pressed=true]{background:#d9c9a5;color:#17262e;font-weight:700}
+.lmx-other{display:block;color:#d6c59d;text-decoration:none;font-size:12px;margin:10px 2px}
+#lmpAtlas[data-work="library"] .lmp-stations,#lmpAtlas[data-work="library"] .lmp-quick,#lmpAtlas[data-work="library"] .lmp-install{display:none}
+#screen-explorer:has(#lmpAtlas:not(.hidden)[data-work="tools"]) #exScroll>:not(#lmpAtlas){display:none!important}
+
+#lmpAtlas .lmp-atlas-hero{min-height:124px;padding:15px 16px;background:linear-gradient(120deg,#1e293e,#151f31 66%,#29334f);border-color:#73809d55;border-radius:17px}
+#lmpAtlas .lmp-atlas-hero h2{font-size:clamp(23px,6vw,36px)}
+#lmpAtlas .lmp-atlas-hero:after{width:82px}
+#lmpAtlas .lmp-caption{display:none}
+#lmpAtlas .lmp-station{min-height:80px;padding:10px;border-radius:12px;gap:4px}
+#lmpAtlas .lmp-station svg{width:22px;height:22px}
+#lmpAtlas .lmp-quick{border-radius:14px}
+
 </style>
 </head>
 <body>
-<div id="v19Splash" aria-hidden="true"><div class="mark"><b>L</b></div><small>LUNERA MULTIPLAYER</small></div>
+<div id="v19Splash" aria-hidden="true"><div class="mark"><b>L</b></div><small>LUNERA VIEWER</small></div>
 <input id="filePick" type="file" multiple hidden
   accept=".zip,.ZIP,.cbz,.CBZ,.rar,.RAR,.cbr,.CBR,.7z,.cb7,.tar,.tgz,.tbz,.txz,.gz,.bz2,.xz,image/*,video/*,.jpg,.jpeg,.JPG,.JPEG,.png,.PNG,.webp,.WEBP,.gif,.GIF,.bmp,.BMP,.avif,.AVIF,.heic,.HEIC,.heif,.tif,.tiff,.TIFF,.ico,.mp4,.MP4,.mov,.MOV,.m4v,.webm,.mkv,.avi,.wmv,.flv,.mpeg,.mpg,.3gp,.ts">
 <input id="filePickAll" type="file" multiple hidden>
@@ -2497,7 +2518,7 @@ button, .chip, .seg button, .lib-tab { touch-action: manipulation; }
         </button>
         <div class="titles">
           <div id="crumb" class="crumb"></div>
-          <h1 id="exTitle">LUNERA MULTIPLAYER</h1>
+          <h1 id="exTitle">LUNERA VIEWER</h1>
         </div>
         <button type="button" id="btnBgm" class="icon-btn bgm-btn" aria-label="루네라 BGM" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5" fill="currentColor" stroke="none"/><circle cx="16.5" cy="16" r="2.5" fill="currentColor" stroke="none"/></svg><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span></button>
         <button type="button" id="btnLock" class="icon-btn" aria-label="시크릿 서재"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9.5" rx="2.2"/><path class="shackle" d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></button>
@@ -2530,7 +2551,7 @@ button, .chip, .seg button, .lib-tab { touch-action: manipulation; }
       <div id="prefixFix" class="prefix-fix hidden"><span></span><button type="button" id="btnPrefixFix">이름 앞 날짜 빼기</button></div>
       <p class="ex-hint" id="photoHint">사진 앱에서 손가락을 밀어 여러 장을 한 번에 선택할 수 있습니다.</p>
       <div id="storageMeter" class="storage-meter"></div>
-      <div class="app-ver" id="appVer">LUNERA EDITION · v1.4.2</div>
+      <div class="app-ver" id="appVer">LUNERA EDITION · v1.4.3</div>
     </div>
     <div id="exSelectBar" class="ex-select hidden">
       <button type="button" id="btnSelectAll">전체 선택</button>
@@ -2540,9 +2561,9 @@ button, .chip, .seg button, .lib-tab { touch-action: manipulation; }
       <button type="button" id="btnCancelSelect">취소</button>
     </div>
     <div id="exScroll" class="scroll">
-      <section id="lmpAtlas" class="lmp-atlas" aria-label="루네라 미디어 스테이션"><div class="lmp-atlas-hero"><svg class="lmp-moon" viewBox="0 0 140 140" aria-hidden="true"><circle cx="70" cy="70" r="61" stroke="#a8b9df" stroke-opacity=".3" fill="none"/><circle cx="70" cy="70" r="53" stroke="#d9c48c" stroke-opacity=".6" fill="none" stroke-dasharray="1 6"/><path d="M83 20A51 51 0 1 0 119 100 43 43 0 0 1 83 20Z" fill="#e9dcb9"/><path d="M104 30v24m-12-12h24M25 19v12m-6-6h12M119 74v12m-6-6h12" stroke="#f3e6c7" stroke-width="1.5"/></svg><div><span class="lmp-kicker">THE CLOWN ARTS · ORIGINAL</span><h2>LUNERA<br>MULTIPLAYER</h2><p class="lmp-sub">NOCTURNE EDITION</p><p class="lmp-caption">나만의 미디어 서재. 읽고, 보고, 듣고, 통역하다.</p><span class="lmp-version">v1.4.2 · MULTIPLEX</span></div></div><nav class="lmp-stations" aria-label="미디어 바로가기"><button type="button" class="lmp-station" data-station="comic"><svg viewBox="0 0 24 24"><path d="M12 5v15M3 4c4-1 6 0 9 2 3-2 5-3 9-2v15c-4-1-6 0-9 2-3-2-5-3-9-2Z"/></svg><b>COMIC STUDIO</b><small>만화 · 사진 · 압축파일</small></button><button type="button" class="lmp-station" data-station="cinema"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m10 8 6 4-6 4Z"/></svg><b>CINEMA</b><small>영상 · 선행 통역 자막</small></button><button type="button" class="lmp-station" data-station="music"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M12 3v3M21 12h-3"/></svg><b>LUNERA MUSIC</b><small>루네라 음원 · 플레이리스트</small></button><button type="button" class="lmp-station" data-station="ai"><svg viewBox="0 0 24 24"><path d="M3 12h2l2-6 3 12 3-14 3 16 3-8h2"/></svg><b>AI INTERPRETER</b><small>언어 모델 · OCR · 자막</small></button></nav><section class="lmp-quick"><header><b>HALL OF DESTINY</b><small>인터넷 불필요</small></header><div class="lmp-quick-grid"><button type="button" id="lmpFateOpen">☾ 운명의 관<small>띠별 운세 · 행운번호 · 타로</small></button></div></section><button type="button" id="lmpInstallBtn" class="lmp-install"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M12 7v10M7 12h10"/></svg><span><b>홈 화면에 추가</b><small>루네라를 독립 앱처럼 열기</small></span><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button><section class="lmp-quick" id="lmpQuickMusic"><header><b>MUSIC LIBRARY</b><small id="lmpQuickCounts">목록 확인 중</small></header><div class="lmp-quick-grid"><button type="button" id="lmpQuickSaved">오프라인 음악<small id="lmpQuickSavedCount">저장 확인 중</small></button><button type="button" id="lmpQuickPlaylist">내 플레이리스트<small>재생목록 관리</small></button><button type="button" id="lmpQuickSelect">LUNERA SELECT<small>대표곡 바로 재생</small></button><button type="button" id="lmpQuickAll">전체 카탈로그<small>음원 검색 · 감상</small></button></div></section><section class="lmp-quick" id="lmpQuickAI"><header><b>INTERPRETER READY CHECK</b><small>언어별 준비</small></header><div class="lmp-ai-row"><select id="lmpQuickLanguage" aria-label="영상 원어"><option value="ja">일본어 → 한국어</option><option value="en">영어 → 한국어</option><option value="zh">중국어 → 한국어</option><option value="es">스페인어 → 한국어</option><option value="ko">한국어 받아쓰기</option></select><button type="button" id="lmpQuickPrepare">모델 준비</button></div><p class="lmp-ai-status" id="lmpQuickAIStatus" role="status">저장 상태 확인 중…</p></section><div class="lmp-atlas-status" role="status"><span class="lmp-dot"></span><span id="lmpAtlasStatus">연결 상태 확인 중</span></div></section>
+      <section id="lmpAtlas" class="lmp-atlas" aria-label="루네라 미디어 스테이션"><div class="lmp-atlas-hero"><svg class="lmp-moon" viewBox="0 0 140 140" aria-hidden="true"><circle cx="70" cy="70" r="61" stroke="#a8b9df" stroke-opacity=".3" fill="none"/><circle cx="70" cy="70" r="53" stroke="#d9c48c" stroke-opacity=".6" fill="none" stroke-dasharray="1 6"/><path d="M83 20A51 51 0 1 0 119 100 43 43 0 0 1 83 20Z" fill="#e9dcb9"/><path d="M104 30v24m-12-12h24M25 19v12m-6-6h12M119 74v12m-6-6h12" stroke="#f3e6c7" stroke-width="1.5"/></svg><div><span class="lmp-kicker">THE CLOWN ARTS · ORIGINAL</span><h2>LUNERA<br>VIEWER</h2><p class="lmp-sub">POCKET EDITION</p><p class="lmp-caption">나만의 미디어 서재. 읽고, 보고, 듣고, 통역하다.</p><span class="lmp-version">v1.4.3 · POCKET EDITION</span></div></div><nav id="lmxWorkspace" class="lmx-workspace" aria-label="작업 공간"><button type="button" data-work="library" aria-pressed="true">내 서재</button><button type="button" data-work="all" aria-pressed="false">전체 도구</button></nav><nav class="lmp-stations" aria-label="미디어 바로가기"><button type="button" class="lmp-station" data-station="comic"><svg viewBox="0 0 24 24"><path d="M12 5v15M3 4c4-1 6 0 9 2 3-2 5-3 9-2v15c-4-1-6 0-9 2-3-2-5-3-9-2Z"/></svg><b>COMIC STUDIO</b><small>만화 · 사진 · 압축파일</small></button><button type="button" class="lmp-station" data-station="cinema"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m10 8 6 4-6 4Z"/></svg><b>CINEMA</b><small>영상 · 선행 통역 자막</small></button><button type="button" class="lmp-station" data-station="music"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M12 3v3M21 12h-3"/></svg><b>LUNERA MUSIC</b><small>루네라 음원 · 플레이리스트</small></button><button type="button" class="lmp-station" data-station="ai"><svg viewBox="0 0 24 24"><path d="M3 12h2l2-6 3 12 3-14 3 16 3-8h2"/></svg><b>AI INTERPRETER</b><small>언어 모델 · OCR · 자막</small></button></nav><section class="lmp-quick"><header><b>HALL OF DESTINY</b><small>인터넷 불필요</small></header><div class="lmp-quick-grid"><button type="button" id="lmpFateOpen">☾ 운명의 관<small>띠별 운세 · 행운번호 · 타로</small></button></div></section><button type="button" id="lmpInstallBtn" class="lmp-install"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M12 7v10M7 12h10"/></svg><span><b>홈 화면에 추가</b><small>루네라를 독립 앱처럼 열기</small></span><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button><section class="lmp-quick" id="lmpQuickMusic"><header><b>MUSIC LIBRARY</b><small id="lmpQuickCounts">목록 확인 중</small></header><div class="lmp-quick-grid"><button type="button" id="lmpQuickSaved">오프라인 음악<small id="lmpQuickSavedCount">저장 확인 중</small></button><button type="button" id="lmpQuickPlaylist">내 플레이리스트<small>재생목록 관리</small></button><button type="button" id="lmpQuickSelect">LUNERA SELECT<small>대표곡 바로 재생</small></button><button type="button" id="lmpQuickAll">전체 카탈로그<small>음원 검색 · 감상</small></button></div></section><section class="lmp-quick" id="lmpQuickAI"><header><b>INTERPRETER READY CHECK</b><small>언어별 준비</small></header><div class="lmp-ai-row"><select id="lmpQuickLanguage" aria-label="영상 원어"><option value="ja">일본어 → 한국어</option><option value="en">영어 → 한국어</option><option value="zh">중국어 → 한국어</option><option value="es">스페인어 → 한국어</option><option value="ko">한국어 받아쓰기</option></select><button type="button" id="lmpQuickPrepare">모델 준비</button></div><p class="lmp-ai-status" id="lmpQuickAIStatus" role="status">저장 상태 확인 중…</p></section><a class="lmx-other" href="../lunera-multiplex/">아이패드용 LUNERA MULTIPLEX ↗</a><div class="lmp-atlas-status" role="status"><span class="lmp-dot"></span><span id="lmpAtlasStatus">연결 상태 확인 중</span></div></section>
       <div id="emptyState" class="empty">
-        <h2>LUNERA MULTIPLAYER</h2>
+        <h2>LUNERA VIEWER</h2>
         <p>사진을 앱에 보관해 두면, 다음에 열 때 다시 고르지 않아도 바로 볼 수 있습니다.</p>
         <div class="actions">
           <button type="button" id="btnOpenPhotosEmpty" class="btn-primary">사진 추가</button>
@@ -4836,7 +4857,7 @@ function renderExplorer() {
   renderLibTools();
   renderHero();
   updateSortUi();
-  title.textContent = atHome ? "LUNERA MULTIPLAYER" : cwd.name;
+  title.textContent = atHome ? "LUNERA VIEWER" : cwd.name;
   const selBtn = $("btnSelectMode");
   if (selBtn) selBtn.disabled = !items.length;
   const tool = $("exToolbar");
@@ -5767,7 +5788,7 @@ function applyReaderLook() {
 }
 
 /* ========== Book page curl ========== */
-const PWA_CACHE = "lmp-pwa-v1l";
+const PWA_CACHE = "lmp-pwa-v1z-1430";
 const TURN_EFFECTS = ["curl", "slide", "none"];
 
 const flip = {
@@ -6896,7 +6917,7 @@ function showReaderSettings() {
       rot.innerHTML = '<label>화면 회전</label><div class="seg"><button type="button">지금 방향 고정</button></div><p class="note">iPhone·iPad 홈 화면 앱은 회전을 직접 잠글 수 없어, 안 되면 제어 센터의 화면 방향 잠금을 쓰세요.</p>';
       rot.querySelector("button").addEventListener("click", tryLockOrientation);
       body.appendChild(rot);
-      const ver = document.createElement("p"); ver.className = "settings-ver"; ver.textContent = "LUNERA MULTIPLAYER " + APP_VER + " · 오프라인 · 모든 설정은 이 기기에만 저장"; body.appendChild(ver);
+      const ver = document.createElement("p"); ver.className = "settings-ver"; ver.textContent = "LUNERA VIEWER " + APP_VER + " · 오프라인 · 모든 설정은 이 기기에만 저장"; body.appendChild(ver);
       if (window.innerWidth >= 700 || matchMedia("(hover: hover)").matches) {
         const k = document.createElement("div");
         k.className = "kbd-help";
@@ -9667,7 +9688,7 @@ function updateReadProg() {
 }
 
 /* ===== v15: 시리즈·태그/검색, 시크릿 서재(PIN), 자동 넘김, 책갈피 메모 ===== */
-var APP_VER = "v1.4.2";
+var APP_VER = "v1.4.3";
 var META_KEY = "lmp-albummeta-v1", SECRET_KEY = "lmp-secret-v1", RECENT_KEY = "lmp-recent-v1";
 function v15Load(k, d) { try { const v = JSON.parse(localStorage.getItem(k) || "null"); return v && typeof v === "object" ? v : d; } catch (_) { return d; } }
 function v15Save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} }
@@ -10407,7 +10428,7 @@ function bgmUpdateMediaSession() {
   if (!t || !("mediaSession" in navigator)) return;
   try {
     const art = t.cover ? [{ src: bgmAbs(t.cover), sizes: t.kind === "builtin" ? "256x256" : "512x512", type: /\.png/i.test(t.cover) ? "image/png" : "image/jpeg" }] : [{ src: bgmAbs("icons/icon-512.png"), sizes: "512x512", type: "image/png" }];
-    navigator.mediaSession.metadata = new MediaMetadata({ title: t.title, artist: t.kind === "local" ? "내 음원" : BGM_ARTIST, album: t.album || "LUNERA MULTIPLAYER BGM", artwork: art });
+    navigator.mediaSession.metadata = new MediaMetadata({ title: t.title, artist: t.kind === "local" ? "내 음원" : BGM_ARTIST, album: t.album || "LUNERA VIEWER BGM", artwork: art });
     bgmBindMediaSession();
   } catch (_) {}
 }
@@ -16937,5 +16958,6 @@ window.addEventListener("pagehide", () => { saveVideoPos(); saveReaderPos(); });
 <section data-fate-panel="numbers" hidden><p class="fate-section-kicker">02 · GOLDEN NUMBERS</p><h3 class="fate-section-title">황금의 여섯 숫자</h3><p class="fate-note">1~45에서 중복 없이 여섯 숫자를 무작위로 추출합니다.</p><div class="fate-number-stage"><span class="fate-stage-label">✦ &nbsp; SIX SYMBOLS &nbsp; ✦</span><div id="lmpFateNumbers" class="fate-balls" aria-live="polite"></div><span class="fate-stage-label">01 — 45</span></div><button type="button" id="lmpFateDraw" class="fate-action">숫자 조합 보기</button><p class="fate-note">오락용 무작위 번호이며 당첨 가능성을 높이지 않습니다.</p></section>
 <section data-fate-panel="tarot" hidden><p class="fate-section-kicker">03 · ARCANA SALON</p><h3 class="fate-section-title">달빛의 세 장</h3><p class="fate-note">상징 카드로 지나온 경험, 현재의 상황, 재물과 생활의 방향을 돌아보세요.</p><div class="fate-tarot-stage"><div id="lmpFateTarot" class="fate-cards" aria-live="polite"></div></div><button type="button" id="lmpFateTarotDraw" class="fate-action">새 카드 펼치기</button><p class="fate-note">카드의 의미는 자기 성찰을 위한 상징입니다.</p></section>
 <footer class="fate-footer">THE CLOWN ARTS · LUNERA<br>운세와 타로는 오락용이며 실제 미래나 금전 결과를 예측하지 않습니다.</footer></div></dialog>
+<script>(function(){const atlas=document.getElementById("lmpAtlas"),nav=document.getElementById("lmxWorkspace");if(!atlas||!nav)return;const buttons=[...nav.querySelectorAll("[data-work]")],key="lmp-pocket-workspace";function set(v){if(!buttons.some(b=>b.dataset.work===v))v="library";atlas.dataset.work=v;buttons.forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.work===v)));try{localStorage.setItem(key,v)}catch(_){}}let v="library";try{v=localStorage.getItem(key)||v}catch(_){}set(v);buttons.forEach(b=>b.addEventListener("click",()=>set(b.dataset.work)));})();</script>
 </body>
 </html>
