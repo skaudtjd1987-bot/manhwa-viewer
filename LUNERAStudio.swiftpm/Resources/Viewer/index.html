@@ -10,7 +10,7 @@
 <meta name="application-name" content="LUNERA MULTIPLAYER">
 <meta name="theme-color" content="#080b16">
 <meta name="format-detection" content="telephone=no">
-<title>LUNERA MULTIPLAYER</title>
+<title>LUNERA STUDIO · iPad</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" sizes="180x180">
 <link rel="icon" type="image/png" href="icons/icon-192.png" sizes="192x192">
@@ -10113,7 +10113,7 @@ function bgmAbs(u) { try { return new URL(u, location.href).href; } catch (_) { 
 /* ---------- catalog ---------- */
 function bgmCatalog() {
   if (bgm.cat) return Promise.resolve(bgm.cat);
-  if (!bgm.catP) bgm.catP = fetch("lunera-catalog.json").then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then((c) => { bgm.cat = c; return c; }).catch((e) => { bgm.catP = null; throw e; });
+  if (!bgm.catP) bgm.catP = (window.webkit?.messageHandlers?.lunera?window.webkit.messageHandlers.lunera.postMessage({op:"catalog"}):fetch("lunera-catalog.json").then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })).then((c) => { bgm.cat = c; return c; }).catch((e) => { bgm.catP = null; throw e; });
   return bgm.catP;
 }
 function bgmBuiltinTracks() {
@@ -10221,6 +10221,7 @@ async function lmpStoreAudio(c,t){
 
 async function bgmRefreshCached() {
   bgm.cached = new Set();
+  if(window.webkit?.messageHandlers?.lunera){try{const ids=await window.webkit.messageHandlers.lunera.postMessage({op:"bundledMusic"});bgm.cached=new Set(ids.ids||[]);}catch(_){}return bgm.cached;}
   if (!window.caches) return bgm.cached;
   try {
     const c = await caches.open(BGM_CACHE), keys = await c.keys(), have = new Set(keys.map((r) => r.url.split("?")[0]));
@@ -10267,7 +10268,7 @@ function lmpPreferStored(t,built,saved){
  if(t&&t.kind==="lunera"&&saved.has(t.id))return built.get(t.id)||t;
  return t;
 }
-function lmpPlayableTrack(t,online,saved){return !!t&&(online||t.kind==="local"||(t.kind==="builtin"&&saved.has(t.id)));}
+function lmpPlayableTrack(t,online,saved){return !!t&&(online||t.kind==="local"||(t.kind==="builtin"&&(saved.has(t.id)||!!window.webkit?.messageHandlers?.lunera)));}
 function lmpNormalizeQueue(q,built,saved){
  const seen=new Set(),out=[];
  for(const t of q||[]){const a=lmpPreferStored(t,built,saved);if(!a)continue;const k=a.kind+":"+a.id;if(!seen.has(k)){seen.add(k);out.push(a);}}
@@ -14678,6 +14679,14 @@ function mgDetectSrc(bubbles) {
   if (/[\u3400-\u9fff]/.test(t)) return "zh";
   return "en";
 }
+
+const lmpNative=()=>window.webkit?.messageHandlers?.lunera;
+async function lmpNativeCall(op,args={}){const bridge=lmpNative();if(!bridge)throw Error("네이티브 엔진 연결 없음");return await bridge.postMessage({op,...args});}
+async function lmpNativeOCR(image,src){
+ const base64=await new Promise((resolve,reject)=>{const fr=new FileReader();fr.onload=()=>resolve(String(fr.result).split(",")[1]);fr.onerror=reject;fr.readAsDataURL(image);});
+ const r=await lmpNativeCall("ocr",{image:base64,src:src==="auto"?"ja":src});return {bubbles:(r.bubbles||[]).map(b=>({...b,kind:mangaSfx(b.text)?"effect":b.kind}))};
+}
+
 async function mgTranslatePage(opts) {
   opts = opts || {};
   const index = opts.index != null ? opts.index : reader.index;
@@ -14696,7 +14705,7 @@ async function mgTranslatePage(opts) {
     lmpMangaStatus("1/3 · 페이지 글자를 인식하는 중…");
     capOnProgress({ phase: "ocr", pct: 4, detail: "페이지 글자를 읽는 중" });
     let bubbles;
-    const draftKey=key+"::ocr-v1.3.14",draft=await mgGet(draftKey);
+    const draftKey=key+(lmpNative()?"::vision-v1":"::ocr-v1.3.14"),draft=await mgGet(draftKey);
     if(opts.bubbles)bubbles=opts.bubbles;
     else if(!opts.reocr&&draft?.bubbles?.length&&draft.requestSrc===(opts.src||"auto"))bubbles=draft.bubbles;
     else {
@@ -14712,7 +14721,7 @@ async function mgTranslatePage(opts) {
         canvas.width=Math.max(1,Math.round(w*scale));canvas.height=Math.max(1,Math.round(h*scale));
         canvas.getContext("2d").drawImage(bmp,0,0,canvas.width,canvas.height);
         const image=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error("OCR 이미지 변환 실패")),"image/png"));
-        const r=await mgAsk({type:"ocr",image,width:canvas.width,height:canvas.height,langs:opts.langs||mgGuessLangs(opts.src||"auto")});
+        const r=lmpNative()?await lmpNativeOCR(image,opts.src||"auto"):await mgAsk({type:"ocr",image,width:canvas.width,height:canvas.height,langs:opts.langs||mgGuessLangs(opts.src||"auto")});
         bubbles=r.bubbles||[];
       }finally{if(bmp&&bmp.close)bmp.close();if(url&&url.startsWith("blob:"))URL.revokeObjectURL(url);canvas.width=1;canvas.height=1;}
     }
@@ -14927,6 +14936,7 @@ function mgOpenSheet() {
       if (manga.busy || btn.disabled) return;
       btn.disabled=true;
       const selected=srcOf()==="auto"?"ja":srcOf();
+      if(lmpNative()){try{status.textContent="Apple 기기 내 언어 준비 중…";if(selected!=="ko")await lmpNativeCall("prepare",{src:selected});status.textContent="언어 준비 완료 · 실제 페이지 번역으로 검사하세요.";}catch(e){status.textContent="언어 준비 실패: "+e.message;}finally{btn.disabled=false;}return;}
       try {
         for (const id of lmpMangaPacks(selected)) {
           const pack=dlPack(id);
@@ -16090,11 +16100,11 @@ function lmpLiveOwnCues(cues,start,end,duration){
     const pending=[...new Set(eligible.map(b=>String(b.text)))].filter(t=>!saved.has(t));
     const persist=async()=>{if(checkpoint?.key)await mgPut({key:checkpoint.key,src:detected,entries:[...saved]});};
     if(checkpoint?.reset||saved.size)await persist();
-    if(pending.length&&!await lmpMangaPackReady("mt-manga-direct"))throw Error("직접 번역 모델 필요 · Wi-Fi에서 만화 번역 모델 준비를 눌러 주세요 (약 641MB)");
+    if(pending.length&&!lmpNative()&&!await lmpMangaPackReady("mt-manga-direct"))throw Error("직접 번역 모델 필요 · Wi-Fi에서 만화 번역 모델 준비를 눌러 주세요 (약 641MB)");
     let count=eligible.filter(b=>saved.has(String(b.text))).length;
     for(const text of pending){
       lmpMangaStatus("2/3 · "+count+"/"+eligible.length+"개 말풍선 저장 · 한국어 직접 번역");
-      const r=await mangaMtAsk({type:"mangaDirect",texts:[text],src:detected});
+      const r=lmpNative()?await lmpNativeCall("translate",{texts:[text],src:detected}):await mangaMtAsk({type:"mangaDirect",texts:[text],src:detected});
       const tr=r.texts?.[0];
       if(validKo(tr)){saved.set(text,tr);await persist();count=eligible.filter(b=>saved.has(String(b.text))).length;}
     }
