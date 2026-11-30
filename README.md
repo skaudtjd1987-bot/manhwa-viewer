@@ -10,3 +10,6 @@ Native additions:
 - Read-only local asset handler including byte-range response; BGM files are bundled. Custom scheme WebKit storage/Cache API/worker support is not yet verified. Existing browser-only features (archive extraction, video captioning, storage migration, two-page reader, media session, file picker, SW cache) require native parity tests. No existing phone files are migrated or deleted.
 
 Acceptance: build and launch, airplane-mode restart, browse imported images/archives, swipe/two page/webtoon, native OCR and Japanese-to-Korean new page, resume interrupted translation, local audio next/previous, native video, direct file save and replay offline, supported HLS VOD save and replay offline. No final-release claim until all pass. No automatic downloads or publishing.
+
+## 0.2
+Translation and OCR checkpoint records now use native app-support files with SHA-256 derived names and atomic writes, rather than depending on the custom WebKit origin's IndexedDB. Translation checks actual Apple installed-language availability before execution; language downloads are explicitly prepared. Native SDK compilation remains unverified.

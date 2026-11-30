@@ -14560,12 +14560,14 @@ function mgDb() {
   });
 }
 async function mgGet(key) {
+  if(lmpNative())return await lmpNativeCall("recordGet",{key});
   try {
     const db = await mgDb();
     try{return await new Promise((res,rej)=>{const q=db.transaction(MG_STORE,"readonly").objectStore(MG_STORE).get(key);q.onsuccess=()=>res(q.result||null);q.onerror=()=>rej(q.error);});}finally{db.close();}
   } catch (_) { return null; }
 }
 async function mgPut(rec) {
+  if(lmpNative()){rec.updatedAt=Date.now();await lmpNativeCall("recordPut",{record:rec});return rec;}
   const db=await mgDb();rec.updatedAt=Date.now();
   try{await new Promise((res,rej)=>{const tx=db.transaction(MG_STORE,"readwrite");tx.objectStore(MG_STORE).put(rec);tx.oncomplete=res;tx.onerror=()=>rej(tx.error);tx.onabort=()=>rej(tx.error||Error("번역 저장 중단"));});}finally{db.close();}
   return rec;
@@ -16100,6 +16102,7 @@ function lmpLiveOwnCues(cues,start,end,duration){
     const pending=[...new Set(eligible.map(b=>String(b.text)))].filter(t=>!saved.has(t));
     const persist=async()=>{if(checkpoint?.key)await mgPut({key:checkpoint.key,src:detected,entries:[...saved]});};
     if(checkpoint?.reset||saved.size)await persist();
+    if(pending.length&&lmpNative()){const status=await lmpNativeCall("languageStatus",{src:detected});if(status.status!=="installed")throw Error("Apple 번역 언어 미설치 · 만화 번역 모델 준비를 실행하세요.");}
     if(pending.length&&!lmpNative()&&!await lmpMangaPackReady("mt-manga-direct"))throw Error("직접 번역 모델 필요 · Wi-Fi에서 만화 번역 모델 준비를 눌러 주세요 (약 641MB)");
     let count=eligible.filter(b=>saved.has(String(b.text))).length;
     for(const text of pending){
@@ -16742,7 +16745,7 @@ function lmpLiveOwnCues(cues,start,end,duration){
  const wantSpeech=()=>/iPhone/.test(navigator.userAgent||"")?"asr-base":"asr-small";
  async function fileReady(id){const pack=dlPack(id);if(!pack||!pack.files||!pack.files.length)return false;const files=pack.files.filter(f=>!f.optional);if(!files.length)return false;for(const f of files){const r=await dlCached(f.url);if(!r||r.status!==200||r.headers.get("content-range"))return false;}return true;}
  async function inspect(){const token=++rev,selected=lang.value;let asr=null;for(const id of [wantSpeech(),...speech.filter(x=>x!==wantSpeech())]){if(await fileReady(id)){asr=id;break;}}const missing=[];if(!asr)missing.push(wantSpeech());for(const id of mt[selected]||[]){if(!await fileReady(id))missing.push(id);}if(token!==rev)return null;const names=missing.map(id=>dlPack(id)?.name||id);status.textContent=busy?"모델 준비 진행 중…":missing.length?"필요한 모델: "+names.join(" · "):"필요 모델 파일 저장 확인 · 실제 AI 실행은 별도 검증";prepare.disabled=busy||!missing.length||navigator.onLine===false;prepare.textContent=busy?"준비 중…":missing.length?"모델 준비":"저장 확인";return missing;}
- const safeInspect=()=>inspect().catch(()=>{status.textContent="모델 상태를 확인하지 못했어요";prepare.disabled=busy||navigator.onLine===false;});
+ const safeInspect=()=>{if(lmpNative()){status.textContent="만화 번역: Apple 네이티브 엔진 · 영상 자막 모델은 별도 검증 필요";prepare.disabled=busy;prepare.textContent="영상 AI 준비";return Promise.resolve(null);}return inspect().catch(()=>{status.textContent="모델 상태를 확인하지 못했어요";prepare.disabled=busy||navigator.onLine===false;});};
  const refresh=()=>{const all=bgmBuiltinTracks(),saved=all.filter(t=>bgm.cached.has(t.id)),picks=lmpFeatured(all);$q("lmpQuickCounts").textContent=bgm.cat?(bgm.cat.tracks||[]).length+"곡":"목록 불러오는 중";$q("lmpQuickSavedCount").textContent=saved.length+"곡 저장 확인";$q("lmpQuickSaved").disabled=!saved.length;$q("lmpQuickSelect").disabled=!lmpEditionQueue(picks,navigator.onLine!==false,bgm.cached).length;};
  const play=q=>{if(!q.length)return;bgmSetCtx({tab:"builtin",lang:"all"});bgmPlayTrack(q[0],q);};
  $q("lmpQuickSaved").onclick=()=>play(bgmBuiltinTracks().filter(t=>bgm.cached.has(t.id)));
