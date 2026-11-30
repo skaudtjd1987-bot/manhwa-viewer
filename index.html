@@ -14754,6 +14754,34 @@ async function lmpDiagnoseManga(src,sample,onPhase){
   }
   throw Error(errors.join("\n")||"지원되는 번역 경로 없음");
 }
+async function lmpPrepareLanguage(src,mode,onPhase){
+  const route=src==="ko"?"original":mode==="auto"?(await lmpMangaRoute(src)||"direct"):mode;
+  if(!["original","direct","pivot"].includes(route))throw Error("지원되지 않는 번역 경로");
+  const ids=lmpMangaPacks(src,route);
+  for(const id of ids){
+    const pack=dlPack(id);
+    if(!pack)throw Error("언어팩 정의 누락: "+id);
+    onPhase(pack.name+" · 저장 상태 확인");
+    if(await lmpMangaPackReady(id))continue;
+    if(navigator.onLine===false)throw Error(pack.name+" 사전 다운로드 필요");
+    onPhase(pack.name+" · 필요한 파일 받는 중");
+    await dlDownload(id);
+    if(!await lmpMangaPackReady(id)){
+      const st=await dlPackStatus(id);
+      throw Error(pack.name+" 준비 실패"+(st.missing?.length?": "+st.missing.join(", "):"")+(st.error?" · "+st.error:""));
+    }
+  }
+  onPhase("OCR 엔진을 실제로 여는 중…");
+  try{await mgAsk({type:"warmup",langs:mgGuessLangs(src)});}finally{await mgReleaseOCR();}
+  if(route==="original")return {route,text:null};
+  const sample=({ja:"こんにちは。ありがとう。",en:"Hello. Thank you.",zh:"你好。谢谢。",es:"Hola. Gracias."})[src];
+  onPhase("한국어 문장 실제 추론 중 · "+route);
+  try{
+    const tr=route==="pivot"?(await lmpMangaPivot([sample],src))[0]:(await mangaMtAsk({type:"mangaDirect",texts:[sample],src})).texts?.[0];
+    if(!validKo(tr))throw Error("한국어 추론 결과 검증 실패");
+    return {route,text:tr};
+  }finally{mgReleaseMT();}
+}
 function lmpMangaPacks(src,route) {
   const ocr=({ja:"ocr-jpn",en:"ocr-eng",ko:"ocr-kor",zh:"ocr-chi",es:"ocr-spa"})[src]||"ocr-jpn";
   return [ocr,...(src==="ko"?[]:route==="pivot"?lmpMangaPairs(src).map(p=>"mt-"+p):["mt-manga-direct"])];
@@ -15085,7 +15113,8 @@ function mgOpenSheet() {
       + "<div class=\"mg-acts\">"
       + "<button type=\"button\" id=\"btnMgGo\" class=\"primary\">이 페이지 번역</button>"
       + "<button type=\"button\" id=\"btnMgAlbum\">앨범 전체 번역</button>"
-      + "<button type=\"button\" id=\"btnMgPrepare\">만화 번역 모델 준비</button>"
+      + "<button type=\"button\" id=\"btnMgPrepare\">LUNERA 언어팩 준비</button>"
+      + "<label style=\"font-size:12px\">번역팩 방식 <select id=\"mgPackMode\"><option value=\"auto\">자동 · 설치된 팩 우선</option><option value=\"direct\">직접 번역 · 다국어 공용</option><option value=\"pivot\">언어별 경량팩 · 영어 경유</option></select></label>"
       + "<button type=\"button\" id=\"btnMgModels\">다운로드 관리</button></div>"
       + "<p id=\"mgStatus\" class=\"note\" role=\"status\" aria-live=\"polite\">대사·효과음·큰 글자 인식 · 처음에는 Wi-Fi에서 OCR·번역 모델을 준비하세요.</p>"
       + "<div class=\"cap-prog\" id=\"capProg\"><b>준비 중</b><div class=\"bar\"><i></i></div><span></span></div>"
@@ -15105,36 +15134,17 @@ function mgOpenSheet() {
       catch (e) { toast(e.message || "중단했어요", 1400); }
     });
     body.querySelector("#btnMgModels").addEventListener("click", () => { closeSheet(); dlOpenSheet(); });
-    body.querySelector("#btnMgPrepare").addEventListener("click", async (event) => {
-      const btn=event.currentTarget, status=body.querySelector("#mgStatus");
-      if (manga.busy || btn.disabled) return;
-      btn.disabled=true;
-      const selected=srcOf()==="auto"?"ja":srcOf();
-      try {
-        const route=(await lmpMangaRoute(selected))||"direct";
-        for (const id of lmpMangaPacks(selected,route)) {
-          const pack=dlPack(id);
-          status.textContent=pack.name+" · 저장 상태 확인";
-          let ready=await lmpMangaPackReady(id);
-          if(!ready) {
-            if(navigator.onLine===false)throw Error(pack.name+" 다운로드 필요 · Wi-Fi 연결 후 다시 준비하세요");
-            status.textContent=pack.name+" · 받는 중";
-            await dlDownload(id);
-            ready=await lmpMangaPackReady(id);
-          }
-          if(!ready)throw Error(pack.name+" 다운로드 미완료 · 다운로드 관리에서 이어 받기");
-        }
-        status.textContent="OCR 엔진을 여는 중…";
-        await mgAsk({type:"warmup",langs:mgGuessLangs(selected)});
-        await mgReleaseOCR();
-        if(selected!=="ko"){
-          status.textContent="저장된 한국어 번역 모델 기본문장 검사 중…";
-          if(route==="pivot"){const sample=({ja:"こんにちは。",en:"Hello.",zh:"你好。",es:"Hola."})[selected];const check=await lmpMangaPivot([sample],selected);if(!validKo(check[0]))throw Error("경량 번역 모델 검사 실패");}
-          else{const check=await mangaMtAsk({type:"mangaVerify"});if(!check.ok)throw Error(check.message||"직접 번역 모델 검사 실패");}
-        }
-        status.textContent="기본 한국어 번역 검사 완료 · 오프라인 실제 페이지 검증은 별도입니다.";
-      }catch(e){status.textContent="준비 실패: "+(e.message||e);try{localStorage.setItem("lmp-manga-last-error",String(e.message||e).slice(0,500));}catch(_){}}
-      finally{await mgReleaseOCR();mgReleaseMT();btn.disabled=false;capHideProg();}
+    body.querySelector("#btnMgPrepare").addEventListener("click",async event=>{
+      const btn=event.currentTarget,status=body.querySelector("#mgStatus");
+      if(manga.busy||btn.disabled)return;
+      manga.busy=true;btn.disabled=true;
+      const selected=srcOf()==="auto"?"ja":srcOf(),mode=body.querySelector("#mgPackMode").value;
+      try{
+        const result=await lmpPrepareLanguage(selected,mode,msg=>{status.textContent=msg;});
+        status.textContent="LUNERA 언어팩 준비 완료 · "+result.route+(result.text?" · 실제 번역: "+result.text:" · OCR 엔진 확인")+". 네트워크 차단 후 재실행은 별도 확인이 필요합니다.";
+        try{localStorage.removeItem("lmp-manga-last-error");}catch(_){}
+      }catch(e){status.textContent="언어팩 준비 실패: "+(e.message||e);try{localStorage.setItem("lmp-manga-last-error",String(e.message||e).slice(0,500));}catch(_){}}
+      finally{await mgReleaseOCR();mgReleaseMT();manga.busy=false;btn.disabled=false;capHideProg();}
     });
     const diag=body.querySelector("#mgDiagnostic");
     try{const prev=localStorage.getItem("lmp-manga-last-error");if(prev)diag.textContent="이전 오류: "+prev;}catch(_){}
