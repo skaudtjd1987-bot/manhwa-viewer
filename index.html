@@ -7014,14 +7014,20 @@ function saveVideoPos() {
     if (d && t > 1 && t < d - 1.5) {
       localStorage.setItem(videoPosKey(item), JSON.stringify({ t, at: Date.now() }));
     } else if (d && t >= d - 1.5) {
-      localStorage.removeItem(videoPosKey(item));
+      localStorage.setItem(videoPosKey(item), JSON.stringify({t:0,at:Date.now()}));
     }
   } catch (_) {}
 }
 function loadVideoPos(item) {
   try {
-    const v = JSON.parse(localStorage.getItem(videoPosKey(item)) || "null");
-    if (v && typeof v.t === "number" && v.t > 1) return v.t;
+    const key=videoPosKey(item),raw=localStorage.getItem(key);
+    if(raw!==null){const v=JSON.parse(raw);return v&&Number.isFinite(v.t)&&v.t>1?v.t:0;}
+    // Migrate a legacy position only if this filename/size identifies one current library item.
+    const matches=allVideoNodes().filter(n=>n.name===item.name&&Number(n.size||0)===Number(item.size||0));
+    if(matches.length===1&&lmpProMediaKey(matches[0])===lmpProMediaKey(item)){
+      const legacy=JSON.parse(localStorage.getItem("lmp-vpos:"+(item.name||"")+":"+(item.size||0))||"null");
+      if(legacy&&Number.isFinite(legacy.t)&&legacy.t>1){localStorage.setItem(key,JSON.stringify(legacy));return legacy.t;}
+    }
   } catch (_) {}
   return 0;
 }
