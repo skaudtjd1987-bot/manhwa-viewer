@@ -4,6 +4,25 @@ import { pipeline, env, AutoTokenizer, AutoModelForSeq2SeqLM, PreTrainedTokenize
 env.allowLocalModels = false;
 env.useBrowserCache = true;
 env.allowRemoteModels = true;
+// Read previously prepared model packs from either cache without network fallback.
+function lmpFullModelResponse(r){return !!r&&r.status===200&&!r.headers.get("content-range");}
+const lmpModelCache = {
+  async match(key){
+    if(!self.caches)return undefined;
+    for(const name of ["transformers-cache","lmp-ml-v1"]){
+      try{const c=await caches.open(name),r=await c.match(key);if(lmpFullModelResponse(r))return r;}catch(_){}
+    }
+    return undefined;
+  },
+  async put(key,value){if(lmpFullModelResponse(value)){const c=await caches.open("transformers-cache");await c.put(key,value);}}
+};
+env.useCustomCache=true;
+env.customCache=lmpModelCache;
+function lmpSetModelMode(offline){
+  // Transformers.js 3.7.2 rejects local=false + remote=false before cache lookup.
+  env.allowLocalModels=!!offline;
+  env.allowRemoteModels=!offline;
+}
 try {
   if (env.backends && env.backends.onnx && env.backends.onnx.wasm) {
     env.backends.onnx.wasm.numThreads = 1;
@@ -88,8 +107,7 @@ async function loadAsr(tier, offline) {
   const key = t.id + ":" + t.dtype;
   if (asr && asrKey === key) return asr;
   asr = null; asrKey = "";
-  if (offline) env.allowRemoteModels = false;
-  else env.allowRemoteModels = true;
+  lmpSetModelMode(offline);
   const want = await devicePref();
   const opts = {
     dtype: t.dtype,
@@ -184,11 +202,11 @@ async function loadMt(pair, offline) {
   if (mt[pair]) return mt[pair];
   const id = MT[pair];
   if (!id) throw new Error("지원하지 않는 번역: " + pair);
-  if (offline) env.allowRemoteModels = false;
-  else env.allowRemoteModels = true;
+  lmpSetModelMode(offline);
   await checkMtJson(id,offline);
   const heavy = KO_HEAVY.has(pair);
   const opts = {
+    local_files_only: !!offline,
     dtype: "q8",
     progress_callback: (p) => {
       const frac = p && typeof p.progress === "number" ? p.progress : 0;
@@ -355,9 +373,9 @@ async function translateCues(cues, pair) {
   return out;
 }
 
-async function translateTexts(texts, pair) {
+async function translateTexts(texts, pair, offline=false) {
   let pipe;
-  try{pipe=await loadMt(pair);}catch(e){throw Error(pair+" 번역 모델: "+(e.message||e));}
+  try{pipe=await loadMt(pair,offline);}catch(e){throw Error(pair+" 번역 모델: "+(e.message||e));}
   const out = [];
   for (let i = 0; i < texts.length; i++) {
     if (cancelled) throw new Error("cancelled");
@@ -423,7 +441,7 @@ self.onmessage = async (ev) => {
       return;
     }
     if (m.type === "verify") {
-      const prev = env.allowRemoteModels;
+      const prev = env.allowRemoteModels, prevLocal=env.allowLocalModels;
       try {
         if (m.kind === "asr") await loadAsr(m.tier || "fast", true);
         else if (m.kind === "mt") await loadMt(m.pair, true);
@@ -431,7 +449,7 @@ self.onmessage = async (ev) => {
       } catch (e) {
         self.postMessage({ type: "verified", ok: false, id: m.id || m.tier || m.pair, message: (e && e.message) || String(e) });
       } finally {
-        env.allowRemoteModels = prev;
+        env.allowRemoteModels = prev;env.allowLocalModels=prevLocal;
       }
       return;
     }
@@ -460,7 +478,7 @@ self.onmessage = async (ev) => {
     if(m.type==="mangaDirect"){cancelled=false;const texts=await translateMangaDirect(m.texts||[],m.src||"ja");self.postMessage({type:"texts",texts});return;}
     if (m.type === "translateTexts") {
       cancelled = false;
-      const texts = await translateTexts(m.texts || [], resolvePair(m.pair || m.kind));
+      const texts = await translateTexts(m.texts || [], resolvePair(m.pair || m.kind), !!m.offline || self.navigator?.onLine===false);
       self.postMessage({ type: "texts", kind: m.kind || m.pair, texts });
       return;
     }
