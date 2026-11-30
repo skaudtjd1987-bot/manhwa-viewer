@@ -32,55 +32,34 @@ async function getWorker(langs) {
   return worker;
 }
 
-function clusterWords(words, W, H, vertical = false) {
-  const usable = (words || []).filter((w) => {
-    const t = String(w.text || "").trim();
-    if (!t || t.length === 0) return false;
-    const conf = w.confidence == null ? 80 : w.confidence;
-    if (conf < (vertical && /[\u3040-\u30ff\u3400-\u9fff]/.test(t) ? 12 : 30)) return false;
-    const b = w.bbox || {};
-    const w0 = (b.x1 || 0) - (b.x0 || 0), h0 = (b.y1 || 0) - (b.y0 || 0);
-    return w0 > 4 && h0 > 4;
-  });
-  usable.sort((a, b) => (a.bbox.y0 - b.bbox.y0) || (a.bbox.x0 - b.bbox.x0));
-  const groups = [];
-  const used = new Set();
-  for (let i = 0; i < usable.length; i++) {
-    if (used.has(i)) continue;
-    const g = [usable[i]];
-    used.add(i);
-    let changed = true;
-    while (changed) {
-      changed = false;
-      const bb = union(g);
-      const padX = Math.max(24, (bb.x1 - bb.x0) * 0.25);
-      const padY = Math.max(20, (bb.y1 - bb.y0) * 0.45);
-      for (let j = 0; j < usable.length; j++) {
-        if (used.has(j)) continue;
-        const b = usable[j].bbox;
-        if (b.x0 < bb.x1 + padX && b.x1 > bb.x0 - padX && b.y0 < bb.y1 + padY && b.y1 > bb.y0 - padY) {
-          g.push(usable[j]); used.add(j); changed = true;
-        }
-      }
+function clusterWords(words,W,H,vertical=false){
+  const cjk=/[\u3040-\u30ff\u3400-\u9fff]/g;
+  const usable=words.filter(o=>{const t=String(o.text||"").trim(), b=o.bbox||{},w=b.x1-b.x0,h=b.y1-b.y0;return t&&o.confidence>=25&&w>3&&h>3&&w<W*.4&&h<H*.23&&(!vertical||(t.match(cjk)||[]).length>=Math.max(1,Math.ceil(t.replace(/\s/g,"").length*.45)));});
+  const rect=g=>({x0:Math.min(...g.map(o=>o.bbox.x0)),y0:Math.min(...g.map(o=>o.bbox.y0)),x1:Math.max(...g.map(o=>o.bbox.x1)),y1:Math.max(...g.map(o=>o.bbox.y1))});
+  const median=a=>{a=a.slice().sort((x,y)=>x-y);return a[Math.floor(a.length/2)]||12;};
+  const char=median(usable.map(o=>vertical?o.bbox.x1-o.bbox.x0:o.bbox.y1-o.bbox.y0));
+  const maxW=W*.36,maxH=H*.22, gap=Math.max(5,Math.min(char*1.15,W*.023));
+  usable.sort((a,b)=>vertical?b.bbox.x0-a.bbox.x0||a.bbox.y0-b.bbox.y0:a.bbox.y0-b.bbox.y0||a.bbox.x0-b.bbox.x0);
+  const groups=[];
+  for(const o of usable){
+    const b=o.bbox;let best=null,bestD=Infinity;
+    for(const g of groups){
+      const a=rect(g),u=rect([...g,o]);
+      if(u.x1-u.x0>maxW||u.y1-u.y0>maxH||(u.x1-u.x0)*(u.y1-u.y0)>W*H*.055)continue;
+      const dx=Math.max(0,a.x0-b.x1,b.x0-a.x1),dy=Math.max(0,a.y0-b.y1,b.y0-a.y1);
+      const xov=Math.min(a.x1,b.x1)-Math.max(a.x0,b.x0),yov=Math.min(a.y1,b.y1)-Math.max(a.y0,b.y0);
+      const aligned=vertical?((xov>0&&dy<gap)||(yov>Math.min(a.y1-a.y0,b.y1-b.y0)*.35&&dx<gap)):((yov>0&&dx<gap)||(xov>Math.min(a.x1-a.x0,b.x1-b.x0)*.4&&dy<gap));
+      if(aligned&&dx+dy<bestD){best=g;bestD=dx+dy;}
     }
-    groups.push(g);
+    if(best)best.push(o);else groups.push([o]);
   }
-  return groups.map((g) => {
-    const bb = union(g);
-    const texts = g.map((w) => String(w.text || "").trim()).filter(Boolean);
-    const tall = vertical || (bb.y1 - bb.y0) > (bb.x1 - bb.x0) * 1.35;
-    const hasCJK = texts.some((t) => /[\u3040-\u30ff\u3400-\u9fff]/.test(t));
-    if(tall && hasCJK) g.sort((a,b)=>{const dx=b.bbox.x0-a.bbox.x0;const tol=Math.max(5,Math.min(a.bbox.x1-a.bbox.x0,b.bbox.x1-b.bbox.x0)*.5);return Math.abs(dx)>tol?dx:a.bbox.y0-b.bbox.y0;});
-    const ordered=g.map(w=>String(w.text||"").trim()).filter(Boolean);
-    return {
-      x: bb.x0 / W,
-      y: bb.y0 / H,
-      w: (bb.x1 - bb.x0) / W,
-      h: (bb.y1 - bb.y0) / H,
-      text: ordered.join(tall && hasCJK ? "" : " ").replace(/\s+/g, " ").trim(),
-      dir: tall && hasCJK ? "v" : "h",
-    };
-  }).filter((b) => b.text && b.w > (vertical ? 0.004 : 0.015) && b.h > (vertical ? 0.008 : 0.012));
+  return groups.map(g=>{
+    const a=rect(g),pad=Math.max(2,Math.min(char*.25,10));
+    if(vertical)g.sort((a,b)=>Math.abs(a.bbox.x0-b.bbox.x0)>char*.55?b.bbox.x0-a.bbox.x0:a.bbox.y0-b.bbox.y0);
+    else g.sort((a,b)=>Math.abs(a.bbox.y0-b.bbox.y0)>char*.55?a.bbox.y0-b.bbox.y0:a.bbox.x0-b.bbox.x0);
+    const x=Math.max(0,a.x0-pad)/W,y=Math.max(0,a.y0-pad)/H;
+    return {x,y,w:Math.min(1-x,(a.x1+pad)/W-x),h:Math.min(1-y,(a.y1+pad)/H-y),text:g.map(o=>String(o.text).trim()).join(vertical?"":" "),dir:vertical?"v":"h",confidence:g.reduce((s,o)=>s+o.confidence,0)/g.length};
+  }).filter(b=>b.text.length>=2&&b.w*b.h<=.06&&b.w<=.4&&b.h<=.24);
 }
 
 function union(g) {
@@ -121,7 +100,7 @@ function extract(data, W, H, vertical) {
   }
   const valid = o => o && o.bbox && [o.bbox.x0,o.bbox.y0,o.bbox.x1,o.bbox.y1].every(Number.isFinite) && o.bbox.x1>o.bbox.x0 && o.bbox.y1>o.bbox.y0 && String(o.text||"").trim();
   let bubbles = clusterWords(words.filter(valid),W,H,vertical);
-  if (!bubbles.length) bubbles=lines.filter(valid).map(l=>({x:l.bbox.x0/W,y:l.bbox.y0/H,w:(l.bbox.x1-l.bbox.x0)/W,h:(l.bbox.y1-l.bbox.y0)/H,text:l.text.trim(),dir:vertical?"v":"h"}));
+  if (!bubbles.length) bubbles=clusterWords(lines.filter(valid).map(l=>({...l,confidence:l.confidence??40})),W,H,vertical);
   return bubbles.map(b=>{const x=Math.max(0,Math.min(1,b.x)),y=Math.max(0,Math.min(1,b.y));return {...b,x,y,w:Math.min(1-x,b.w),h:Math.min(1-y,b.h)};}).filter(b=>b.w>0&&b.h>0);
 }
 function score(bubbles, japanese) {
@@ -146,9 +125,9 @@ async function recognize(image, langs, width, height) {
   const w=await getWorker(langs||"eng");
   for (const psm of vertical?[3,11,5]:[11,3]) {
     try{consider(await tryPass(w,image,W,H,psm,vertical));}catch(e){if(cancelled)throw e;lastError=e;}
-    if(bestScore>=12)break;
+    if(bestScore>=24 && best.length>=4)break;
   }
-  if(vertical && bestScore<6 && typeof createImageBitmap==="function" && typeof OffscreenCanvas==="function"){
+  if(vertical && (bestScore<24||best.length<4) && typeof createImageBitmap==="function" && typeof OffscreenCanvas==="function"){
     let bmp;
     try {
       prog(30,"만화 컷을 나누어 세로쓰기 재인식");

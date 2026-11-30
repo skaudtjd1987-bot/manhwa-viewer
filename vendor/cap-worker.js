@@ -1,5 +1,5 @@
 /* v21 caption worker: Whisper ASR (tiered) + Marian translation. On-device only. Never censors. */
-import { pipeline, env } from "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2/+esm";
+import { pipeline, env, AutoTokenizer, AutoModelForSeq2SeqLM, PreTrainedTokenizer } from "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2/+esm";
 
 env.allowLocalModels = false;
 env.useBrowserCache = true;
@@ -126,7 +126,7 @@ function resolvePair(pair) {
 async function checkMtJson(id,offline){
   if(!self.caches)return;
   const names=(await caches.keys()).filter(k=>k==="transformers-cache"||k.startsWith("lmp-ml-")||k.startsWith("transformers"));
-  const files=["config.json","generation_config.json","tokenizer.json","tokenizer_config.json","special_tokens_map.json","vocab.json"];
+  const files=["config.json","generation_config.json","tokenizer.json","tokenizer_config.json","special_tokens_map.json","vocab.json","tokenizer_target.json"];
   for(const file of files){
     const url="https://huggingface.co/"+id+"/resolve/main/"+file;
     const broken=[];let good=null;
@@ -149,6 +149,36 @@ async function checkMtJson(id,offline){
   }
 }
 
+async function loadKoTranslator(id,opts,offline){
+  const source=await AutoTokenizer.from_pretrained(id,{local_files_only:!!offline});
+  const url="https://huggingface.co/"+id+"/resolve/main/tokenizer_target.json";
+  let response=null;
+  if(self.caches){
+    for(const name of ["transformers-cache","lmp-ml-v1"]){
+      const cache=await caches.open(name);const hit=await cache.match(url);
+      if(hit){try{const j=JSON.parse(await hit.clone().text());if(j.model){response=hit;break;}}catch(_){}}
+    }
+  }
+  if(!response){
+    if(offline)throw Error("한국어 출력 사전(tokenizer_target.json)이 필요합니다");
+    response=await fetch(url,{cache:"reload"});
+    if(!response.ok)throw Error("한국어 출력 사전 다운로드 실패 "+response.status);
+    const j=JSON.parse(await response.clone().text());if(!j.model)throw Error("한국어 출력 사전 형식 오류");
+    if(self.caches){const cache=await caches.open("transformers-cache");await cache.put(url,response.clone());}
+  }
+  const target=new PreTrainedTokenizer(await response.json(),source.config);
+  const model=await AutoModelForSeq2SeqLM.from_pretrained(id,{...opts,device:"wasm",local_files_only:!!offline});
+  const translate=async(text,gen={})=>{
+    const inputs=source(String(text),{truncation:true,max_length:256});
+    const out=await model.generate({...inputs,max_new_tokens:gen.max_new_tokens||128,num_beams:1,do_sample:false});
+    const decoded=target.batch_decode(out,{skip_special_tokens:true})[0]||"";
+    if(!/[가-힣]/.test(decoded)||/<unk>/.test(decoded))throw Error("한국어 출력 검증 실패");
+    return [{translation_text:decoded}];
+  };
+  try{await translate("Hello. Thank you.",{max_new_tokens:32});}catch(e){try{await model.dispose();}catch(_){}throw e;}
+  return translate;
+}
+
 async function loadMt(pair, offline) {
   pair = resolvePair(pair);
   if (mt[pair]) return mt[pair];
@@ -168,6 +198,7 @@ async function loadMt(pair, offline) {
       prog("mt", frac, name ? ("번역 모델: " + String(name).split("/").pop()) : (pair + " 번역 모델"));
     },
   };
+  if(pair==="en-ko"){mt[pair]=await loadKoTranslator(id,opts,offline);return mt[pair];}
   try {
     const device = asrDevice === "webgpu" && !heavy ? "webgpu" : "wasm";
     mt[pair] = await pipeline("translation", id, { ...opts, device });
