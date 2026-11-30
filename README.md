@@ -13,3 +13,6 @@ Acceptance: build and launch, airplane-mode restart, browse imported images/arch
 
 ## 0.2
 Translation and OCR checkpoint records now use native app-support files with SHA-256 derived names and atomic writes, rather than depending on the custom WebKit origin's IndexedDB. Translation checks actual Apple installed-language availability before execution; language downloads are explicitly prepared. Native SDK compilation remains unverified.
+
+## 0.3 — playback continuity
+Bundled viewer v1.3.15 adds 30-second skips and loaded-item-only resume checkpoints every five seconds while playing. Native Stream Vault adds previous/next saved media, 5/15/30-second jumps, playback rate selection and per-file position checkpoints. Bundled JavaScript syntax checked; Apple SDK build, actual native resume, HLS and device playback remain unverified. Existing iPhone production deployment and main remain untouched.
