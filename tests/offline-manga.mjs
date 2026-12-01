@@ -46,6 +46,7 @@ try {
      }else await c.put(u,r);
    }
  }
+ for(const name of ["vocab.json","target_vocab.json"]){const u="https://huggingface.co/Linguonnx/opus-mt-en-ko-onnx/resolve/main/"+name,r=await fetch(u);if(!r.ok)throw Error("Exact vocab "+name+" HTTP "+r.status);const v=await r.clone().json();console.log("Original vocab",name,Object.keys(v).length,v["</s>"],v["<pad>"],v["<unk>"]);await c.put(u,r);}
  const u="https://tessdata.projectnaptha.com/4.0.0/eng.traineddata.gz",r=await fetch(u);if(!r.ok)throw Error("OCR pack HTTP "+r.status);await c.put(u,r);
  });
  const probe=async()=>{
@@ -96,7 +97,9 @@ try {
    const english=await ask(samples,"ja-en");
    if(english.length!==2||english.some(x=>!/[A-Za-z]/.test(x)||/[\u3040-\u30ff]/.test(x)))throw Error("Japanese-English stage failed: "+JSON.stringify(english));
    await new Promise(r=>setTimeout(r,600));
+   console.log("Japanese-English intermediate",JSON.stringify(english));
    const korean=await ask(english,"en-ko");
+   console.log("Mapped Korean output",JSON.stringify(korean));
    if(korean.length!==2||korean.some(x=>!x||!/[가-힣]/.test(x)||/<unk>|�/.test(x)))throw Error("English-Korean stage failed: "+JSON.stringify(korean));
    if(!/(안녕|감사|고마)/.test(korean[0])||!/(날씨|날|오늘)/.test(korean[1]))throw Error("Unexpected semantic output: "+JSON.stringify(korean));
    return {samples,english,korean};

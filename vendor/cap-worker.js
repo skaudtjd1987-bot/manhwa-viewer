@@ -230,11 +230,20 @@ async function loadKoTranslator(id,opts,offline){
   prog("mt",10,"한국어 ONNX 세션 생성 시작");
   const model=await AutoModelForSeq2SeqLM.from_pretrained(id,{...opts,device:"wasm",local_files_only:!!offline});
   prog("mt",20,"한국어 ONNX 세션 생성 완료");
+  // The ONNX weights use the original Marian release's separate token-ID tables.
+  // Test candidate: remap SentencePiece pieces rather than trusting JSON tokenizer array order.
+  const vocabRoot="https://huggingface.co/Linguonnx/opus-mt-en-ko-onnx/resolve/main/";
+  async function exactVocab(name){
+    const key=vocabRoot+name;
+    let hit=await lmpModelCache.match(key);
+    if(!hit){if(offline)throw Error("원본 어휘 ID 사전 필요: "+name);hit=await fetch(key);if(!hit.ok)throw Error(name+" HTTP "+hit.status);await lmpModelCache.put(key,hit.clone());}
+    const v=await hit.json();if(v["</s>"]!==2||v["<pad>"]!==32000||!Number.isInteger(v["<unk>"])||Object.keys(v).length<30000)throw Error("Marian vocabulary validation failed: "+name);
+    return v;
+  }
+  const sourceVocab=await exactVocab("vocab.json"),targetVocab=await exactVocab("target_vocab.json");
+  const targetPieces=[];for(const [piece,n] of Object.entries(targetVocab))targetPieces[n]=piece;
   const cfg=model.config||{};
-  const eos=lmpTokenId(target,"eos",Array.isArray(cfg.eos_token_id)?cfg.eos_token_id[0]:cfg.eos_token_id);
-  const pad=lmpTokenId(target,"pad",cfg.pad_token_id);
-  const start=cfg.decoder_start_token_id??pad;
-  const unk=lmpTokenId(target,"unk",cfg.unk_token_id);
+  const eos=targetVocab["</s>"],pad=targetVocab["<pad>"],start=cfg.decoder_start_token_id??pad,unk=targetVocab["<unk>"];
   const sourceEos=lmpTokenId(source,"eos",eos);
   const sourcePad=lmpTokenId(source,"pad",pad);
   const sourceUnk=lmpTokenId(source,"unk",cfg.unk_token_id);
@@ -243,7 +252,12 @@ async function loadKoTranslator(id,opts,offline){
     const inputs=source(String(text).trim(),{truncation:true,max_length:128,add_special_tokens:true});
     let last="",normalized;
     try{
-      const ids=lmpNormalizeInput(inputs.input_ids.tolist()[0],inputs.attention_mask?.tolist()[0],sourceEos,sourcePad,sourceUnk);
+      const localIds=lmpNormalizeInput(inputs.input_ids.tolist()[0],inputs.attention_mask?.tolist()[0],sourceEos,sourcePad,sourceUnk);
+      const pieces=localIds.slice(0,-1).map(n=>source.model.vocab[n]);
+      const ids=pieces.map(p=>Object.hasOwn(sourceVocab,p)?sourceVocab[p]:sourceVocab["<unk>"]);
+      if(ids.some(n=>!Number.isInteger(n))||ids.every(n=>n===sourceVocab["<unk>"]))throw Error("원본 영어 어휘 ID 매핑 실패");
+      ids.push(sourceVocab["</s>"]);
+      prog("mt",22,"원본 영어 어휘 매핑 "+pieces.length+"개 · 미지 "+ids.filter(n=>n===sourceVocab["<unk>"]).length+"개");
       normalized={input_ids:new Tensor("int64",BigInt64Array.from(ids,BigInt),[1,ids.length]),attention_mask:new Tensor("int64",BigInt64Array.from(ids,()=>1n),[1,ids.length])};
       if([eos,pad,start].some(n=>!Number.isSafeInteger(n)||n<0))throw Error("한국어 모델 특수 토큰 설정 오류");
       for(const retry of [false,true]){
@@ -253,7 +267,10 @@ async function loadKoTranslator(id,opts,offline){
           const bad=[pad, ...(retry&&unk!==null?[unk]:[])].filter(n=>n!==eos);
           out=await model.generate({...normalized,decoder_start_token_id:start,pad_token_id:pad,eos_token_id:eos,forced_eos_token_id:eos,max_new_tokens:Math.min(64,gen.max_new_tokens||64),num_beams:1,do_sample:false,bad_words_ids:[...new Set(bad)].map(n=>[n]),min_new_tokens:retry?2:0,return_dict_in_generate:false});
           prog("mt",65,"한국어 추론 완료 · 디코더 시작");
-          const result=lmpKoDecode(out.tolist()[0],target,special);
+          const generated=out.tolist()[0].map(Number);if(generated[0]===start)generated.shift();const end=generated.indexOf(eos);if(end>=0)generated.splice(end);const content=generated.filter(n=>n!==pad);
+          const unknown=content.filter(n=>n===unk||typeof targetPieces[n]!=="string").length;
+          const decoded=content.map(n=>targetPieces[n]||"").join("").replace(/▁/g," ").normalize("NFC").trim();
+          const result={text:!unknown&&goodKorean(decoded)?decoded:null,diagnostic:"원본 한국어 어휘 "+content.length+"개 · 미지 "+unknown+"개"};
           if(result.text)return [{translation_text:result.text}];
           last=result.diagnostic;
         }finally{try{out?.dispose?.();}catch(_){}}
