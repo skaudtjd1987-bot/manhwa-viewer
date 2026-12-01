@@ -12,24 +12,24 @@
     "standalone",
     "minimal-ui"
   ],
-  "background_color": "#101a2d",
-  "theme_color": "#101a2d",
+  "background_color": "#0c0f16",
+  "theme_color": "#0c0f16",
   "orientation": "any",
   "icons": [
     {
-      "src": "icons/pocket-v4-192.png",
+      "src": "icons/pocket-v5-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "icons/pocket-v4-512.png",
+      "src": "icons/pocket-v5-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "icons/pocket-v4-512.png",
+      "src": "icons/pocket-v5-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
@@ -43,7 +43,7 @@
       "url": "./?go=continue",
       "icons": [
         {
-          "src": "icons/pocket-v4-192.png",
+          "src": "icons/pocket-v5-192.png",
           "sizes": "192x192",
           "type": "image/png"
         }
@@ -56,7 +56,7 @@
       "url": "./?go=music",
       "icons": [
         {
-          "src": "icons/pocket-v4-192.png",
+          "src": "icons/pocket-v5-192.png",
           "sizes": "192x192",
           "type": "image/png"
         }
@@ -69,7 +69,7 @@
       "url": "./?go=search",
       "icons": [
         {
-          "src": "icons/pocket-v4-192.png",
+          "src": "icons/pocket-v5-192.png",
           "sizes": "192x192",
           "type": "image/png"
         }
