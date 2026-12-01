@@ -1,5 +1,5 @@
 /* v21 caption worker: Whisper ASR (tiered) + Marian translation. On-device only. Never censors. */
-import { pipeline, env, AutoTokenizer, AutoModelForSeq2SeqLM, PreTrainedTokenizer } from "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2/+esm";
+import { pipeline, env, AutoTokenizer, AutoModelForSeq2SeqLM, PreTrainedTokenizer, Tensor } from "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2/+esm";
 
 env.allowLocalModels = false;
 env.useBrowserCache = true;
@@ -179,13 +179,33 @@ async function checkMtJson(id,offline){
   }
 }
 
-function lmpKoDecode(ids,target){
- const content=ids.map(Number).filter(n=>n!==32000&&n!==2);
- const unknown=content.filter(n=>n===0||!Number.isInteger(n)||n<0||n>=32001).length;
- const pieces=content.map(n=>target.model.vocab[n]);
+function lmpTokenId(tok,name,fallback){
+ const direct=tok?.[name+"_token_id"];
+ const token=tok?.[name+"_token"]||({eos:"</s>",pad:"<pad>",unk:"<unk>"})[name];
+ const mapped=tok?.model?.tokens_to_ids?.get?.(token);
+ for(const value of [direct,mapped,fallback])if(value!==null&&value!==undefined&&Number.isSafeInteger(Number(value))&&Number(value)>=0)return Number(value);
+ return null;
+}
+function lmpNormalizeInput(ids,mask,eos,pad,unk){
+ if(!Number.isSafeInteger(eos)||eos<0)throw Error("원문 EOS 설정을 찾지 못했습니다");
+ let body=ids.map(Number).filter((n,i)=>!mask||Number(mask[i])===1);
+ while(body.length&& (body.at(-1)===eos||(pad!==null&&body.at(-1)===pad)))body.pop();
+ body=body.slice(0,127);
+ if(!body.length||body.every(n=>n===unk||n===pad||n===eos))throw Error("원문 토큰 변환 실패");
+ if(body.some(n=>!Number.isSafeInteger(n)||n<0))throw Error("잘못된 원문 토큰");
+ return [...body,eos];
+}
+function lmpKoDecode(ids,target,special){
+ const content=ids.map(Number);
+ if(content[0]===special.start)content.shift();
+ const end=content.indexOf(special.eos);
+ if(end>=0)content.splice(end);
+ const tokens=content.filter(n=>n!==special.pad);
+ const pieces=tokens.map(n=>target.model.vocab[n]);
+ const unknown=tokens.filter((n,i)=>n===special.unk||!Number.isSafeInteger(n)||n<0||typeof pieces[i]!=="string").length;
  const clean=s=>String(s||"").normalize("NFC").trim();
- const candidates=[clean(target.decode(content,{skip_special_tokens:false,clean_up_tokenization_spaces:false})),clean(pieces.every(p=>typeof p==="string")?pieces.join("").replace(/▁/g," "):"")];
- return {text:candidates.find(s=>!unknown&&goodKorean(s)&&!/<(?:unk|pad|\/s)>/.test(s))||null,diagnostic:"토큰 "+content.length+"개 · 미지/범위 오류 "+unknown+"개 · 한글 "+Math.max(...candidates.map(s=>(s.match(/[가-힣]/g)||[]).length))+"자"};
+ const candidates=[clean(target.decode(tokens,{skip_special_tokens:false,clean_up_tokenization_spaces:false})),clean(pieces.every(p=>typeof p==="string")?pieces.join("").replace(/▁/g," "):"")];
+ return {text:candidates.find(s=>!unknown&&goodKorean(s)&&!/<(?:unk|pad|\/s)>/.test(s))||null,diagnostic:"토큰 "+tokens.length+"개 · 미지/범위 오류 "+unknown+"개 · 한글 "+Math.max(...candidates.map(s=>(s.match(/[가-힣]/g)||[]).length))+"자"};
 }
 async function loadKoTranslator(id,opts,offline){
   const source=await AutoTokenizer.from_pretrained(id,{local_files_only:!!offline});
@@ -206,25 +226,35 @@ async function loadKoTranslator(id,opts,offline){
   }
   const target=new PreTrainedTokenizer(await response.json(),source.config);
   const model=await AutoModelForSeq2SeqLM.from_pretrained(id,{...opts,device:"wasm",local_files_only:!!offline});
+  const cfg=model.config||{};
+  const eos=lmpTokenId(target,"eos",Array.isArray(cfg.eos_token_id)?cfg.eos_token_id[0]:cfg.eos_token_id);
+  const pad=lmpTokenId(target,"pad",cfg.pad_token_id);
+  const start=cfg.decoder_start_token_id??pad;
+  const unk=lmpTokenId(target,"unk",cfg.unk_token_id);
+  const sourceEos=lmpTokenId(source,"eos",eos);
+  const sourcePad=lmpTokenId(source,"pad",pad);
+  const sourceUnk=lmpTokenId(source,"unk",cfg.unk_token_id);
+  const special={eos,pad,start,unk};
   const translate=async(text,gen={})=>{
-    const inputs=source(String(text).trim(),{truncation:true,max_length:128});
-    let last="";
+    const inputs=source(String(text).trim(),{truncation:true,max_length:128,add_special_tokens:true});
+    let last="",normalized;
     try{
-      const inIds=inputs.input_ids.tolist()[0].map(Number);
-      if(inIds.at(-1)!==2)throw Error("영어 입력 EOS 토큰 누락");
-      if(inIds.every(n=>n===0||n===2||n===32000))throw Error("영어 입력 토큰 변환 실패");
+      const ids=lmpNormalizeInput(inputs.input_ids.tolist()[0],inputs.attention_mask?.tolist()[0],sourceEos,sourcePad,sourceUnk);
+      normalized={input_ids:new Tensor("int64",BigInt64Array.from(ids,BigInt),[1,ids.length]),attention_mask:new Tensor("int64",BigInt64Array.from(ids,()=>1n),[1,ids.length])};
+      if([eos,pad,start].some(n=>!Number.isSafeInteger(n)||n<0))throw Error("한국어 모델 특수 토큰 설정 오류");
       for(const retry of [false,true]){
         let out;
         try{
           prog("mt",retry?45:25,retry?"한국어 출력 재추론":"한국어 토큰 생성");
-          out=await model.generate({...inputs,decoder_start_token_id:32000,pad_token_id:32000,eos_token_id:2,forced_eos_token_id:2,max_new_tokens:Math.min(64,gen.max_new_tokens||64),num_beams:1,do_sample:false,bad_words_ids:retry?[[32000],[0]]:[[32000]],min_new_tokens:retry?2:0,return_dict_in_generate:false});
-          const result=lmpKoDecode(out.tolist()[0],target);
+          const bad=[pad, ...(retry&&unk!==null?[unk]:[])].filter(n=>n!==eos);
+          out=await model.generate({...normalized,decoder_start_token_id:start,pad_token_id:pad,eos_token_id:eos,forced_eos_token_id:eos,max_new_tokens:Math.min(64,gen.max_new_tokens||64),num_beams:1,do_sample:false,bad_words_ids:[...new Set(bad)].map(n=>[n]),min_new_tokens:retry?2:0,return_dict_in_generate:false});
+          const result=lmpKoDecode(out.tolist()[0],target,special);
           if(result.text)return [{translation_text:result.text}];
           last=result.diagnostic;
         }finally{try{out?.dispose?.();}catch(_){}}
       }
       throw Error("영어→한국어 출력 검증 실패 · "+last);
-    }finally{for(const t of Object.values(inputs)){try{t?.dispose?.();}catch(_){}}}
+    }finally{for(const t of [...Object.values(inputs),...Object.values(normalized||{})]){try{t?.dispose?.();}catch(_){}}}
   };
   translate.dispose=()=>model.dispose();
   return translate;
