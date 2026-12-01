@@ -208,7 +208,9 @@ function lmpKoDecode(ids,target,special){
  return {text:candidates.find(s=>!unknown&&goodKorean(s)&&!/<(?:unk|pad|\/s)>/.test(s))||null,diagnostic:"토큰 "+tokens.length+"개 · 미지/범위 오류 "+unknown+"개 · 한글 "+Math.max(...candidates.map(s=>(s.match(/[가-힣]/g)||[]).length))+"자"};
 }
 async function loadKoTranslator(id,opts,offline){
+  prog("mt",3,"원문 토크나이저 로딩");
   const source=await AutoTokenizer.from_pretrained(id,{local_files_only:!!offline});
+  prog("mt",5,"한국어 출력 사전 로딩");
   const url="https://huggingface.co/"+id+"/resolve/main/tokenizer_target.json";
   let response=null;
   if(self.caches){
@@ -225,7 +227,9 @@ async function loadKoTranslator(id,opts,offline){
     if(self.caches){const cache=await caches.open("transformers-cache");await cache.put(url,response.clone());}
   }
   const target=new PreTrainedTokenizer(await response.json(),source.config);
+  prog("mt",10,"한국어 ONNX 세션 생성 시작");
   const model=await AutoModelForSeq2SeqLM.from_pretrained(id,{...opts,device:"wasm",local_files_only:!!offline});
+  prog("mt",20,"한국어 ONNX 세션 생성 완료");
   const cfg=model.config||{};
   const eos=lmpTokenId(target,"eos",Array.isArray(cfg.eos_token_id)?cfg.eos_token_id[0]:cfg.eos_token_id);
   const pad=lmpTokenId(target,"pad",cfg.pad_token_id);
@@ -248,6 +252,7 @@ async function loadKoTranslator(id,opts,offline){
           prog("mt",retry?45:25,retry?"한국어 출력 재추론":"한국어 토큰 생성");
           const bad=[pad, ...(retry&&unk!==null?[unk]:[])].filter(n=>n!==eos);
           out=await model.generate({...normalized,decoder_start_token_id:start,pad_token_id:pad,eos_token_id:eos,forced_eos_token_id:eos,max_new_tokens:Math.min(64,gen.max_new_tokens||64),num_beams:1,do_sample:false,bad_words_ids:[...new Set(bad)].map(n=>[n]),min_new_tokens:retry?2:0,return_dict_in_generate:false});
+          prog("mt",65,"한국어 추론 완료 · 디코더 시작");
           const result=lmpKoDecode(out.tolist()[0],target,special);
           if(result.text)return [{translation_text:result.text}];
           last=result.diagnostic;
