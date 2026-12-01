@@ -113,7 +113,7 @@ function asrGenerateOpts(language, vocab) {
   };
 }
 
-async function loadAsr(tier, offline) {
+async function loadAsr(tier, offline=true) {
   const t = ASR[tier] || ASR.accurate;
   const key = t.id + ":" + t.dtype;
   if (asr && asrKey === key) return asr;
@@ -207,7 +207,7 @@ async function loadKoTranslator(id,opts,offline){
   return translate;
 }
 
-async function loadMt(pair, offline) {
+async function loadMt(pair, offline=true) {
   pair = resolvePair(pair);
   if (mt[pair]) return mt[pair];
   for(const key of Object.keys(mt)){try{await mt[key]?.dispose?.();}catch(_){}delete mt[key];}
@@ -386,7 +386,7 @@ async function translateCues(cues, pair) {
   return out;
 }
 
-async function translateTexts(texts, pair, offline=false) {
+async function translateTexts(texts, pair, offline=true) {
   let pipe;
   try{pipe=await loadMt(pair,offline);}catch(e){throw Error(pair+" 번역 모델: "+(e.message||e));}
   const out = [];
@@ -449,7 +449,7 @@ self.onmessage = async (ev) => {
       return;
     }
     if (m.type === "warmup") {
-      await loadAsr(m.tier || "accurate", !!m.offline);
+      await loadAsr(m.tier || "accurate", m.offline!==false);
       self.postMessage({ type: "ready", device: asrDevice, model: (ASR[m.tier || "accurate"] || ASR.accurate).id });
       return;
     }
@@ -491,7 +491,7 @@ self.onmessage = async (ev) => {
     if(m.type==="mangaDirect"){cancelled=false;const texts=await translateMangaDirect(m.texts||[],m.src||"ja");self.postMessage({type:"texts",texts});return;}
     if (m.type === "translateTexts") {
       cancelled = false;
-      const texts = await translateTexts(m.texts || [], resolvePair(m.pair || m.kind), !!m.offline || self.navigator?.onLine===false);
+      const texts = await translateTexts(m.texts || [], resolvePair(m.pair || m.kind), m.offline!==false || self.navigator?.onLine===false);
       self.postMessage({ type: "texts", kind: m.kind || m.pair, texts });
       return;
     }
