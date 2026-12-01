@@ -183,6 +183,36 @@ async function recognize(image, langs, width, height) {
       consider(found);
     }catch(e){if(cancelled)throw e;lastError=e;}finally{if(bmp&&bmp.close)bmp.close();}
   }
+  // Re-read uncertain dialogue regions at higher local resolution, sequentially.
+  if(vertical && typeof createImageBitmap==="function" && typeof OffscreenCanvas==="function"){
+    let bmp;
+    try{
+      bmp=await createImageBitmap(image);
+      const candidates=best.filter(b=>!b.kind&&b.confidence<78&&b.w*b.h<.045).sort((a,b)=>a.confidence-b.confidence).slice(0,8);
+      for(const b of candidates){
+        if(cancelled)throw Error("cancelled");
+        const pad=Math.max(5,Math.round(W*.008));
+        const x=Math.max(0,Math.floor(b.x*W)-pad),y=Math.max(0,Math.floor(b.y*H)-pad);
+        const tw=Math.min(W-x,Math.ceil(b.w*W)+2*pad),th=Math.min(H-y,Math.ceil(b.h*H)+2*pad);
+        if(tw<8||th<8)continue;
+        const scale=Math.min(2.5,900/Math.max(tw,th)),cw=Math.max(1,Math.round(tw*scale)),ch=Math.max(1,Math.round(th*scale));
+        const cv=new OffscreenCanvas(cw,ch);
+        let tile;
+        try{
+          const ctx=cv.getContext("2d",{willReadFrequently:true});
+          ctx.drawImage(bmp,x,y,tw,th,0,0,cw,ch);
+          const im=ctx.getImageData(0,0,cw,ch);
+          for(let i=0;i<im.data.length;i+=4){const g=Math.max(0,Math.min(255,((im.data[i]*.299+im.data[i+1]*.587+im.data[i+2]*.114)-128)*1.35+128));im.data[i]=im.data[i+1]=im.data[i+2]=g;}
+          ctx.putImageData(im,0,0);tile=await cv.convertToBlob({type:"image/png"});
+        }finally{cv.width=1;cv.height=1;}
+        const arr=await tryPass(w,tile,cw,ch,5,true);
+        const candidate=arr.sort((a,b)=>score([b],true)-score([a],true))[0];
+        if(candidate&&candidate.confidence>=b.confidence+8&&candidate.text.length>=Math.max(2,b.text.length*.7)&&candidate.text.length<=b.text.length*1.6&&score([candidate],true)>score([b],true)){
+          const i=best.indexOf(b);if(i>=0)best[i]={...b,text:candidate.text,confidence:candidate.confidence};
+        }
+      }
+    }catch(e){if(cancelled)throw e;lastError=e;}finally{if(bmp&&bmp.close)bmp.close();}
+  }
   if(vertical){
     try{prog(35,"가로 글자·효과음·큰 글자 인식");const h=await getWorker("jpn");const extra=await tryPass(h,image,W,H,11,false);if(bestScore<6)consider(extra);else best=mergeDisplay(best,extra.filter(b=>b.confidence>=60));}catch(e){if(cancelled)throw e;lastError=e;}
   }
