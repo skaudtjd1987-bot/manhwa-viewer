@@ -1,5 +1,5 @@
 /* LUNERA MULTIPLAYER service worker: cache-first, versioned, engine precache with progress */
-const CACHE_VERSION = "lmx-pwa-v2308";
+const CACHE_VERSION = "lmx-pwa-v2309";
 const AI_RUNTIME_CACHE="lmp-ml-runtime-v1";
 let aiOfflineUntil=0;
 self.addEventListener("message",event=>{if(event.data?.type!=="lmp-ai-offline-test")return;aiOfflineUntil=event.data.enabled?Date.now()+20*60*1000:0;event.ports[0]?.postMessage({ok:true,enabled:aiOfflineUntil>0});});
@@ -17,9 +17,9 @@ const APP_ASSETS = [
   "./manifest.webmanifest",
   "./lunera-catalog.json",
   "./fonts/PretendardSub.woff2",
-  "./icons/studio-v6-180.png",
-  "./icons/studio-v6-192.png",
-  "./icons/studio-v6-512.png",
+  "./icons/studio-v7-180.png",
+  "./icons/studio-v7-192.png",
+  "./icons/studio-v7-512.png",
   "./vendor/cap-worker.js",
   "./vendor/ocr-worker.js",
 ];
