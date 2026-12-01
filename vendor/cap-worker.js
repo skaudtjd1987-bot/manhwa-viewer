@@ -6,8 +6,19 @@ env.useBrowserCache = true;
 env.allowRemoteModels = true;
 // Read previously prepared model packs from either cache without network fallback.
 function lmpFullModelResponse(r){return !!r&&r.status===200&&!r.headers.get("content-range");}
+/* LUNERA model file store */
+async function lmpModelFileHandle(url,create=false){
+ if(typeof url!=="string"||!/^https:\/\/huggingface\.co\/[^?#]+\.onnx$/.test(url)||!navigator.storage?.getDirectory||!crypto.subtle)return null;
+ const key=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(url))),v=>v.toString(16).padStart(2,"0")).join("")+".onnx";
+ const root=await navigator.storage.getDirectory(),dir=await root.getDirectoryHandle("lmp-model-files-v1",{create});
+ return {dir,key,handle:await dir.getFileHandle(key,{create})};
+}
+async function lmpReadModelFile(url){
+ try{const h=await lmpModelFileHandle(url);if(!h)return null;const f=await h.handle.getFile();if(!f.size||new Uint8Array(await f.slice(0,1).arrayBuffer())[0]!==8)return null;return new Response(f,{headers:{"Content-Type":"application/octet-stream","Content-Length":String(f.size)}});}catch(_){return null;}
+}
 const lmpModelCache = {
   async match(key){
+    const disk=await lmpReadModelFile(key);if(disk)return disk;
     if(!self.caches)return undefined;
     for(const name of ["transformers-cache","lmp-ml-v1"]){
       try{const c=await caches.open(name),r=await c.match(key);if(lmpFullModelResponse(r))return r;}catch(_){}
