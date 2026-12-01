@@ -1,0 +1,25 @@
+name: Build local LUNERA character tarot asset pack
+on:
+  push:
+    branches: [lunera-tarot-recovery]
+    paths: ['.github/workflows/tarot-assets.yml','tests/tarot-assets.py']
+permissions:
+  contents: write
+jobs:
+  assets:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: lunera-tarot-recovery
+      - run: python3 -m pip install Pillow
+      - run: python3 tests/tarot-assets.py
+      - run: |
+          git config user.name "LUNERA asset pipeline"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/fate
+          if ! git diff --cached --quiet; then
+            git commit -m "Cache official LUNERA character artwork for offline tarot"
+            git push origin HEAD:lunera-tarot-recovery
+          fi
