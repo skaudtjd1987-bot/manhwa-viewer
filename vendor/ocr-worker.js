@@ -38,7 +38,7 @@ async function getWorker(langs) {
 
 function clusterWords(words,W,H,vertical=false){
   const cjk=/[\u3040-\u30ff\u3400-\u9fff]/g;
-  const usable=words.filter(o=>{if(mangaSfx(o.text))return false;const t=String(o.text||"").trim(), b=o.bbox||{},w=b.x1-b.x0,h=b.y1-b.y0;return t&&o.confidence>=25&&w>3&&h>3&&w<W*.4&&h<H*.23&&(!vertical||(t.match(cjk)||[]).length>=Math.max(1,Math.ceil(t.replace(/\s/g,"").length*.45)));});
+  const usable=words.filter(o=>{if(mangaSfx(o.text))return false;const t=String(o.text||"").trim(), b=o.bbox||{},w=b.x1-b.x0,h=b.y1-b.y0;return t&&o.confidence>=(vertical?45:35)&&w>3&&h>3&&w<W*.4&&h<H*.23&&(!vertical||(t.match(cjk)||[]).length>=Math.max(1,Math.ceil(t.replace(/\s/g,"").length*.45)));});
   const rect=g=>({x0:Math.min(...g.map(o=>o.bbox.x0)),y0:Math.min(...g.map(o=>o.bbox.y0)),x1:Math.max(...g.map(o=>o.bbox.x1)),y1:Math.max(...g.map(o=>o.bbox.y1))});
   const median=a=>{a=a.slice().sort((x,y)=>x-y);return a[Math.floor(a.length/2)]||12;};
   const char=median(usable.map(o=>vertical?o.bbox.x1-o.bbox.x0:o.bbox.y1-o.bbox.y0));
@@ -63,7 +63,7 @@ function clusterWords(words,W,H,vertical=false){
     else g.sort((a,b)=>Math.abs(a.bbox.y0-b.bbox.y0)>char*.55?a.bbox.y0-b.bbox.y0:a.bbox.x0-b.bbox.x0);
     const x=Math.max(0,a.x0-pad)/W,y=Math.max(0,a.y0-pad)/H;
     return {x,y,w:Math.min(1-x,(a.x1+pad)/W-x),h:Math.min(1-y,(a.y1+pad)/H-y),text:g.map(o=>String(o.text).trim()).join(vertical?"":" "),dir:vertical?"v":"h",confidence:g.reduce((s,o)=>s+o.confidence,0)/g.length};
-  }).filter(b=>b.text.length>=2&&b.w*b.h<=.06&&b.w<=.4&&b.h<=.24);
+  }).filter(b=>b.text.length>=2&&b.confidence>=40&&b.w*b.h<=.06&&b.w<=.4&&b.h<=.24);
 }
 
 function union(g) {
@@ -129,10 +129,14 @@ function extract(data, W, H, vertical) {
   if (!bubbles.length) bubbles=clusterWords(lines.filter(valid).map(l=>({...l,confidence:l.confidence??40})),W,H,vertical);
   return mergeDisplay(bubbles,display).map(b=>{const x=Math.max(0,Math.min(1,b.x)),y=Math.max(0,Math.min(1,b.y));return {...b,x,y,w:Math.min(1-x,b.w),h:Math.min(1-y,b.h)};}).filter(b=>b.w>0&&b.h>0);
 }
-function score(bubbles, japanese) {
-  const s=bubbles.map(b=>b.text).join("");
-  return japanese ? (s.match(/[\u3040-\u30ff\u3400-\u9fff]/g)||[]).length : (s.match(/[\p{L}\p{N}]/gu)||[]).length;
+function score(bubbles,japanese){
+  return bubbles.reduce((sum,b)=>{
+    const t=String(b.text||"").replace(/\s/g,""), n=(t.match(japanese?/[\u3040-\u30ff\u3400-\u9fff]/g:/[\p{L}\p{N}]/gu)||[]).length;
+    const conf=Math.max(0,Math.min(100,Number(b.confidence)||0));
+    return sum+Math.min(n,40)*Math.max(0,(conf-30)/70)**2;
+  },0);
 }
+function strongRegions(bubbles){return bubbles.filter(b=>b.confidence>=65&&String(b.text||"").length>=2).length;}
 async function pass(w,image,W,H,psm,vertical){
   if(cancelled) throw Error("cancelled");
   await w.setParameters({tessedit_pageseg_mode:String(psm)});
@@ -151,9 +155,9 @@ async function recognize(image, langs, width, height) {
   const w=await getWorker(langs||"eng");
   for (const psm of vertical?[3,11,5]:[11,3]) {
     try{consider(await tryPass(w,image,W,H,psm,vertical));}catch(e){if(cancelled)throw e;lastError=e;}
-    if(bestScore>=24 && best.length>=4)break;
+    if(bestScore>=24 && strongRegions(best)>=4)break;
   }
-  if(vertical && (bestScore<24||best.length<4) && typeof createImageBitmap==="function" && typeof OffscreenCanvas==="function"){
+  if(vertical && (bestScore<24||strongRegions(best)<4) && typeof createImageBitmap==="function" && typeof OffscreenCanvas==="function"){
     let bmp;
     try {
       prog(30,"만화 컷을 나누어 세로쓰기 재인식");
@@ -173,14 +177,14 @@ async function recognize(image, langs, width, height) {
         for(const b of out){
           const p={...b,x:(x+b.x*tw)/W,y:(y+b.y*th)/H,w:b.w*tw/W,h:b.h*th/H};
           if(!/^[\s\u3040-\u30ff\u3400-\u9fff\u3000-\u303f！？。、・ー…0-9]+$/.test(p.text)||p.text.length<2)continue;
-          if(!found.some(q=>q.text===p.text&&Math.abs(q.x-p.x)<.06&&Math.abs(q.y-p.y)<.06))found.push(p);
+          const idx=found.findIndex(q=>overlap(q,p)/Math.max(.000001,Math.min(q.w*q.h,p.w*p.h))>.65);if(idx<0)found.push(p);else if(score([p],true)>score([found[idx]],true))found[idx]=p;
         }
       }
-      if(found.length>=3&&score(found,true)>=Math.max(8,bestScore*.55)){best=found;bestScore=score(found,true);}else consider(found);
+      consider(found);
     }catch(e){if(cancelled)throw e;lastError=e;}finally{if(bmp&&bmp.close)bmp.close();}
   }
   if(vertical){
-    try{prog(35,"가로 글자·효과음·큰 글자 인식");const h=await getWorker("jpn");const extra=await tryPass(h,image,W,H,11,false);if(bestScore<6)consider(extra);else best=mergeDisplay(best,extra.filter(b=>b.kind==="effect"||b.kind==="display"||mangaSfx(b.text)));}catch(e){if(cancelled)throw e;lastError=e;}
+    try{prog(35,"가로 글자·효과음·큰 글자 인식");const h=await getWorker("jpn");const extra=await tryPass(h,image,W,H,11,false);if(bestScore<6)consider(extra);else best=mergeDisplay(best,extra.filter(b=>b.confidence>=60));}catch(e){if(cancelled)throw e;lastError=e;}
   }
   if(!completed&&lastError)throw lastError;
   return best.sort((a,b)=>Math.abs(a.y-b.y)>.10?a.y-b.y:vertical?b.x-a.x:a.x-b.x);
