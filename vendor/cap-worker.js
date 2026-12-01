@@ -179,6 +179,14 @@ async function checkMtJson(id,offline){
   }
 }
 
+function lmpKoDecode(ids,target){
+ const content=ids.map(Number).filter(n=>n!==32000&&n!==2);
+ const unknown=content.filter(n=>n===0||!Number.isInteger(n)||n<0||n>=32001).length;
+ const pieces=content.map(n=>target.model.vocab[n]);
+ const clean=s=>String(s||"").normalize("NFC").trim();
+ const candidates=[clean(target.decode(content,{skip_special_tokens:false,clean_up_tokenization_spaces:false})),clean(pieces.every(p=>typeof p==="string")?pieces.join("").replace(/▁/g," "):"")];
+ return {text:candidates.find(s=>!unknown&&goodKorean(s)&&!/<(?:unk|pad|\/s)>/.test(s))||null,diagnostic:"토큰 "+content.length+"개 · 미지/범위 오류 "+unknown+"개 · 한글 "+Math.max(...candidates.map(s=>(s.match(/[가-힣]/g)||[]).length))+"자"};
+}
 async function loadKoTranslator(id,opts,offline){
   const source=await AutoTokenizer.from_pretrained(id,{local_files_only:!!offline});
   const url="https://huggingface.co/"+id+"/resolve/main/tokenizer_target.json";
@@ -199,10 +207,24 @@ async function loadKoTranslator(id,opts,offline){
   const target=new PreTrainedTokenizer(await response.json(),source.config);
   const model=await AutoModelForSeq2SeqLM.from_pretrained(id,{...opts,device:"wasm",local_files_only:!!offline});
   const translate=async(text,gen={})=>{
-    const inputs=source(String(text),{truncation:true,max_length:128});
-    let out,decoded;try{out=await model.generate({...inputs,max_new_tokens:Math.min(64,gen.max_new_tokens||64),num_beams:1,do_sample:false});decoded=target.batch_decode(out,{skip_special_tokens:true})[0]||"";}finally{for(const t of Object.values(inputs)){try{t?.dispose?.();}catch(_){}}try{out?.dispose?.();}catch(_){}}
-    if(!/[가-힣]/.test(decoded)||/<unk>/.test(decoded))throw Error("한국어 출력 검증 실패");
-    return [{translation_text:decoded}];
+    const inputs=source(String(text).trim(),{truncation:true,max_length:128});
+    let last="";
+    try{
+      const inIds=inputs.input_ids.tolist()[0].map(Number);
+      if(inIds.at(-1)!==2)throw Error("영어 입력 EOS 토큰 누락");
+      if(inIds.every(n=>n===0||n===2||n===32000))throw Error("영어 입력 토큰 변환 실패");
+      for(const retry of [false,true]){
+        let out;
+        try{
+          prog("mt",retry?45:25,retry?"한국어 출력 재추론":"한국어 토큰 생성");
+          out=await model.generate({...inputs,decoder_start_token_id:32000,pad_token_id:32000,eos_token_id:2,forced_eos_token_id:2,max_new_tokens:Math.min(64,gen.max_new_tokens||64),num_beams:1,do_sample:false,bad_words_ids:retry?[[32000],[0]]:[[32000]],min_new_tokens:retry?2:0,return_dict_in_generate:false});
+          const result=lmpKoDecode(out.tolist()[0],target);
+          if(result.text)return [{translation_text:result.text}];
+          last=result.diagnostic;
+        }finally{try{out?.dispose?.();}catch(_){}}
+      }
+      throw Error("영어→한국어 출력 검증 실패 · "+last);
+    }finally{for(const t of Object.values(inputs)){try{t?.dispose?.();}catch(_){}}}
   };
   translate.dispose=()=>model.dispose();
   return translate;
