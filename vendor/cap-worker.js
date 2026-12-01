@@ -444,7 +444,7 @@ async function translateCues(cues, pair) {
   return out;
 }
 
-async function translateTexts(texts, pair, offline=true) {
+async function translateTexts(texts, pair, offline=true, mangaPartial=false) {
   let pipe;
   try{pipe=await loadMt(pair,offline);}catch(e){throw Error(pair+" 번역 모델: "+(e.message||e));}
   const out = [];
@@ -455,9 +455,9 @@ async function translateTexts(texts, pair, offline=true) {
     try {
       const r = await pipe(src, { max_new_tokens: 160 });
       const item = Array.isArray(r) ? r[0] : r;
-      text = (item && (item.translation_text || item.text)) || src;
-    } catch (e) { throw Error("번역 추론 실패: "+(e.message||e)); }
-    out.push(String(text).trim() || src);
+      text = (item && (item.translation_text || item.text)) || (mangaPartial?"":src);
+    } catch (e) { if(!mangaPartial||cancelled||e.message==="cancelled")throw Error("번역 추론 실패: "+(e.message||e));out.push(null);continue; }
+    out.push(String(text).trim() || (mangaPartial?null:src));
   }
   return out;
 }
@@ -549,7 +549,7 @@ self.onmessage = async (ev) => {
     if(m.type==="mangaDirect"){cancelled=false;const texts=await translateMangaDirect(m.texts||[],m.src||"ja");self.postMessage({type:"texts",texts});return;}
     if (m.type === "translateTexts") {
       cancelled = false;
-      const texts = await translateTexts(m.texts || [], resolvePair(m.pair || m.kind), m.offline!==false || self.navigator?.onLine===false);
+      const texts = await translateTexts(m.texts || [], resolvePair(m.pair || m.kind), m.offline!==false || self.navigator?.onLine===false, m.mangaPartial===true);
       self.postMessage({ type: "texts", kind: m.kind || m.pair, texts });
       return;
     }
