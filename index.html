@@ -12,9 +12,9 @@
 <meta name="format-detection" content="telephone=no">
 <title>LUNERA VIEWER</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icons/pocket-v2-180.png" sizes="180x180">
-<link rel="icon" type="image/png" href="icons/pocket-v2-192.png" sizes="192x192">
-<link rel="icon" type="image/png" href="icons/pocket-v2-512.png" sizes="512x512">
+<link rel="apple-touch-icon" href="icons/pocket-v3-180.png" sizes="180x180">
+<link rel="icon" type="image/png" href="icons/pocket-v3-192.png" sizes="192x192">
+<link rel="icon" type="image/png" href="icons/pocket-v3-512.png" sizes="512x512">
 <style>
 :root {
   --bg: #000;
@@ -2477,9 +2477,9 @@ button, .chip, .seg button, .lib-tab { touch-action: manipulation; }
 
 
 #lmpAtlas .lmp-atlas-hero .lmp-moon{display:none}
-#lmpAtlas .lmp-atlas-hero:after{content:"";position:absolute;right:4%;top:50%;transform:translateY(-50%);width:clamp(72px,18vw,170px);aspect-ratio:1;background:url("icons/pocket-v2-192.png") center/cover;border-radius:24%;box-shadow:0 12px 28px #0005;pointer-events:none}
+#lmpAtlas .lmp-atlas-hero:after{content:"";position:absolute;right:4%;top:50%;transform:translateY(-50%);width:clamp(72px,18vw,170px);aspect-ratio:1;background:url("icons/pocket-v3-192.png") center/cover;border-radius:24%;box-shadow:0 12px 28px #0005;pointer-events:none}
 #lmpAtlas .lmp-atlas-hero>div{max-width:72%}
-#v19Splash .mark{background:url("icons/pocket-v2-192.png") center/cover!important}
+#v19Splash .mark{background:url("icons/pocket-v3-192.png") center/cover!important}
 #v19Splash .mark b{visibility:hidden}
 .lmx-workspace{display:flex;gap:8px;margin:12px 0;flex-wrap:wrap}
 .lmx-workspace button{flex:1;min-width:0;min-height:44px;padding:8px 5px;background:#192839;color:#d5e0eb;border:1px solid #95b2b05a;border-radius:10px;font:inherit;font-size:13px}
@@ -10446,7 +10446,7 @@ function bgmUpdateMediaSession() {
   const t = bgm.cur;
   if (!t || !("mediaSession" in navigator)) return;
   try {
-    const art = t.cover ? [{ src: bgmAbs(t.cover), sizes: t.kind === "builtin" ? "256x256" : "512x512", type: /\.png/i.test(t.cover) ? "image/png" : "image/jpeg" }] : [{ src: bgmAbs("icons/pocket-v2-512.png"), sizes: "512x512", type: "image/png" }];
+    const art = t.cover ? [{ src: bgmAbs(t.cover), sizes: t.kind === "builtin" ? "256x256" : "512x512", type: /\.png/i.test(t.cover) ? "image/png" : "image/jpeg" }] : [{ src: bgmAbs("icons/pocket-v3-512.png"), sizes: "512x512", type: "image/png" }];
     navigator.mediaSession.metadata = new MediaMetadata({ title: t.title, artist: t.kind === "local" ? "내 음원" : BGM_ARTIST, album: t.album || "LUNERA VIEWER BGM", artwork: art });
     bgmBindMediaSession();
   } catch (_) {}

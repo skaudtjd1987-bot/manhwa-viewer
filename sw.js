@@ -1,5 +1,5 @@
 /* LUNERA MULTIPLAYER service worker: cache-first, versioned, engine precache with progress */
-const CACHE_VERSION = "lmp-pwa-v1501-icon2";
+const CACHE_VERSION = "lmp-pwa-v1501-icon3";
 const AI_RUNTIME_CACHE="lmp-ml-runtime-v1";
 // BGM files live in their own cache that survives app updates (no 19MB re-download per version)
 const BGM_CACHE = "lmp-bgm-v1";
@@ -15,9 +15,9 @@ const APP_ASSETS = [
   "./manifest.webmanifest",
   "./lunera-catalog.json",
   "./fonts/PretendardSub.woff2",
-  "./icons/pocket-v2-180.png",
-  "./icons/pocket-v2-192.png",
-  "./icons/pocket-v2-512.png",
+  "./icons/pocket-v3-180.png",
+  "./icons/pocket-v3-192.png",
+  "./icons/pocket-v3-512.png",
   "./vendor/cap-worker.js",
   "./vendor/ocr-worker.js",
 ];
