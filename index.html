@@ -14954,6 +14954,18 @@ function mangaSfx(text){const t=String(text||"").normalize("NFKC").replace(/[\s!
 
 function safeBubble(b){return b&&[b.x,b.y,b.w,b.h].every(Number.isFinite)&&b.x>=0&&b.y>=0&&b.w>0&&b.h>0&&b.x+b.w<=1.001&&b.y+b.h<=1.001&&(b.kind==="effect"||b.kind==="display"?b.w<=.85&&b.h<=.38&&b.w*b.h<=.12&&String(b.text||"").length<=45:b.w<=.42&&b.h<=.25&&b.w*b.h<=.065);}
 function validKo(t){t=String(t||"");const n=(t.match(/[가-힣]/g)||[]).length,l=(t.match(/[\p{L}]/gu)||[]).length;return n>0&&n>=l*.55&&!/<unk>|�/i.test(t);}
+function mangaOutputOK(source,target){
+  if(!validKo(target))return false;
+  const src=String(source||"").normalize("NFKC").replace(/\s/g,"");
+  const out=String(target||"").normalize("NFKC").trim();
+  const compact=out.replace(/[^\p{L}\p{N}]/gu,"");
+  if(!src||compact.length>Math.max(20,src.length*4+8))return false;
+  const terms=out.match(/[가-힣]+/g)||[];
+  const repeated=terms.some((term,i)=>i>=2&&term===terms[i-1]&&term===terms[i-2]);
+  const repeatedSource=/(.{1,5})\1\1/u.test(src);
+  if(repeated&&!repeatedSource)return false;
+  return true;
+}
 function sourceMangaOK(t,src){t=String(t||"").replace(/\s/g,"");if(t.length<2||t.length>140||/<unk>|�/.test(t))return false;if(src==="ja"){const n=(t.match(/[\u3040-\u30ff\u3400-\u9fff]/g)||[]).length;return n>=2&&n>=t.length*.65;}return true;}
 function validMangaRecord(rec){return !!(rec&&rec.bubbles?.length&&rec.bubbles.every(b=>safeBubble(b)&&(rec.tgt!=="ko"||validKo(b.tr))));}
 async function mgTranslateBubbles(bubbles, src, tgt) {
@@ -15001,7 +15013,7 @@ async function mgTranslatePage(opts) {
     lmpMangaStatus("1/3 · 페이지 글자를 인식하는 중…");
     capOnProgress({ phase: "ocr", pct: 4, detail: "페이지 글자를 읽는 중" });
     let bubbles;
-    const draftKey=key+"::ocr-v1.3.14",draft=await mgGet(draftKey);
+    const draftKey=key+"::ocr-quality-20261202",draft=await mgGet(draftKey);
     if(opts.bubbles)bubbles=opts.bubbles;
     else if(!opts.reocr&&draft?.bubbles?.length&&draft.requestSrc===(opts.src||"auto"))bubbles=draft.bubbles;
     else {
@@ -16400,7 +16412,7 @@ function lmpLiveOwnCues(cues,start,end,duration){
     return capKoPairs(src);
   };
   const _v21cMgTr = mgTranslateBubbles;
-  function mangaPendingTexts(eligible,entries,valid){const saved=new Map((entries||[]).filter(e=>Array.isArray(e)&&typeof e[0]==="string"&&valid(e[1])));return {saved,pending:[...new Set(eligible.map(b=>String(b.text)))].filter(t=>!saved.has(t))};}
+  function mangaPendingTexts(eligible,entries,valid){const saved=new Map((entries||[]).filter(e=>Array.isArray(e)&&typeof e[0]==="string"&&valid(e[0],e[1])));return {saved,pending:[...new Set(eligible.map(b=>String(b.text)))].filter(t=>!saved.has(t))};}
   mgTranslateBubbles = async function (bubbles, src, tgt, checkpoint) {
     tgt = "ko";
     const detected = src && src !== "auto" ? src : mgDetectSrc(bubbles);
@@ -16409,7 +16421,7 @@ function lmpLiveOwnCues(cues,start,end,duration){
     const eligible=bubbles.filter(b=>safeBubble(b)&&sourceMangaOK(b.text,detected));
     if(!eligible.length)throw Error("읽을 수 있는 원문 말풍선이 없습니다");
     const prev=checkpoint?.key&&!checkpoint.reset?await mgGet(checkpoint.key):null;
-    const {saved}=mangaPendingTexts(eligible,prev?.src===detected?prev.entries:[],validKo);
+    const {saved}=mangaPendingTexts(eligible,prev?.src===detected?prev.entries:[],mangaOutputOK);
     if(detected==="ja")for(const b of eligible){const tr=mangaSfx(b.text);if(tr&&!saved.has(String(b.text)))saved.set(String(b.text),tr);}
     const pending=[...new Set(eligible.map(b=>String(b.text)))].filter(t=>!saved.has(t));
     const persist=async()=>{if(checkpoint?.key)await mgPut({key:checkpoint.key,src:detected,entries:[...saved]});};
@@ -16423,7 +16435,7 @@ function lmpLiveOwnCues(cues,start,end,duration){
         const batch=pending.slice(offset,offset+4);
         lmpMangaStatus("2/3 · "+count+"/"+eligible.length+"개 말풍선 · 경량 번역");
         const translations=await lmpMangaPivot(batch,detected);
-        batch.forEach((t,i)=>{if(validKo(translations[i]))saved.set(t,translations[i]);});
+        batch.forEach((t,i)=>{if(mangaOutputOK(t,translations[i]))saved.set(t,translations[i]);});
         await persist();count=eligible.filter(b=>saved.has(String(b.text))).length;offset+=batch.length;continue;
       }
       offset++;
@@ -16440,7 +16452,7 @@ function lmpLiveOwnCues(cues,start,end,duration){
         }
       }
       if(route==="pivot")tr=(await lmpMangaPivot([text],detected))[0];
-      if(validKo(tr)){saved.set(text,tr);await persist();count=eligible.filter(b=>saved.has(String(b.text))).length;}
+      if(mangaOutputOK(text,tr)){saved.set(text,tr);await persist();count=eligible.filter(b=>saved.has(String(b.text))).length;}
     }
     const done=eligible.map(b=>({...b,kind:b.kind||(detected==="ja"&&mangaSfx(b.text)?"effect":undefined),tr:saved.get(String(b.text))||""})).filter(b=>validKo(b.tr));
     if(!done.length)throw Error("직접 번역 모델이 유효한 한국어를 만들지 못했습니다");
