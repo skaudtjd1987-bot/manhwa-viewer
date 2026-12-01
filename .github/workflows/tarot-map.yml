@@ -1,0 +1,14 @@
+name: Resolve LUNERA tarot deck source mapping
+on:
+  push:
+    branches: [lunera-tarot-recovery]
+    paths: ['.github/workflows/tarot-map.yml','tests/tarot-map.py']
+permissions:
+  contents: read
+jobs:
+  map:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tests/tarot-map.py
