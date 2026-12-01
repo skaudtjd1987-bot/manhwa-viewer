@@ -148,14 +148,24 @@ async function recognize(image, langs, width, height) {
   const W=Number(width)||1,H=Number(height)||1;
   const japanese=langs.includes("jpn"),vertical=langs.includes("jpn_vert");
   let best=[],bestScore=0, completed=0,lastError;
-  const consider=arr=>{const n=score(arr,japanese);if(n>bestScore){best=arr;bestScore=n;}};
+  const consider=arr=>{
+    // Keep the best complete candidate set, but recover independent regions missed by it.
+    const n=score(arr,japanese), primary=n>bestScore?arr:best, secondary=n>bestScore?best:arr;
+    const merged=primary.slice();
+    for(const b of secondary){
+      if(b.confidence<65||score([b],japanese)<.7)continue;
+      const collides=merged.some(q=>overlap(q,b)/Math.max(.000001,Math.min(q.w*q.h,b.w*b.h))>.25);
+      if(!collides)merged.push(b);
+    }
+    best=merged;bestScore=score(best,japanese);
+  };
   async function tryPass(w,img,ww,hh,psm,v){
     const out=await pass(w,img,ww,hh,psm,v); completed++; return out;
   }
   const w=await getWorker(langs||"eng");
-  for (const psm of vertical?[3,11,5]:[11,3]) {
+  for (const psm of vertical?[3,5,11]:[11,3]) {
     try{consider(await tryPass(w,image,W,H,psm,vertical));}catch(e){if(cancelled)throw e;lastError=e;}
-    if(bestScore>=24 && strongRegions(best)>=4)break;
+    if(!vertical&&bestScore>=24 && strongRegions(best)>=4)break;
   }
   if(vertical && (bestScore<24||strongRegions(best)<4) && typeof createImageBitmap==="function" && typeof OffscreenCanvas==="function"){
     let bmp;
