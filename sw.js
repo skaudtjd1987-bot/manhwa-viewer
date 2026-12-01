@@ -1,5 +1,5 @@
 /* LUNERA MULTIPLAYER service worker: cache-first, versioned, engine precache with progress */
-const CACHE_VERSION = "lmx-pwa-v2401";
+const CACHE_VERSION = "lmx-pwa-v2401-offline2";
 const AI_RUNTIME_CACHE="lmp-ml-runtime-v1";
 let aiOfflineUntil=0;
 self.addEventListener("message",event=>{if(event.data?.type!=="lmp-ai-offline-test")return;aiOfflineUntil=event.data.enabled?Date.now()+20*60*1000:0;event.ports[0]?.postMessage({ok:true,enabled:aiOfflineUntil>0});});
@@ -173,14 +173,83 @@ self.addEventListener("activate", (event) => {
   })());
 });
 
+
+const LMP_MODULE_PREFIX="vendor/ai-module/";
+const LMP_MODULE_ENTRIES=["/npm/tesseract.js@5.1.1/+esm","/npm/@huggingface/transformers@3.7.2/+esm"];
+function lmpModuleRemote(spec,base){
+  if(!/^(?:https:\/\/cdn\.jsdelivr\.net\/npm\/|\/npm\/|\.{1,2}\/)/.test(spec))return null;
+  const u=new URL(spec,base);
+  return u.origin==="https://cdn.jsdelivr.net"&&u.pathname.startsWith("/npm/")&&!u.hash?u:null;
+}
+function lmpRewriteModule(source,remote,scope){
+  const deps=new Set();
+  const body=source.replace(/(\bfrom\s*|\bimport\s*(?:\(\s*)?)(["'])([^"'\n]+)\2/g,(all,head,quote,spec)=>{
+    const u=lmpModuleRemote(spec,remote);if(!u)return all;
+    deps.add(u.href);
+    return head+quote+new URL(LMP_MODULE_PREFIX+u.pathname.slice(1)+u.search,scope).href+quote;
+  });
+  return {body,deps:[...deps]};
+}
+async function lmpModuleSource(remote,offline){
+  const cache=await caches.open(AI_RUNTIME_CACHE);
+  let r=await cache.match(remote,{ignoreVary:true});
+  if(!r?.ok){
+    if(offline)throw Error("Offline module missing: "+new URL(remote).pathname);
+    r=await fetch(remote,{mode:"cors",credentials:"omit"});
+    if(!r.ok)throw Error("Module HTTP "+r.status+": "+new URL(remote).pathname);
+    await cache.put(remote,r.clone());r=await cache.match(remote,{ignoreVary:true});
+    if(!r?.ok)throw Error("Module cache verification failed");
+  }
+  return lmpRewriteModule(await r.text(),remote,self.registration.scope);
+}
+async function lmpModuleResponse(url,offline){
+  try{
+    const scope=new URL(self.registration.scope),path=url.pathname.slice(scope.pathname.length+LMP_MODULE_PREFIX.length);
+    const remote=lmpModuleRemote("/"+path+url.search,"https://cdn.jsdelivr.net");
+    if(!remote)return new Response("Invalid module",{status:400});
+    const {body}=await lmpModuleSource(remote.href,offline);
+    return new Response(body,{headers:{"Content-Type":"text/javascript; charset=utf-8"},status:200});
+  }catch(e){return new Response(String(e.message||e),{status:503});}
+}
+async function lmpPrepareRuntimeGraph(offline){
+  const seen=new Set(),queue=LMP_MODULE_ENTRIES.map(p=>"https://cdn.jsdelivr.net"+p);
+  while(queue.length){
+    const remote=queue.shift();if(seen.has(remote))continue;
+    if(seen.size>=160)throw Error("Runtime dependency graph exceeds safety limit");
+    const {deps}=await lmpModuleSource(remote,offline);seen.add(remote);
+    for(const dep of deps)if(!seen.has(dep))queue.push(dep);
+  }
+  const assets=[
+    "tesseract.js@5.1.1/dist/worker.min.js",
+    "tesseract.js-core@5.1.1/tesseract-core-lstm.wasm.js",
+    "tesseract.js-core@5.1.1/tesseract-core-lstm.wasm",
+    "tesseract.js-core@5.1.1/tesseract-core-simd-lstm.wasm.js",
+    "tesseract.js-core@5.1.1/tesseract-core-simd-lstm.wasm",
+    "@huggingface/transformers@3.7.2/dist/ort-wasm-simd-threaded.mjs",
+    "@huggingface/transformers@3.7.2/dist/ort-wasm-simd-threaded.wasm"
+  ];
+  for(const path of assets){
+    const r=await lmpRuntimeResponse("vendor/ai-runtime/"+path,offline);
+    if(!r?.ok)throw Error("Runtime asset "+path+": "+(r?.status||"missing"));
+    if(r.body)await r.body.cancel().catch(()=>{});
+  }
+  return {modules:seen.size,assets:assets.length};
+}
+self.addEventListener("message",event=>{
+  if(event.data?.type!=="lmp-ai-runtime-prepare")return;
+  event.waitUntil((async()=>{
+    try{const info=await lmpPrepareRuntimeGraph(event.data.offline===true||Date.now()<aiOfflineUntil||self.navigator?.onLine===false);event.ports[0]?.postMessage({ok:true,...info});}
+    catch(e){event.ports[0]?.postMessage({ok:false,error:String(e.message||e)});}
+  })());
+});
+
 async function lmpRuntimeResponse(rel,offline){
   const prefix="vendor/ai-runtime/",langPrefix="vendor/ai-lang/";
   if(rel.startsWith(langPrefix)){
     const name=rel.slice(langPrefix.length);
     if(!/^[a-z_]+\.traineddata\.gz$/.test(name))return new Response("invalid language",{status:400});
     const key="https://tessdata.projectnaptha.com/4.0.0/"+name;
-    const saved=await (await caches.open("transformers-cache")).match(key);
-    if(saved?.ok)return saved;
+    for(const name of ["transformers-cache","lmp-ml-v1",AI_RUNTIME_CACHE]){const saved=await (await caches.open(name)).match(key,{ignoreVary:true});if(saved?.ok&&saved.status===200&&!saved.headers.get("content-range"))return saved;}
     return new Response("Language pack missing: "+name,{status:503});
   }
   if(!rel.startsWith(prefix))return null;
@@ -222,7 +291,8 @@ self.addEventListener("fetch", (event) => {
   }
   if(!url.href.startsWith(self.registration.scope))return;
   const rel=url.pathname.slice(new URL(self.registration.scope).pathname.length);
-  if(rel.startsWith("vendor/ai-runtime/")||rel.startsWith("vendor/ai-lang/")){event.respondWith(lmpRuntimeResponse(rel,Date.now()<aiOfflineUntil));return;}
+  if(rel.startsWith(LMP_MODULE_PREFIX)){event.respondWith(lmpModuleResponse(url,Date.now()<aiOfflineUntil||self.navigator?.onLine===false));return;}
+  if(rel.startsWith("vendor/ai-runtime/")||rel.startsWith("vendor/ai-lang/")){event.respondWith(lmpRuntimeResponse(rel,Date.now()<aiOfflineUntil||self.navigator?.onLine===false));return;}
   // Bare UUID paths are not app assets (WebKit/Playwright file routes). Let the browser handle them.
   if (/^\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/?$/i.test(url.pathname)) return;
 
