@@ -1,5 +1,5 @@
 /* v21 manga OCR worker: tesseract.js language packs, on-device, never censors. */
-import Tesseract from "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/+esm";
+import Tesseract from "./ai-module/npm/tesseract.js@5.1.1/+esm";
 
 const LANG_PATH = new URL("./ai-lang/",self.location.href).href.replace(/\/$/,"");
 let worker = null, workerLangs = "";
