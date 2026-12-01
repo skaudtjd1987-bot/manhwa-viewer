@@ -1,5 +1,5 @@
 /* LUNERA MULTIPLAYER service worker: cache-first, versioned, engine precache with progress */
-const CACHE_VERSION = "lmx-pwa-v2304";
+const CACHE_VERSION = "lmx-pwa-v2305";
 const AI_RUNTIME_CACHE="lmp-ml-runtime-v1";
 let aiOfflineUntil=0;
 self.addEventListener("message",event=>{if(event.data?.type!=="lmp-ai-offline-test")return;aiOfflineUntil=event.data.enabled?Date.now()+20*60*1000:0;event.ports[0]?.postMessage({ok:true,enabled:aiOfflineUntil>0});});
@@ -173,6 +173,33 @@ self.addEventListener("activate", (event) => {
   })());
 });
 
+async function lmpRuntimeResponse(rel,offline){
+  const prefix="vendor/ai-runtime/",langPrefix="vendor/ai-lang/";
+  if(rel.startsWith(langPrefix)){
+    const name=rel.slice(langPrefix.length);
+    if(!/^[a-z_]+\.traineddata\.gz$/.test(name))return new Response("invalid language",{status:400});
+    const key="https://tessdata.projectnaptha.com/4.0.0/"+name;
+    const saved=await (await caches.open("transformers-cache")).match(key);
+    if(saved?.ok)return saved;
+    return new Response("Language pack missing: "+name,{status:503});
+  }
+  if(!rel.startsWith(prefix))return null;
+  const path=rel.slice(prefix.length);
+  if(!/^(?:@huggingface\/transformers@3\.7\.2\/dist\/ort-wasm-simd-threaded(?:\.jsep)?\.(?:mjs|wasm)|tesseract\.js@5\.1\.1\/dist\/worker\.min\.js|tesseract\.js-core@5\.1\.1\/tesseract-core(?:-simd)?-lstm\.wasm(?:\.js)?)$/.test(path))return new Response("Unknown runtime asset",{status:404});
+  const key="https://cdn.jsdelivr.net/npm/"+path,cache=await caches.open(AI_RUNTIME_CACHE);
+  let r=await cache.match(key);
+  if(!r?.ok){
+    if(offline)return new Response("Offline runtime missing: "+path,{status:503});
+    r=await fetch(key,{mode:"cors",credentials:"omit"});
+    if(!r.ok)return new Response("Runtime HTTP "+r.status,{status:502});
+    await cache.put(key,r.clone());
+    r=await cache.match(key);
+    if(!r?.ok)throw Error("Runtime cache write verification failed");
+  }
+  const headers=new Headers(r.headers);headers.delete("content-encoding");headers.delete("content-length");headers.set("content-type",path.endsWith(".wasm")?"application/wasm":"text/javascript");
+  return new Response(r.body,{headers,status:200});
+}
+
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   const url = new URL(event.request.url);
@@ -194,6 +221,8 @@ self.addEventListener("fetch", (event) => {
     return;
   }
   if(!url.href.startsWith(self.registration.scope))return;
+  const rel=url.pathname.slice(new URL(self.registration.scope).pathname.length);
+  if(rel.startsWith("vendor/ai-runtime/")||rel.startsWith("vendor/ai-lang/")){event.respondWith(lmpRuntimeResponse(rel,Date.now()<aiOfflineUntil));return;}
   // Bare UUID paths are not app assets (WebKit/Playwright file routes). Let the browser handle them.
   if (/^\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/?$/i.test(url.pathname)) return;
 

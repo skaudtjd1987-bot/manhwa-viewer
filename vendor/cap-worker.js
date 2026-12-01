@@ -37,6 +37,7 @@ function lmpSetModelMode(offline){
 try {
   if (env.backends && env.backends.onnx && env.backends.onnx.wasm) {
     env.backends.onnx.wasm.numThreads = 1;
+    env.backends.onnx.wasm.wasmPaths = new URL("./ai-runtime/@huggingface/transformers@3.7.2/dist/",self.location.href).href;
   }
 } catch (_) {}
 
