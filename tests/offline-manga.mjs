@@ -55,6 +55,20 @@ try {
  });
  };
  console.log("Warm run",await probe());
+ await page.evaluate(async()=>{
+   const root=await navigator.storage.getDirectory(),dir=await root.getDirectoryHandle("lmp-model-files-v1",{create:true}),cache=await caches.open("transformers-cache");
+   for(const name of ["encoder_model_quantized.onnx","decoder_model_merged_quantized.onnx"]){
+     const url="https://huggingface.co/Xenova/m2m100_418M/resolve/main/onnx/"+name;
+     const r=await cache.match(url);if(!r||!r.body)throw Error("missing source "+name);
+     const key=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(url))),v=>v.toString(16).padStart(2,"0")).join("")+".onnx";
+     const h=await dir.getFileHandle(key,{create:true}),writer=await h.createWritable();
+     await r.body.pipeTo(writer);
+     const file=await h.getFile();if(file.size<100000000)throw Error("OPFS size "+name);
+     await cache.delete(url);
+     if(await cache.match(url))throw Error("cache not removed "+name);
+     console.log("OPFS model verified",name,file.size);
+   }
+ });
  await context.setOffline(true);
  console.log("Fresh worker, network disabled",await probe());
 }finally{try{if(context)await context.close();}finally{server.close();await rm(profile,{recursive:true,force:true});}}
