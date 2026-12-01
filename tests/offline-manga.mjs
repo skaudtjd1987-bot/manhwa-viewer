@@ -34,6 +34,18 @@ try {
  for(const file of ["config.json","generation_config.json","tokenizer.json","tokenizer_config.json","special_tokens_map.json","onnx/encoder_model_quantized.onnx","onnx/decoder_model_merged_quantized.onnx"]){
   const u=root+file,r=await fetch(u);if(!r.ok||r.status!==200||r.headers.has("content-range"))throw Error(file+" HTTP "+r.status);console.log("caching",file,r.headers.get("content-length"),JSON.stringify(await navigator.storage.estimate()));try{await c.put(u,r);}catch(e){throw Error("Cache write "+file+": "+e.message+" "+JSON.stringify(await navigator.storage.estimate()));}const saved=await c.match(u);if(!saved||saved.status!==200)throw Error("Cache readback "+file);console.log("cached",file);
  }
+ for(const [repo,extra] of [["Xenova/opus-mt-jap-en",[]],["teamwon/opus-mt-en-ko-onnx",["tokenizer_target.json"]]]){
+   for(const name of ["config.json","generation_config.json","tokenizer.json","tokenizer_config.json","onnx/encoder_model_quantized.onnx","onnx/decoder_model_merged_quantized.onnx",...extra]){
+     const u="https://huggingface.co/"+repo+"/resolve/main/"+name;
+     const r=await fetch(u);if(!r.ok||r.status!==200||r.headers.has("content-range"))throw Error("Pivot model "+repo+" "+name+" HTTP "+r.status);
+     if(name.endsWith(".onnx")){
+       const root=await navigator.storage.getDirectory(),dir=await root.getDirectoryHandle("lmp-model-files-v1",{create:true});
+       const key=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(u))),v=>v.toString(16).padStart(2,"0")).join("")+".onnx";
+       const h=await dir.getFileHandle(key,{create:true});await r.body.pipeTo(await h.createWritable());
+       if((await h.getFile()).size<1000000)throw Error("Pivot ONNX file too small");
+     }else await c.put(u,r);
+   }
+ }
  const u="https://tessdata.projectnaptha.com/4.0.0/eng.traineddata.gz",r=await fetch(u);if(!r.ok)throw Error("OCR pack HTTP "+r.status);await c.put(u,r);
  });
  const probe=async()=>{
@@ -71,4 +83,24 @@ try {
  });
  await context.setOffline(true);
  console.log("Fresh worker, network disabled",await probe());
+ // Exercise the actual mobile route with fresh, sequential workers, no external network.
+ const mobile=await page.evaluate(async()=>{
+   const ask=(texts,pair)=>new Promise((resolve,reject)=>{
+     const w=new Worker("/vendor/cap-worker.js",{type:"module"}),timer=setTimeout(()=>finish(Error(pair+" timed out")),240000);
+     function finish(err,data){clearTimeout(timer);w.terminate();err?reject(err):resolve(data);}
+     w.onerror=e=>finish(Error(pair+" "+(e.message||"worker failed")));
+     w.onmessage=e=>{const d=e.data;if(d.type==="error")finish(Error(pair+" "+d.message));else if(d.type==="texts")finish(null,d.texts);else if(d.type==="progress")console.log("pivot",pair,d.phase,d.pct,d.detail);};
+     w.postMessage({type:"translateTexts",texts,pair,offline:true});
+   });
+   const samples=["こんにちは。ありがとう。","今日はいい天気です。"];
+   const english=await ask(samples,"ja-en");
+   if(english.length!==2||english.some(x=>!/[A-Za-z]/.test(x)||/[\u3040-\u30ff]/.test(x)))throw Error("Japanese-English stage failed: "+JSON.stringify(english));
+   await new Promise(r=>setTimeout(r,600));
+   const korean=await ask(english,"en-ko");
+   if(korean.length!==2||korean.some(x=>!x||!/[가-힣]/.test(x)||/<unk>|�/.test(x)))throw Error("English-Korean stage failed: "+JSON.stringify(korean));
+   if(!/(안녕|감사|고마)/.test(korean[0])||!/(날씨|날|오늘)/.test(korean[1]))throw Error("Unexpected semantic output: "+JSON.stringify(korean));
+   return {samples,english,korean};
+ });
+ console.log("MOBILE PIVOT OFFLINE PASS",JSON.stringify(mobile));
+
 }finally{try{if(context)await context.close();}finally{server.close();await rm(profile,{recursive:true,force:true});}}
