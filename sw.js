@@ -1,5 +1,5 @@
 /* LUNERA MULTIPLAYER service worker: cache-first, versioned, engine precache with progress */
-const CACHE_VERSION = "lmp-pwa-v1701";
+const CACHE_VERSION = "lmp-pwa-v1800";
 const AI_RUNTIME_CACHE="lmp-ml-runtime-v1";
 let aiOfflineUntil=0;
 self.addEventListener("message",event=>{if(event.data?.type!=="lmp-ai-offline-test")return;aiOfflineUntil=event.data.enabled?Date.now()+20*60*1000:0;event.ports[0]?.postMessage({ok:true,enabled:aiOfflineUntil>0});});
@@ -12,6 +12,29 @@ const ML_CACHE_PREFIXES = ["lmp-ml-", "transformers", "huggingface", "tesseract"
 const ENGINE_CHANGED = new Set(["./vendor/ffmpeg-worker.js"]);
 
 const APP_ASSETS = [
+  "./assets/fate/00.webp",
+  "./assets/fate/01.webp",
+  "./assets/fate/02.webp",
+  "./assets/fate/03.webp",
+  "./assets/fate/04.webp",
+  "./assets/fate/05.webp",
+  "./assets/fate/06.webp",
+  "./assets/fate/07.webp",
+  "./assets/fate/08.webp",
+  "./assets/fate/09.webp",
+  "./assets/fate/10.webp",
+  "./assets/fate/11.webp",
+  "./assets/fate/12.webp",
+  "./assets/fate/13.webp",
+  "./assets/fate/14.webp",
+  "./assets/fate/15.webp",
+  "./assets/fate/16.webp",
+  "./assets/fate/17.webp",
+  "./assets/fate/18.webp",
+  "./assets/fate/19.webp",
+  "./assets/fate/20.webp",
+  "./assets/fate/21.webp",
+  "./assets/fate/manifest.json",
   "./",
   "./index.html",
   "./manifest.webmanifest",
