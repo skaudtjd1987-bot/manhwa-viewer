@@ -13500,17 +13500,41 @@ async function capDecodePcm(blob) {
 /* ---------- worker ---------- */
 
 /* LMP: separate worker requests, handle startup and structured-clone errors. */
+// Bounded, local-only crash breadcrumbs; never record OCR text, images or filenames.
+function lmpTraceKey(){return "lmp-ai-crash-log-v1:"+(/lunera-multiplex/.test(location.pathname)?"ipad":"phone");}
+function lmpReadTrace(){try{const rows=JSON.parse(localStorage.getItem(lmpTraceKey())||"[]");return Array.isArray(rows)?rows:[];}catch(_){return [];}}
+function lmpTrace(stage,detail=""){
+ try{
+  const rows=lmpReadTrace(),entry={at:new Date().toISOString(),stage:String(stage).slice(0,80),detail:String(detail).slice(0,180)};
+  const prev=rows.at(-1);if(prev&&prev.stage===entry.stage&&prev.detail===entry.detail)return;
+  rows.push(entry);localStorage.setItem(lmpTraceKey(),JSON.stringify(rows.slice(-120)));
+ }catch(_){}
+}
+function lmpTraceText(){
+ const interrupted=localStorage.getItem("lmp-manga-inflight")||"없음";
+ return ["LUNERA AI 진단 로그", "버전: "+(document.getElementById("appVer")?.textContent||"알 수 없음"),"미완료 단계: "+interrupted,"온라인: "+navigator.onLine,...lmpReadTrace().map(r=>r.at+" "+r.stage+" "+r.detail)].join("\n");
+}
+function lmpTracePanel(parent){
+ const box=document.createElement("details"),title=document.createElement("summary"),ta=document.createElement("textarea"),btn=document.createElement("button"),status=document.createElement("small");
+ title.textContent="오류·강제 종료 로그";ta.readOnly=true;ta.rows=9;ta.style.cssText="display:block;width:100%;box-sizing:border-box;font:12px monospace;margin:8px 0;";btn.type="button";btn.textContent="로그 복사";
+ box.append(title,ta,btn,status);parent.append(box);
+ box.addEventListener("toggle",()=>{if(box.open)ta.value=lmpTraceText();});
+ btn.onclick=async()=>{ta.value=lmpTraceText();try{await navigator.clipboard.writeText(ta.value);status.textContent="복사 완료";}catch(_){ta.focus();ta.select();status.textContent="선택된 로그를 복사하세요";}};
+}
+try{lmpTrace("APP_START",document.getElementById("appVer")?.textContent||"");const prior=localStorage.getItem("lmp-manga-inflight");if(prior)lmpTrace("PREVIOUS_INTERRUPTION",prior);}catch(_){}
 function lmpSerialWorker(getWorker,resetWorker,finalTypes,progress,chunk,timeoutMs){
  let tail=Promise.resolve();
  return function(msg,transfer){
   const run=()=>new Promise((resolve,reject)=>{
-   let w; try{w=getWorker();}catch(e){reject(e);return;}
+   const traceId=[msg.type,msg.pair||msg.src||msg.langs||msg.kind||""].join(" ");lmpTrace("WORKER_START",traceId);
+   let w; try{w=getWorker();}catch(e){lmpTrace("WORKER_CREATE_ERROR",traceId);reject(e);return;}
    let timer,finished=false;
    function clean(){clearTimeout(timer);w.removeEventListener("message",on);w.removeEventListener("error",err);w.removeEventListener("messageerror",err);}
-   function finish(e,d,reset){if(finished)return;finished=true;clean();if(reset){try{resetWorker(w);}catch(_){}}if(e)reject(e);else resolve(d);}
+   function finish(e,d,reset){if(finished)return;finished=true;lmpTrace(e?"WORKER_ERROR":"WORKER_DONE",traceId);clean();if(reset){try{resetWorker(w);}catch(_){}}if(e)reject(e);else resolve(d);}
    function arm(){clearTimeout(timer);timer=setTimeout(()=>finish(Error("AI 엔진 응답 시간 초과 · 모델과 연결 상태를 확인하세요"),null,true),timeoutMs);}
    function err(e){finish(Error(e.message||"AI 엔진 로드 또는 메시지 오류 · 모델 준비를 확인하세요"),null,true);}
-   function on(e){const d=e.data||{};if(d.type==="progress"){arm();if(progress)progress(d);return;}if(d.type==="chunk"){arm();if(chunk)chunk(d);return;}
+   let lastTrace=0,lastPhase="";
+   function on(e){const d=e.data||{};if(d.type==="progress"){arm();const phase=String(d.phase||"");const safeDetail=/^(mt|ocr|model|asr)$/.test(phase)?String(d.detail||"").replace(/https?:\/\/[^\s]+/g,"[URL]").slice(0,100):"";if(Date.now()-lastTrace>1500||phase!==lastPhase||/토큰|추론|세션|디코더|인코더/.test(safeDetail)){lmpTrace("WORKER_PROGRESS",traceId+" "+phase+" "+Math.round(Number(d.pct)||0)+"% "+safeDetail);lastTrace=Date.now();lastPhase=phase;}if(progress)progress(d);return;}if(d.type==="chunk"){arm();if(chunk)chunk(d);return;}
     if(d.type==="cancelled"){finish(Error("cancelled"));return;}
     if(d.type==="error"){finish(Error(d.message||"AI 엔진 오류"));return;}
     if(finalTypes.includes(d.type))finish(null,d);
@@ -14839,7 +14863,7 @@ function lmpOpenLanguagePacks(){
     for(const [v,name] of [["auto","자동 · 저메모리 안정 모드"],["direct","다국어 공용 직접 번역"],["pivot","언어별 경량 번역"]]){const o=document.createElement("option");o.value=v;o.textContent=name;mode.append(o);}panel.append(mode);
     const action=document.createElement("button");action.type="button";action.className="btn-primary";action.textContent="1. 언어팩 파일 다운로드";panel.append(action);const verify=document.createElement("button");verify.type="button";verify.className="btn-primary";verify.textContent="2. OCR·번역 엔진 실행 검사";panel.append(verify);const offline=document.createElement("button");offline.type="button";offline.className="btn-primary";offline.textContent="3. 오프라인 실행 검사 (네트워크 차단)";panel.append(offline);
     const report=document.createElement("p");report.className="note";report.style.whiteSpace="pre-wrap";report.setAttribute("role","status");panel.append(report);
-    body.append(panel);
+    body.append(panel);lmpTracePanel(panel);
     const refresh=async()=>{for(const {lang,status} of statuses){try{const route=await lmpMangaRoute(lang);const ocr=await lmpMangaPackReady(lmpMangaPacks(lang,"original")[0]);status.textContent=ocr&&route?"파일 저장됨 · 실행 검사 별도":ocr?"번역팩 필요":"OCR 팩 필요";}catch(e){status.textContent="상태 확인 실패";}}};
     refresh();
     const run=async(downloadOnly,strict=false)=>{if(manga.busy||action.disabled)return;const selected=[...fields.querySelectorAll("input:checked")].map(x=>x.value);if(!selected.length){report.textContent="언어를 하나 이상 선택하세요.";return;}
@@ -14973,7 +14997,7 @@ async function mgTranslatePage(opts) {
   if (!key) throw new Error("페이지가 없어요");
   if(manga.busy)throw Error("다른 만화 번역이 진행 중입니다");
   manga.busy = true;
-  try{localStorage.setItem("lmp-manga-inflight","OCR");}catch(_){}
+  try{localStorage.setItem("lmp-manga-inflight","OCR");}catch(_){}lmpTrace("PAGE_START",opts.src||"auto");
   if(mgKey()===key&&!validMangaRecord(manga.rec)){manga.rec=null;mgPaint();mgRenderFix(document);}
   try {
     if (!opts.force) {
@@ -15016,17 +15040,17 @@ async function mgTranslatePage(opts) {
     const detected=mgDetectSrc(bubbles);
     const src = opts.src && opts.src !== "auto" ? opts.src : detected==="zh"&&(await lmpMangaPackReady("ocr-jpn"))?"ja":detected;
     const tgt = opts.tgt || "ko";
-    try{localStorage.setItem("lmp-manga-inflight","번역");}catch(_){}
+    try{localStorage.setItem("lmp-manga-inflight","번역");}catch(_){}lmpTrace("OCR_SAVED","영역 "+bubbles.length+"개 · "+src);
     const done=opts.skipMt?bubbles.map(b=>({...b,tr:b.tr||b.text})):await mgTranslateBubbles(bubbles,src,tgt,{key:draftKey+"::mt",reset:!!opts.reocr});
     const partial=!opts.skipMt&&done.length<bubbles.filter(b=>safeBubble(b)&&sourceMangaOK(b.text,src)).length;
     const rec={key,index,name:(reader.pages[index]&&reader.pages[index].name)||"",src,tgt,bubbles:done,partial};
-    await mgPut(rec);
+    await mgPut(rec);lmpTrace("PAGE_SAVED","영역 "+done.length+"개 · "+(partial?"partial":"complete"));
     if(!partial){await mgPut({key:draftKey,bubbles:[],requestSrc:opts.src||"auto"});await mgPut({key:draftKey+"::mt",entries:[]});}
     if(mgKey()===key){manga.rec=rec;manga.mode=opts.mode||manga.mode||"tr";mgPaint();}
     lmpMangaStatus("3/3 · "+done.length+"개 번역 저장"+(partial?" · 일부 미번역: 다시 실행하면 남은 영역만 시도합니다.":" · 창을 닫으면 번역을 볼 수 있습니다."));
     toast(done.length+"개 글자 영역 번역 저장"+(partial?" · 일부 완료":""),1800);
     return rec;
-  } catch(e) { lmpMangaStatus("번역 실패: "+(e.message||e));try{localStorage.setItem("lmp-manga-last-error",String(e.message||e).slice(0,500));}catch(_){}throw e; }
+  } catch(e) { lmpTrace("PAGE_ERROR",e.name||"Error");lmpMangaStatus("번역 실패: "+(e.message||e));try{localStorage.setItem("lmp-manga-last-error",String(e.message||e).slice(0,500));}catch(_){}throw e; }
   finally {
     await mgReleaseOCR();mgReleaseMT();
     manga.busy = false;
@@ -15242,19 +15266,19 @@ function mgOpenSheet() {
       }catch(e){status.textContent="언어팩 준비 실패: "+(e.message||e);}
       finally{await mgReleaseOCR();mgReleaseMT();manga.busy=false;btn.disabled=false;capHideProg();}
     });
-    const diag=body.querySelector("#mgDiagnostic");
+    const diag=body.querySelector("#mgDiagnostic");lmpTracePanel(diag.parentElement);
     try{const interrupted=localStorage.getItem("lmp-manga-inflight"),prev=localStorage.getItem("lmp-manga-last-error");if(interrupted)diag.textContent="이전 실행이 "+interrupted+" 단계에서 비정상 종료되었습니다. 자동 재시도 없이 저장된 결과를 유지합니다.";else if(prev)diag.textContent="이전 오류: "+prev;}catch(_){}
     body.querySelector("#btnMgDiagnostic").addEventListener("click",async ev=>{
       if(manga.busy)return;
       const btn=ev.currentTarget;btn.disabled=true;manga.busy=true;
-      const src=srcOf()==="auto"?"ja":srcOf(),sample=({ja:"こんにちは。ありがとう。",en:"Hello. Thank you.",zh:"你好。谢谢。",es:"Hola. Gracias.",ko:"안녕하세요."})[src];
+      const src=srcOf()==="auto"?"ja":srcOf();lmpTrace("DIAGNOSTIC_START",src);try{localStorage.setItem("lmp-manga-inflight","엔진 진단");}catch(_){}const sample=({ja:"こんにちは。ありがとう。",en:"Hello. Thank you.",zh:"你好。谢谢。",es:"Hola. Gracias.",ko:"안녕하세요."})[src];
       try{
         diag.textContent="원어: "+src+" · 네트워크: "+(navigator.onLine?"온라인":"오프라인")+"\n저장 모델 검사 중…";
         const result=await lmpDiagnoseManga(src,sample,route=>{diag.textContent+="\n"+route+" 모델 추론 중…";});
         diag.textContent+="\n사용 모델: "+result.route+"\n입력: "+sample+"\n출력: "+result.text+"\n"+(result.route==="original"?"한국어 원문 · 번역 엔진 검증 아님":"문장 추론 성공 (이미지 OCR과 별개)")+(result.errors.length?"\n대체 경로 진단:\n"+result.errors.join("\n"):"");
         localStorage.removeItem("lmp-manga-last-error");
       }catch(e){diag.textContent+="\n실패: "+String(e.message||e);try{localStorage.setItem("lmp-manga-last-error",String(e.message||e).slice(0,500));}catch(_){}}
-      finally{mgReleaseMT();manga.busy=false;btn.disabled=false;capHideProg();}
+      finally{mgReleaseMT();manga.busy=false;btn.disabled=false;capHideProg();lmpTrace("DIAGNOSTIC_END");try{localStorage.removeItem("lmp-manga-inflight");}catch(_){}}
     });
     mgRenderFix(body);
   }});
