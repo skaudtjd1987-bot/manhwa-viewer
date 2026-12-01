@@ -198,19 +198,21 @@ async function loadKoTranslator(id,opts,offline){
   const target=new PreTrainedTokenizer(await response.json(),source.config);
   const model=await AutoModelForSeq2SeqLM.from_pretrained(id,{...opts,device:"wasm",local_files_only:!!offline});
   const translate=async(text,gen={})=>{
-    const inputs=source(String(text),{truncation:true,max_length:256});
-    const out=await model.generate({...inputs,max_new_tokens:gen.max_new_tokens||128,num_beams:1,do_sample:false});
-    const decoded=target.batch_decode(out,{skip_special_tokens:true})[0]||"";
+    const inputs=source(String(text),{truncation:true,max_length:128});
+    let out,decoded;try{out=await model.generate({...inputs,max_new_tokens:Math.min(64,gen.max_new_tokens||64),num_beams:1,do_sample:false});decoded=target.batch_decode(out,{skip_special_tokens:true})[0]||"";}finally{for(const t of Object.values(inputs)){try{t?.dispose?.();}catch(_){}}try{out?.dispose?.();}catch(_){}}
     if(!/[가-힣]/.test(decoded)||/<unk>/.test(decoded))throw Error("한국어 출력 검증 실패");
     return [{translation_text:decoded}];
   };
-  try{await translate("Hello. Thank you.",{max_new_tokens:32});}catch(e){try{await model.dispose();}catch(_){}throw e;}
+  translate.dispose=()=>model.dispose();
   return translate;
 }
 
 async function loadMt(pair, offline) {
   pair = resolvePair(pair);
   if (mt[pair]) return mt[pair];
+  for(const key of Object.keys(mt)){try{await mt[key]?.dispose?.();}catch(_){}delete mt[key];}
+  if(asr){try{await asr.dispose();}catch(_){}asr=null;asrKey="";}
+  if(mangaDirect){try{await mangaDirect.dispose();}catch(_){}mangaDirect=null;}
   const id = MT[pair];
   if (!id) throw new Error("지원하지 않는 번역: " + pair);
   lmpSetModelMode(offline);
