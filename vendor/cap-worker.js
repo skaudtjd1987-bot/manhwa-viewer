@@ -1,5 +1,5 @@
 /* v21 caption worker: Whisper ASR (tiered) + Marian translation. On-device only. Never censors. */
-import { pipeline, env, AutoTokenizer, AutoModelForSeq2SeqLM, PreTrainedTokenizer, Tensor } from "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2/+esm";
+import { pipeline, env, AutoTokenizer, AutoModelForSeq2SeqLM, PreTrainedTokenizer, Tensor } from "./ai-module/npm/@huggingface/transformers@3.7.2/+esm";
 
 env.allowLocalModels = false;
 env.useBrowserCache = true;
