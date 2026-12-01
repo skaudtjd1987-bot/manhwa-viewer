@@ -1,0 +1,19 @@
+name: Recover official LUNERA tarot artwork
+on:
+  push:
+    branches: [lunera-tarot-recovery]
+    paths: ['.github/workflows/recover-tarot.yml','tests/recover-tarot.py']
+permissions:
+  contents: read
+jobs:
+  recover:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tests/recover-tarot.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: official-tarot-recovery
+          path: tarot-recovery/
