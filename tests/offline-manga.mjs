@@ -34,7 +34,7 @@ try {
  for(const file of ["config.json","generation_config.json","tokenizer.json","tokenizer_config.json","special_tokens_map.json","onnx/encoder_model_quantized.onnx","onnx/decoder_model_merged_quantized.onnx"]){
   const u=root+file,r=await fetch(u);if(!r.ok||r.status!==200||r.headers.has("content-range"))throw Error(file+" HTTP "+r.status);console.log("caching",file,r.headers.get("content-length"),JSON.stringify(await navigator.storage.estimate()));try{await c.put(u,r);}catch(e){throw Error("Cache write "+file+": "+e.message+" "+JSON.stringify(await navigator.storage.estimate()));}const saved=await c.match(u);if(!saved||saved.status!==200)throw Error("Cache readback "+file);console.log("cached",file);
  }
- for(const [repo,extra] of [["Xenova/opus-mt-jap-en",[]],["teamwon/opus-mt-en-ko-onnx",["tokenizer_target.json"]]]){
+ for(const [repo,extra] of [["OptimaMT/ja-en",[]],["teamwon/opus-mt-en-ko-onnx",["tokenizer_target.json"]]]){
    for(const name of ["config.json","generation_config.json","tokenizer.json","tokenizer_config.json","onnx/encoder_model_quantized.onnx","onnx/decoder_model_merged_quantized.onnx",...extra]){
      const u="https://huggingface.co/"+repo+"/resolve/main/"+name;
      const r=await fetch(u);if(!r.ok||r.status!==200||r.headers.has("content-range"))throw Error("Pivot model "+repo+" "+name+" HTTP "+r.status);
@@ -46,7 +46,6 @@ try {
      }else await c.put(u,r);
    }
  }
- for(const name of ["vocab.json","target_vocab.json"]){const u="https://huggingface.co/Linguonnx/opus-mt-en-ko-onnx/resolve/main/"+name,r=await fetch(u);if(!r.ok)throw Error("Exact vocab "+name+" HTTP "+r.status);const v=await r.clone().json();console.log("Original vocab",name,Object.keys(v).length,v["</s>"],v["<pad>"],v["<unk>"]);await c.put(u,r);}
  const u="https://tessdata.projectnaptha.com/4.0.0/eng.traineddata.gz",r=await fetch(u);if(!r.ok)throw Error("OCR pack HTTP "+r.status);await c.put(u,r);
  });
  const probe=async()=>{
@@ -98,8 +97,9 @@ try {
    if(english.length!==2||english.some(x=>!/[A-Za-z]/.test(x)||/[\u3040-\u30ff]/.test(x)))throw Error("Japanese-English stage failed: "+JSON.stringify(english));
    await new Promise(r=>setTimeout(r,600));
    console.log("Japanese-English intermediate",JSON.stringify(english));
+   if(!/(hello|hi|thank|good day)/i.test(english[0])||!/(weather|day|today)/i.test(english[1]))throw Error("Japanese-English semantic mismatch: "+JSON.stringify(english));
    const korean=await ask(english,"en-ko");
-   console.log("Mapped Korean output",JSON.stringify(korean));
+   console.log("Korean output",JSON.stringify(korean));
    if(korean.length!==2||korean.some(x=>!x||!/[가-힣]/.test(x)||/<unk>|�/.test(x)))throw Error("English-Korean stage failed: "+JSON.stringify(korean));
    if(!/(안녕|감사|고마)/.test(korean[0])||!/(날씨|날|오늘)/.test(korean[1]))throw Error("Unexpected semantic output: "+JSON.stringify(korean));
    return {samples,english,korean};
