@@ -14884,12 +14884,42 @@ function lmpMangaPacks(src,route) {
   const ocr=({ja:"ocr-jpn",en:"ocr-eng",ko:"ocr-kor",zh:"ocr-chi",es:"ocr-spa"})[src]||"ocr-jpn";
   return [ocr,...(src==="ko"?[]:route==="pivot"?lmpMangaPairs(src).map(p=>"mt-"+p):["mt-manga-direct"])];
 }
+function mangaNormalizeSource(text,src){
+  let t=String(text||"").normalize("NFKC").replace(/[\u200B-\u200D\uFEFF]/g,"").trim();
+  if(src==="ja"||src==="zh")t=t.replace(/([\u3040-\u30ff\u3400-\u9fff])\s+(?=[\u3040-\u30ff\u3400-\u9fff])/gu,"$1").replace(/\s+([。！？、…])/g,"$1");
+  return t.replace(/\s+/g," ");
+}
+function mangaFixedDialogue(text,src){
+  if(src!=="ja")return "";
+  const t=mangaNormalizeSource(text,src),m=t.match(/^(.+?)([!?。…]*)$/u);
+  if(!m)return "";
+  const fixed={"ちょっと待って":"잠깐만","待ってください":"기다려 주세요","ありがとうございます":"감사합니다","ありがとうございました":"감사했습니다","ごめんなさい":"미안해요","すみません":"죄송합니다","おはようございます":"좋은 아침이에요","おやすみなさい":"안녕히 주무세요","助けて":"살려 줘","やめてください":"그만해 주세요","やめて":"그만해","どういうこと":"무슨 뜻이야"};
+  const tr=Object.hasOwn(fixed,m[1])?fixed[m[1]]:"";
+  return tr?tr+m[2].replace(/。/g,"."):"";
+}
+function mangaStageOK(input,output,pair){
+  if(typeof output!=="string"||!output.trim()||/<(?:unk|pad)>|�/i.test(output))return false;
+  if(pair.endsWith("-ko"))return mangaOutputOK(input,output);
+  if(pair.endsWith("-en")){
+    const t=output.trim(),letters=t.match(/\p{L}/gu)||[],latin=t.match(/[A-Za-z]/g)||[];
+    if(!latin.length||latin.length<letters.length*.65||/[\u3040-\u30ff\u3400-\u9fff]/u.test(t))return false;
+    if(t.length>Math.max(35,String(input).length*8+10))return false;
+    const words=t.toLowerCase().match(/[a-z]+/g)||[];
+    if(words.some((w,i)=>i>=2&&w===words[i-1]&&w===words[i-2])&&!/(.{1,5})\1\1/u.test(String(input)))return false;
+  }
+  return true;
+}
 async function lmpMangaPivot(texts,src){
-  let cur=texts.slice();
+  let cur=texts.map(t=>mangaNormalizeSource(t,src)||null);
   for(const pair of lmpMangaPairs(src)){
-    let r;try{r=await mangaMtAsk({type:"translateTexts",texts:cur,pair,offline:true});}catch(e){throw Error((LUNERA_PACK_LABELS[src]||src)+"→한국어 (영어 경유 "+pair+") · "+String(e.message||e));}finally{mgReleaseMT();}await new Promise(resolve=>setTimeout(resolve,350));
-    if(!Array.isArray(r.texts)||r.texts.length!==cur.length||r.texts.some(t=>!String(t||"").trim()))throw Error(pair+" 저장 모델의 번역 결과가 없습니다");
-    cur=r.texts;
+    const active=cur.map((t,i)=>({t,i})).filter(x=>x.t!==null);
+    if(!active.length)break;
+    let r;try{r=await mangaMtAsk({type:"translateTexts",texts:active.map(x=>x.t),pair,offline:true,mangaPartial:true});}catch(e){throw Error((LUNERA_PACK_LABELS[src]||src)+"→한국어 (영어 경유 "+pair+") · "+String(e.message||e));}finally{mgReleaseMT();}
+    await new Promise(resolve=>setTimeout(resolve,350));
+    if(!Array.isArray(r.texts)||r.texts.length!==active.length)throw Error(pair+" 저장 모델의 번역 응답 형식 오류");
+    const next=cur.map(()=>null);
+    active.forEach(({t,i},j)=>{if(mangaStageOK(t,r.texts[j],pair))next[i]=r.texts[j].trim();});
+    cur=next;
   }
   return cur;
 }
@@ -15020,14 +15050,14 @@ async function mgTranslatePage(opts) {
   try {
     if (!opts.force) {
       const hit = await mgGet(key);
-      if (hit && !hit.partial && hit.bubbles && hit.bubbles.length && hit.bubbles.every(b=>safeBubble(b)&&(hit.tgt!=="ko"||validKo(b.tr))) && !opts.reocr && hit.tgt === (opts.tgt || "ko") && (!opts.src || opts.src === "auto" || hit.src === opts.src)) {
+      if (hit && hit.qualityRevision==="ultra-20261202-2" && !hit.partial && hit.bubbles && hit.bubbles.length && hit.bubbles.every(b=>safeBubble(b)&&(hit.tgt!=="ko"||validKo(b.tr))) && !opts.reocr && hit.tgt === (opts.tgt || "ko") && (!opts.src || opts.src === "auto" || hit.src === opts.src)) {
         if(mgKey()===key){manga.rec=hit;manga.mode=opts.mode||manga.mode||"tr";mgPaint();}return hit;
       }
     }
     lmpMangaStatus("1/3 · 페이지 글자를 인식하는 중…");
     capOnProgress({ phase: "ocr", pct: 4, detail: "페이지 글자를 읽는 중" });
     let bubbles;
-    const draftKey=key+"::ocr-quality-20261202",draft=await mgGet(draftKey);
+    const draftKey=key+"::ocr-quality-20261202-2",draft=await mgGet(draftKey);
     if(opts.bubbles)bubbles=opts.bubbles;
     else if(!opts.reocr&&draft?.bubbles?.length&&draft.requestSrc===(opts.src||"auto"))bubbles=draft.bubbles;
     else {
@@ -15060,8 +15090,8 @@ async function mgTranslatePage(opts) {
     const tgt = opts.tgt || "ko";
     try{localStorage.setItem("lmp-manga-inflight","번역");}catch(_){}lmpTrace("OCR_SAVED","영역 "+bubbles.length+"개 · "+src);
     const done=opts.skipMt?bubbles.map(b=>({...b,tr:b.tr||b.text})):await mgTranslateBubbles(bubbles,src,tgt,{key:draftKey+"::mt",reset:!!opts.reocr});
-    const partial=!opts.skipMt&&done.length<bubbles.filter(b=>safeBubble(b)&&sourceMangaOK(b.text,src)).length;
-    const rec={key,index,name:(reader.pages[index]&&reader.pages[index].name)||"",src,tgt,bubbles:done,partial};
+    const partial=!opts.skipMt&&done.length<bubbles.length;
+    const rec={key,index,name:(reader.pages[index]&&reader.pages[index].name)||"",src,tgt,bubbles:done,partial,recognized:bubbles.length,qualityRevision:"ultra-20261202-2"};
     await mgPut(rec);lmpTrace("PAGE_SAVED","영역 "+done.length+"개 · "+(partial?"partial":"complete"));
     if(!partial){await mgPut({key:draftKey,bubbles:[],requestSrc:opts.src||"auto"});await mgPut({key:draftKey+"::mt",entries:[]});}
     if(mgKey()===key){manga.rec=rec;manga.mode=opts.mode||manga.mode||"tr";mgPaint();}
@@ -16457,7 +16487,7 @@ function lmpLiveOwnCues(cues,start,end,duration){
     if(!eligible.length)throw Error("읽을 수 있는 원문 말풍선이 없습니다");
     const prev=checkpoint?.key&&!checkpoint.reset?await mgGet(checkpoint.key):null;
     const {saved}=mangaPendingTexts(eligible,prev?.src===detected?prev.entries:[],mangaOutputOK);
-    if(detected==="ja")for(const b of eligible){const tr=mangaSfx(b.text);if(tr&&!saved.has(String(b.text)))saved.set(String(b.text),tr);}
+    if(detected==="ja")for(const b of eligible){const tr=mangaFixedDialogue(b.text,detected)||mangaSfx(b.text);if(tr&&!saved.has(String(b.text)))saved.set(String(b.text),tr);}
     const pending=[...new Set(eligible.map(b=>String(b.text)))].filter(t=>!saved.has(t));
     const persist=async()=>{if(checkpoint?.key)await mgPut({key:checkpoint.key,src:detected,entries:[...saved]});};
     if(checkpoint?.reset||saved.size)await persist();
@@ -16477,7 +16507,7 @@ function lmpLiveOwnCues(cues,start,end,duration){
       lmpMangaStatus("2/3 · "+count+"/"+eligible.length+"개 말풍선 저장 · "+(route==="direct"?"한국어 직접 번역":"영어 경유 · 한국어 번역"));
       let tr;
       if(route==="direct"){
-        try{const r=await mangaMtAsk({type:"mangaDirect",texts:[text],src:detected});tr=r.texts?.[0];if(!validKo(tr))throw Error("직접 번역 모델이 한국어를 반환하지 않았습니다");}
+        try{const r=await mangaMtAsk({type:"mangaDirect",texts:[mangaNormalizeSource(text,detected)],src:detected});tr=r.texts?.[0];if(!mangaOutputOK(text,tr))throw Error("직접 번역 모델의 출력 검증 실패");}
         catch(e){
           if(String(e.message)==="cancelled")throw e;
           const pairs=lmpMangaPairs(detected);let ready=!!pairs.length;
