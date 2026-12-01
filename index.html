@@ -9722,7 +9722,7 @@ function updateReadProg() {
 }
 
 /* ===== v15: 시리즈·태그/검색, 시크릿 서재(PIN), 자동 넘김, 책갈피 메모 ===== */
-var APP_VER = "v2.3.5";
+var APP_VER = "v2.3.6";
 var META_KEY = "lmp-albummeta-v1", SECRET_KEY = "lmp-secret-v1", RECENT_KEY = "lmp-recent-v1";
 function v15Load(k, d) { try { const v = JSON.parse(localStorage.getItem(k) || "null"); return v && typeof v === "object" ? v : d; } catch (_) { return d; } }
 function v15Save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} }
@@ -14854,7 +14854,7 @@ function lmpMangaPacks(src,route) {
 async function lmpMangaPivot(texts,src){
   let cur=texts.slice();
   for(const pair of lmpMangaPairs(src)){
-    let r;try{r=await mangaMtAsk({type:"translateTexts",texts:cur,pair,offline:true});}finally{mgReleaseMT();}await new Promise(resolve=>setTimeout(resolve,350));
+    let r;try{r=await mangaMtAsk({type:"translateTexts",texts:cur,pair,offline:true});}catch(e){throw Error(pair+" · "+String(e.message||e));}finally{mgReleaseMT();}await new Promise(resolve=>setTimeout(resolve,350));
     if(!Array.isArray(r.texts)||r.texts.length!==cur.length||r.texts.some(t=>!String(t||"").trim()))throw Error(pair+" 저장 모델의 번역 결과가 없습니다");
     cur=r.texts;
   }
