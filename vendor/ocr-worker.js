@@ -1,7 +1,7 @@
 /* v21 manga OCR worker: tesseract.js language packs, on-device, never censors. */
 import Tesseract from "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/+esm";
 
-const LANG_PATH = "https://tessdata.projectnaptha.com/4.0.0";
+const LANG_PATH = new URL("./ai-lang/",self.location.href).href.replace(/\/$/,"");
 let worker = null, workerLangs = "";
 let cancelled = false;
 const MANGA_SFX={"ドン":"쿵","ドーン":"쾅","ドカン":"쾅","バン":"탕","バーン":"쾅","ガーン":"충격","ガチャ":"철컥","カチャ":"찰칵","パチパチ":"짝짝","ドキドキ":"두근두근","ワクワク":"두근두근","キラキラ":"반짝반짝","ゴゴゴ":"쿠구구","ゴロゴロ":"데굴데굴","ザザッ":"사사삭","ザザー":"쏴아","ザーザー":"쏴아쏴아","ピカッ":"번쩍","パッ":"팟","バッ":"홱","サッ":"슥","スッ":"슥","ガタガタ":"덜덜","ブルブル":"부들부들","シーン":"고요","ニコニコ":"방긋방긋","ニヤニヤ":"히죽히죽","チラッ":"힐끗","ジーッ":"지그시","バタバタ":"허둥지둥","ペコペコ":"꾸벅꾸벅","モグモグ":"우물우물","ゴクゴク":"꿀꺽꿀꺽","クスクス":"킥킥","ゲラゲラ":"깔깔","ワンワン":"멍멍","ニャー":"야옹","ポタポタ":"똑똑","ポツポツ":"톡톡","ピンポン":"딩동","ブーン":"부웅","キーン":"끼이잉","ズキズキ":"욱신욱신","ヒュッ":"휙","ビクッ":"움찔","カチカチ":"딸깍딸깍","カシャ":"찰칵","カシャッ":"찰칵","カチッ":"딸깍","ガクッ":"털썩","ハッ":"흠칫","あっ":"앗","えっ":"엥","わっ":"와앗","ピッ":"삑","ピー":"삐","シーッ":"쉿","シッ":"쉿","フー":"후","ハアハア":"헉헉"};
@@ -19,8 +19,9 @@ async function getWorker(langs) {
   prog(2, "문자 인식 엔진을 준비하는 중");
   worker = await Tesseract.createWorker(key, 1, {
     langPath: LANG_PATH,
-    workerPath: "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js",
-    corePath: "https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1",
+    workerPath: new URL("./ai-runtime/tesseract.js@5.1.1/dist/worker.min.js",self.location.href).href,
+    workerBlobURL: false,
+    corePath: new URL("./ai-runtime/tesseract.js-core@5.1.1/",self.location.href).href,
     logger: (m) => {
       if (!m) return;
       if (m.status === "loading language traineddata") prog(10, "문자 언어 팩을 여는 중");
