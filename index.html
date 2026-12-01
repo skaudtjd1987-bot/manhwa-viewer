@@ -14798,6 +14798,17 @@ async function lmpDiagnoseManga(src,sample,onPhase){
 }
 let lmpStrictOfflineTest=false;
 async function lmpSetOfflineTest(enabled){const sw=navigator.serviceWorker?.controller;if(!sw)throw Error("오프라인 앱 제어가 아직 준비되지 않았습니다");await new Promise((resolve,reject)=>{const ch=new MessageChannel(),t=setTimeout(()=>{ch.port1.close();reject(Error("오프라인 검사 제어 응답 없음"));},5000);ch.port1.onmessage=e=>{clearTimeout(t);ch.port1.close();e.data?.ok&&e.data.enabled===enabled?resolve():reject(Error("오프라인 검사 제어 실패"));};sw.postMessage({type:"lmp-ai-offline-test",enabled},[ch.port2]);});lmpStrictOfflineTest=enabled;}
+async function lmpPrepareOfflineRuntime(){
+  const sw=navigator.serviceWorker?.controller;if(!sw)throw Error("앱 오프라인 엔진이 아직 제어 중이 아닙니다 · 앱을 다시 열어 주세요");
+  const info=await new Promise((resolve,reject)=>{
+    const ch=new MessageChannel();
+    const timer=setTimeout(()=>{ch.port1.close();reject(Error("오프라인 실행 모듈 준비 시간 초과"));},180000);
+    ch.port1.onmessage=e=>{clearTimeout(timer);ch.port1.close();e.data?.ok?resolve(e.data):reject(Error(e.data?.error||"실행 모듈 준비 실패"));};
+    sw.postMessage({type:"lmp-ai-runtime-prepare",offline:lmpStrictOfflineTest||navigator.onLine===false},[ch.port2]);
+  });
+  lmpTrace("RUNTIME_READY",info.modules+" modules, "+info.assets+" assets");
+  return info;
+}
 async function lmpPrepareLanguage(src,mode,onPhase,downloadOnly=false){
   const route=src==="ko"?"original":mode==="auto"?(await lmpMangaRoute(src)||"pivot"):mode;
   if(!["original","direct","pivot"].includes(route))throw Error("지원되지 않는 번역 경로");
@@ -14812,7 +14823,8 @@ async function lmpPrepareLanguage(src,mode,onPhase,downloadOnly=false){
     if(!await lmpMangaPackReady(id)){const st=await dlPackStatus(id);throw Error(pack.name+" 준비 실패"+(st.missing?.length?": "+st.missing.join(", "):"")+(st.error?" · "+st.error:""));}
   };
   const ids=lmpMangaPacks(src,route),errors=[];
-  if(downloadOnly){for(const id of ids)await ensure(id);return {route,text:null,downloadOnly:true};}
+  if(downloadOnly){for(const id of ids)await ensure(id);onPhase("오프라인 실행 엔진 및 의존 파일 저장");await lmpPrepareOfflineRuntime();return {route,text:null,downloadOnly:true};}
+  onPhase("오프라인 실행 엔진 저장 상태 검사");await lmpPrepareOfflineRuntime();
   try{
     await ensure(ids[0]);
     for(const lang of src==="ja"?["jpn_vert","jpn"]:[mgGuessLangs(src)]){
@@ -14850,7 +14862,7 @@ async function lmpPrepareLanguageBatch(langs,mode,onPhase,downloadOnly=false){
 function lmpOpenLanguagePacks(){
   showSheet("LUNERA TRANSLATE · 언어팩 다운로드",null,{custom:true,build(body){
     const panel=document.createElement("div");panel.style.cssText="display:grid;gap:10px";
-    const intro=document.createElement("p");intro.className="note";intro.textContent="필요한 언어를 선택하세요. 먼저 파일만 저장한 뒤 별도로 실행 검사할 수 있습니다. 모바일 자동 모드는 기존 경량팩(영어 경유)을 사용합니다. 대용량 직접 번역팩은 자동 실행하지 않습니다.";panel.append(intro);
+    const intro=document.createElement("p");intro.className="note";intro.textContent="필요한 언어를 선택하세요. 언어팩과 오프라인 실행 엔진을 함께 저장한 뒤 별도로 실행 검사할 수 있습니다. 모바일 자동 모드는 기존 경량팩(영어 경유)을 사용합니다. 대용량 직접 번역팩은 자동 실행하지 않습니다.";panel.append(intro);
     const fields=document.createElement("div");fields.style.cssText="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px";panel.append(fields);
     const statuses=[];
     for(const [lang,name] of Object.entries(LUNERA_PACK_LABELS)){
