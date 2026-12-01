@@ -153,7 +153,7 @@ async function recognize(image, langs, width, height) {
     try{consider(await tryPass(w,image,W,H,psm,vertical));}catch(e){if(cancelled)throw e;lastError=e;}
     if(bestScore>=24 && best.length>=4)break;
   }
-  if(vertical && typeof createImageBitmap==="function" && typeof OffscreenCanvas==="function"){
+  if(vertical && (bestScore<24||best.length<4) && typeof createImageBitmap==="function" && typeof OffscreenCanvas==="function"){
     let bmp;
     try {
       prog(30,"만화 컷을 나누어 세로쓰기 재인식");
@@ -164,10 +164,10 @@ async function recognize(image, langs, width, height) {
         const x=Math.max(0,Math.floor(W*col/2-W*.035)),y=Math.max(0,Math.floor(H*row/4-H*.035));
         const tw=Math.min(W-x,Math.ceil(W*.57)),th=Math.min(H-y,Math.ceil(H*.32));
         if(tw<10||th<10)continue;
-        const scale=Math.min(2,Math.max(1,1600/Math.max(tw,th)));
+        const scale=Math.min(1.5,Math.max(1,1000/Math.max(tw,th)));
         const cw=Math.round(tw*scale),ch=Math.round(th*scale);
         const cv=new OffscreenCanvas(cw,ch);cv.getContext("2d").drawImage(bmp,x,y,tw,th,0,0,cw,ch);
-        const tile=await cv.convertToBlob({type:"image/png"});
+        const tile=await cv.convertToBlob({type:"image/png"});cv.width=1;cv.height=1;
         let out=await tryPass(w,tile,cw,ch,3,true);
         if(score(out,true)<2)out=await tryPass(w,tile,cw,ch,5,true);
         for(const b of out){
