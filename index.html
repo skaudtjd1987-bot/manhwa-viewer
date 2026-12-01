@@ -10311,6 +10311,38 @@ if (["all", "ko", "ja", "en"].includes(bgmPrefs.lang)) bgm.ui.lang = bgmPrefs.la
 if (typeof bgmPrefs.volume !== "number") bgmPrefs.volume = 0.8;
 if (!["pause", "duck", "keep"].includes(bgmPrefs.videoMode)) bgmPrefs.videoMode = "pause";
 function bgmSavePrefs() { v15Save(BGM_PREF_KEY, bgmPrefs); }
+function lmpResumeKey(t){return t&&t.id!=null?String(t.kind)+":"+String(t.id):"";}
+function lmpResumePosition(record,track,duration){
+  if(!record||record.key!==lmpResumeKey(track)||!Number.isFinite(duration)||duration<=0)return 0;
+  const seconds=record.seconds;
+  if(typeof seconds!=="number"||!Number.isFinite(seconds)||seconds<1||seconds>=duration-2)return 0;
+  return seconds;
+}
+let bgmBootResume=bgmPrefs.resume||null,bgmResumePending=null,bgmResumeActiveKey="",bgmResumeLastWrite=0;
+function bgmBeginResume(t){
+  const key=lmpResumeKey(t);
+  bgmResumeActiveKey="";
+  bgmResumePending={key,record:bgmBootResume};
+  bgmBootResume=null;
+}
+function bgmApplyResume(){
+  const p=bgmResumePending,key=lmpResumeKey(bgm.cur);
+  if(!p||p.key!==key)return;
+  const pos=lmpResumePosition(p.record,bgm.cur,bgmAudio.duration);
+  bgmResumePending=null;
+  if(pos>0){try{bgmAudio.currentTime=pos;}catch(_){}}
+  bgmResumeActiveKey=key;
+  bgmCheckpointResume(true);
+}
+function bgmCheckpointResume(force=false){
+  const key=lmpResumeKey(bgm.cur),d=bgmAudio.duration,t=bgmAudio.currentTime,now=Date.now();
+  if(!key||key!==bgmResumeActiveKey||bgmResumePending||!Number.isFinite(d)||d<=0||!Number.isFinite(t))return;
+  if(!force&&now-bgmResumeLastWrite<5000)return;
+  bgmResumeLastWrite=now;
+  bgmPrefs.resume={key,seconds:t>=d-2?0:Math.max(0,t)};
+  bgmSavePrefs();
+}
+
 function bgmFmt(s) { s = Math.max(0, Math.floor(s || 0)); return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0"); }
 function bgmAbs(u) { try { return new URL(u, location.href).href; } catch (_) { return u; } }
 
@@ -10492,6 +10524,7 @@ async function bgmPlayTrack(t, queue) {
   bgmPrefs.last = bgmRef(t); bgmSavePrefs();
   // keep play() inside the user's tap where possible (iOS): set src synchronously for streams/built-ins
   if (changed || !bgmAudio.src) {
+    bgmBeginResume(t);
     if (t.kind === "local") { try { bgmAudio.src = await bgmLocalUrl(t.id); } catch (_) { toast("내 음원 파일을 찾을 수 없어요", 1500); return false; } }
     else bgmAudio.src = bgmAbs(t.src);
   }
@@ -10565,10 +10598,13 @@ function bgmUpdateIndicators() {
 }
 bgmAudio.addEventListener("play", () => { bgmBindMediaSession(); bgmUpdateIndicators(); bgmPaint(); bgmPositionState(); });
 bgmAudio.addEventListener("pause", () => { bgmUpdateIndicators(); bgmPaint(); });
-bgmAudio.addEventListener("loadedmetadata", () => { bgmPaint(); bgmPositionState(); });
-bgmAudio.addEventListener("seeked", bgmPositionState);
+bgmAudio.addEventListener("loadedmetadata", () => { bgmApplyResume(); bgmPaint(); bgmPositionState(); });
+bgmAudio.addEventListener("seeked", () => { bgmPositionState(); bgmCheckpointResume(true); });
+bgmAudio.addEventListener("pause",()=>bgmCheckpointResume(true));
+window.addEventListener("pagehide",()=>bgmCheckpointResume(true));
+document.addEventListener("visibilitychange",()=>{if(document.hidden)bgmCheckpointResume(true);});
 bgmAudio.addEventListener("ratechange", bgmPositionState);
-bgmAudio.addEventListener("timeupdate", () => { bgmPaintTime(); const n = Date.now(); if (n - bgmPosT > 4000) { bgmPosT = n; bgmPositionState(); } });
+bgmAudio.addEventListener("timeupdate", () => { bgmCheckpointResume(); bgmPaintTime(); const n = Date.now(); if (n - bgmPosT > 4000) { bgmPosT = n; bgmPositionState(); } });
 bgmAudio.addEventListener("ended", () => { bgm.endedCount = (bgm.endedCount || 0) + 1; if (bgmPrefs.repeat === "one") { bgmAudio.currentTime = 0; bgmAudio.play().catch(() => {}); } else bgmStep(1, true); });
 bgmAudio.addEventListener("error", () => { if (!bgm.cur) return; toast(bgm.cur.kind === "lunera" ? "스트리밍을 불러오지 못했어요 · 온라인 상태를 확인해 주세요" : "이 곡을 재생할 수 없어요", 1800); bgmUpdateIndicators(); bgmPaint(); });
 // never clash with the video player: a video starting pauses the BGM
