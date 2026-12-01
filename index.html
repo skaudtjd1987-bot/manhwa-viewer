@@ -15095,6 +15095,19 @@ function mgImgRect() {
   const hr = host.getBoundingClientRect(), ir = img.getBoundingClientRect();
   return { x: ir.left - hr.left, y: ir.top - hr.top, w: ir.width, h: ir.height, img };
 }
+function mgFitText(el,text,w,h){
+  const pad=4, maxW=w-pad*2,maxH=h-pad*2;
+  if(maxW<8||maxH<9)return false;
+  const span=document.createElement("span");
+  span.style.cssText="display:block;width:100%;min-width:0;overflow-wrap:anywhere;word-break:normal;line-height:1.18;";
+  span.textContent=text;el.replaceChildren(span);
+  el.style.padding=pad+"px";el.style.boxSizing="border-box";
+  for(let size=Math.min(22,Math.floor(maxH/1.18));size>=8;size--){
+    el.style.fontSize=size+"px";
+    if(span.scrollHeight<=maxH+1&&span.scrollWidth<=maxW+1)return true;
+  }
+  return false;
+}
 function mgPaint() {
   const ov = mgEnsureOv(); if (!ov) return;
   const rec = manga.rec;
@@ -15106,7 +15119,7 @@ function mgPaint() {
   const r = mgImgRect(); if (!r) return;
   ov.style.left = r.x + "px"; ov.style.top = r.y + "px"; ov.style.width = r.w + "px"; ov.style.height = r.h + "px";
   rec.bubbles.forEach((b, i) => {
-    if(!safeBubble(b)||(rec.tgt==="ko"&&!validKo(b.tr)))return;
+    if(!safeBubble(b)||(rec.tgt==="ko"&&!mangaOutputOK(b.text,b.tr)))return;
     const el = document.createElement("button");
     el.type = "button";
     const display=b.kind==="effect"||b.kind==="display";
@@ -15122,6 +15135,14 @@ function mgPaint() {
     const side = Math.max(24, Math.min(r.w * b.w, r.h * b.h));
     el.style.fontSize=(display?Math.max(9,Math.min(20,r.w*b.w/Math.max(2,text.length)*1.1)):Math.max(8,Math.min(28,side/Math.max(4,Math.sqrt((text||"").length)*1.8))))+"px";
     ov.appendChild(el);
+    if(manga.mode!=="orig"&&rec.tgt==="ko"){
+      const width=r.w*b.w,height=r.h*(display?Math.min(b.h,.045):b.h);
+      if(!mgFitText(el,text,width,height)){
+        // Keep original art visible; full translation remains available by tapping.
+        el.replaceChildren();el.style.background="transparent";el.style.border="1px dashed rgba(180,140,80,.8)";
+        el.title=text;el.setAttribute("aria-label","번역 보기: "+text);
+      }else if(!display){el.style.borderRadius="8px";el.style.background="#fff";}
+    }
   });
   if (manga.mode === "split") mgPaintSplit();
 }
