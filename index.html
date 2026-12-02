@@ -15580,6 +15580,17 @@ function lmpLiveWindow(done,focus,duration,step=6){
  for(let i=0;i<count;i++)if(!finished(i))return i*step;
  return null;
 }
+// Combine neighboring unfinished 6-second cells without changing existing coverage records.
+function lmpLiveBatchSpan(done,start,duration,step=6,maxCells=2){
+ if(!Number.isFinite(start)||!Number.isFinite(duration)||start>=duration)return 0;
+ let end=Math.min(duration,start+step);
+ for(let i=1;i<maxCells&&end<duration;i++){
+   const next=Math.min(duration,end+step);
+   if(done.some(v=>v[0]<next-.01&&v[1]>end+.01))break;
+   end=next;
+ }
+ return end-start;
+}
 function lmpLiveOwnCues(cues,start,end,duration){
  return (cues||[]).filter(c=>Number.isFinite(c.start)&&Number.isFinite(c.end)&&c.end>c.start&&(c.start+c.end)/2>=start&&(c.start+c.end)/2<end+(end===duration?.001:0)).map(c=>({start:Math.max(0,c.start),end:Math.min(duration,c.end),text:String(c.text||"")}));
 }
@@ -15798,7 +15809,7 @@ function lmpLiveOwnCues(cues,start,end,duration){
     try {
       const ab = await blob.arrayBuffer();
       const buf = await new Promise((res, rej) => {
-        const p = ctx.decodeAudioData(ab.slice(0), res, rej);
+        const p = ctx.decodeAudioData(ab, res, rej);
         if (p && typeof p.then === "function") p.then(res, rej);
       });
       return capDownmix(buf, buf.sampleRate);
@@ -15933,7 +15944,10 @@ function lmpLiveOwnCues(cues,start,end,duration){
           if (cap.rec) { cap.rec.lmpLiveVersion=2;cap.rec.liveDone=run.done.map(v=>v.slice());cap.rec.complete = true; cap.rec.duration = dur; try { await capPut(cap.rec); } catch (_) {} }
           break;
         }
-        const span = Math.min(AUTO_WIN,dur-start);
+        // Fast first subtitle; later groups reduce repeated ASR/MT model loading.
+        const phone=/iPhone|iPod/i.test(navigator.userAgent);
+        const cells=run.translatedBatch? (phone?2:3):1;
+        const span=lmpLiveBatchSpan(run.done||[],start,dur,AUTO_WIN,cells);
         const contextStart=Math.max(0,start-1),contextEnd=Math.min(dur,start+span+1);
         const sl=capSlicePcm(pcm,contextStart,contextEnd-contextStart);
         if (!sl) { capMarkDone(run,start,start+span);if(cap.rec){cap.rec.liveDone=run.done.map(v=>v.slice());cap.rec.lmpLiveVersion=2;}continue; }
@@ -15984,7 +15998,7 @@ function lmpLiveOwnCues(cues,start,end,duration){
           const translated=await capAutoTranslateChunk(cues,run,sourceLanguage);
           if(cap.autoRun!==run||capKey(capItem())!==run.key)return;
           if(cues.length&&translated!=="ko"){toast("한국어 통역 팩을 준비한 뒤 다시 재생하세요",2400);break;}
-          capMarkDone(run,start,start+span);cap.rec.lmpLiveVersion=2;cap.rec.liveDone=run.done.map(v=>v.slice());
+          capMarkDone(run,start,start+span);if(cues.length)run.translatedBatch=true;cap.rec.lmpLiveVersion=2;cap.rec.liveDone=run.done.map(v=>v.slice());
         } catch(e){toast("한국어 통역 중단 · "+(e.message||"번역 오류"),2400);break;}
         cap.track = capPickAutoTrack(cap.rec);
         capPaint(); capPaintBtn(); capSyncTextTrack();
@@ -16388,7 +16402,9 @@ function lmpLiveOwnCues(cues,start,end,duration){
         return null;
       }
       const r = await capAsk({ type: "translate", cues: cur, pair, kind: "ko" });
-      cur = (r && r.cues) || cur;
+      if(!r||!Array.isArray(r.cues)||r.cues.length!==cur.filter(c=>String(c.text||"").trim()).length||r.cues.some(c=>!String(c.text||"").trim()))throw Error(pair+" 자막 번역 결과 불완전");
+      if(pair==="en-ko"&&r.cues.some(c=>!validKo(c.text)))throw Error("한국어 자막 출력 검증 실패");
+      cur=r.cues;
     }
     return cur;
   }
