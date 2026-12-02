@@ -16714,7 +16714,7 @@ function lmpLiveOwnCues(cues,start,end,duration){
       head.innerHTML = "<h3>한 번에 받기</h3>"
         + "<p class=\"note\">번역 결과는 항상 한국어로 나와요. 영상 받아적기, 한국어 번역, 만화 글자 인식을 한꺼번에 받을 수 있어요. 이미 있는 파일은 건너뛰고, 중간에 멈춰도 이어서 받을 수 있어요. 큰 파일이라 <b>Wi-Fi를 권장</b>해요.</p>"
         + "<button type=\"button\" id=\"btnDlAll\">필요한 것 한 번에 받기</button>"
-        + "<p class=\"note\" id=\"dlAllMeta\">크기를 세는 중…</p>"
+        + "<p class=\"note\" id=\"dlAllMeta\">상세 확인을 누르면 저장 상태를 검사합니다.</p>"
         + "<div id=\"dlAllProg\" class=\"hidden\"><div class=\"bar\"><i></i></div><div class=\"dl-all-st\" id=\"dlAllSt\"></div></div>"
         + "<div id=\"dlAllErr\" class=\"hidden\"></div>"
         + "<div class=\"dl-head\" style=\"margin-top:10px\"><button type=\"button\" id=\"btnDlPersist2\">이 기기에 유지</button></div>";
@@ -16725,7 +16725,11 @@ function lmpLiveOwnCues(cues,start,end,duration){
       adv.id = "dlAdv";
       adv.innerHTML = "<summary>세부 항목(고급)</summary><div id=\"dlList\"></div>";
       body.appendChild(adv);
-      head.querySelector("#btnDlAll").addEventListener("click", () => dlDownloadAllNeeded());
+      const scan=document.createElement("button");scan.type="button";scan.className="btn-secondary";scan.textContent="저장된 모델 상세 확인";body.insertBefore(scan,head);
+      body.dataset.modelScan="off";
+      scan.onclick=()=>{body.dataset.modelScan="on";scan.disabled=true;Promise.resolve(dlPaintIfOpen()).catch(e=>toast("모델 상태 확인 실패",1800)).finally(()=>scan.disabled=false);};
+      adv.addEventListener("toggle",()=>{if(adv.open&&body.dataset.modelScan==="on")dlPaintIfOpen();});
+      head.querySelector("#btnDlAll").addEventListener("click", () => {body.dataset.modelScan="on";dlDownloadAllNeeded();});
       head.querySelector("#btnDlPersist2").addEventListener("click", async () => {
         let ok = false;
         try { ok = navigator.storage && await navigator.storage.persist(); } catch (_) {}
@@ -16745,7 +16749,9 @@ function lmpLiveOwnCues(cues,start,end,duration){
     const stEl = document.getElementById("dlAllSt");
     const btn = document.getElementById("btnDlAll");
     if (!host && !bun && !meta) return _v21cDlPaint && _v21cDlPaint();
+    if(meta?.closest(".dl-sheet")?.dataset.modelScan!=="on")return;
     const all = await dlAllStatus();
+    if(meta&&!meta.isConnected)return;
     if (meta) {
       const speech = dlPack(dlSpeechPackId());
       const low = dlLowMem();
@@ -16814,7 +16820,7 @@ function lmpLiveOwnCues(cues,start,end,duration){
         }
       }));
     }
-    if (host) {
+    if (host && host.closest("details")?.open) {
       const groups = [
         ["speech", "음성 인식 (받아적기)"],
         ["mt", "번역 모델 (하나씩)"],
