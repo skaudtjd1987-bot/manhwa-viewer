@@ -204,8 +204,9 @@ function lmpKoDecode(ids,target,special){
  const pieces=tokens.map(n=>target.model.vocab[n]);
  const unknown=tokens.filter((n,i)=>n===special.unk||!Number.isSafeInteger(n)||n<0||typeof pieces[i]!=="string").length;
  const clean=s=>String(s||"").normalize("NFC").trim();
+ const distinct=new Set(tokens).size;
  const candidates=[clean(target.decode(tokens,{skip_special_tokens:false,clean_up_tokenization_spaces:false})),clean(pieces.every(p=>typeof p==="string")?pieces.join("").replace(/▁/g," "):"")];
- return {text:candidates.find(s=>!unknown&&goodKorean(s)&&!/<(?:unk|pad|\/s)>/.test(s))||null,diagnostic:"토큰 "+tokens.length+"개 · 미지/범위 오류 "+unknown+"개 · 한글 "+Math.max(...candidates.map(s=>(s.match(/[가-힣]/g)||[]).length))+"자"};
+ return {text:candidates.find(s=>!unknown&&goodKorean(s)&&!/<(?:unk|pad|\/s)>/.test(s))||null,diagnostic:"토큰 "+tokens.length+"개 · 고유 토큰 "+distinct+"개 · EOS "+(end>=0?"있음":"없음")+" · 미지/범위 오류 "+unknown+"개 · 한글 "+Math.max(...candidates.map(s=>(s.match(/[가-힣]/g)||[]).length))+"자"};
 }
 async function loadKoTranslator(id,opts,offline){
   prog("mt",3,"원문 토크나이저 로딩");
@@ -226,15 +227,20 @@ async function loadKoTranslator(id,opts,offline){
     const j=JSON.parse(await response.clone().text());if(!j.model)throw Error("한국어 출력 사전 형식 오류");
     if(self.caches){const cache=await caches.open("transformers-cache");await cache.put(url,response.clone());}
   }
-  const target=new PreTrainedTokenizer(await response.json(),source.config);
+  const targetJson=await response.json();
+  const target=new PreTrainedTokenizer(targetJson,source.config);
+  const koreanPieces=target.model.vocab.filter(p=>typeof p==="string"&&/[가-힣]/.test(p)).length;
+  if(koreanPieces<100)throw Error("한국어 출력 사전 불일치 · 한글 어휘 "+koreanPieces+"개");
   prog("mt",10,"한국어 ONNX 세션 생성 시작");
   const model=await AutoModelForSeq2SeqLM.from_pretrained(id,{...opts,device:"wasm",local_files_only:!!offline});
   prog("mt",20,"한국어 ONNX 세션 생성 완료");
   const cfg=model.config||{};
-  const eos=lmpTokenId(target,"eos",Array.isArray(cfg.eos_token_id)?cfg.eos_token_id[0]:cfg.eos_token_id);
-  const pad=lmpTokenId(target,"pad",cfg.pad_token_id);
-  const start=cfg.decoder_start_token_id??pad;
-  const unk=lmpTokenId(target,"unk",cfg.unk_token_id);
+  // Model generation IDs take precedence over tokenizer metadata for this separate-vocab Marian export.
+  const eos=Array.isArray(cfg.eos_token_id)?cfg.eos_token_id[0]:cfg.eos_token_id;
+  const pad=cfg.pad_token_id;
+  const start=cfg.decoder_start_token_id;
+  const unk=lmpTokenId(target,"unk",0);
+  if(eos!==2||pad!==32000||start!==32000||target.model.vocab.length!==Number(cfg.decoder_vocab_size||cfg.vocab_size)||target.model.vocab[eos]!=="</s>"||target.model.vocab[pad]!=="<pad>"){try{await model.dispose();}catch(_){}throw Error("한국어 모델과 출력 사전 ID 불일치 · EOS "+eos+" · PAD "+pad+" · 시작 "+start+" · 사전 "+target.model.vocab.length);}
   const sourceEos=lmpTokenId(source,"eos",eos);
   const sourcePad=lmpTokenId(source,"pad",pad);
   const sourceUnk=lmpTokenId(source,"unk",cfg.unk_token_id);
@@ -246,17 +252,23 @@ async function loadKoTranslator(id,opts,offline){
       const ids=lmpNormalizeInput(inputs.input_ids.tolist()[0],inputs.attention_mask?.tolist()[0],sourceEos,sourcePad,sourceUnk);
       normalized={input_ids:new Tensor("int64",BigInt64Array.from(ids,BigInt),[1,ids.length]),attention_mask:new Tensor("int64",BigInt64Array.from(ids,()=>1n),[1,ids.length])};
       if([eos,pad,start].some(n=>!Number.isSafeInteger(n)||n<0))throw Error("한국어 모델 특수 토큰 설정 오류");
-      for(const retry of [false,true]){
+      const profiles=[{name:"기본",cache:true,beams:1,repeat:0},{name:"캐시 없는 재추론",cache:false,beams:1,repeat:3}];
+      if(!/iPhone|iPod/i.test(self.navigator?.userAgent||""))profiles.push({name:"탐색 재추론",cache:true,beams:2,repeat:3});
+      const diagnostics=[];
+      for(const profile of profiles){
         let out;
         try{
-          prog("mt",retry?45:25,retry?"한국어 출력 재추론":"한국어 토큰 생성");
-          const bad=[pad, ...(retry&&unk!==null?[unk]:[])].filter(n=>n!==eos);
-          out=await model.generate({...normalized,decoder_start_token_id:start,pad_token_id:pad,eos_token_id:eos,forced_eos_token_id:eos,max_new_tokens:Math.min(64,gen.max_new_tokens||64),num_beams:1,do_sample:false,bad_words_ids:[...new Set(bad)].map(n=>[n]),min_new_tokens:retry?2:0,return_dict_in_generate:false});
+          if(cancelled)throw Error("cancelled");
+          prog("mt",profile.cache?25:45,"한국어 토큰 생성 · "+profile.name);
+          const bad=[pad,...(unk!==null?[unk]:[])].filter(n=>n!==eos);
+          const limit=Math.min(64,gen.max_new_tokens||64,Math.max(16,ids.length*3+8));
+          out=await model.generate({...normalized,decoder_start_token_id:start,pad_token_id:pad,eos_token_id:eos,forced_eos_token_id:eos,max_new_tokens:limit,num_beams:profile.beams,do_sample:false,use_cache:profile.cache,no_repeat_ngram_size:profile.repeat,bad_words_ids:[...new Set(bad)].map(n=>[n]),return_dict_in_generate:false});
           prog("mt",65,"한국어 추론 완료 · 디코더 시작");
           const result=lmpKoDecode(out.tolist()[0],target,special);
           if(result.text)return [{translation_text:result.text}];
-          last=result.diagnostic;
-        }finally{try{out?.dispose?.();}catch(_){}}
+          diagnostics.push(profile.name+": "+result.diagnostic);
+          last=diagnostics.join(" / ");
+        }catch(e){if(cancelled)throw e;diagnostics.push(profile.name+": "+String(e.message||e));last=diagnostics.join(" / ");}finally{try{out?.dispose?.();}catch(_){}}
       }
       throw Error("영어→한국어 출력 검증 실패 · "+last);
     }finally{for(const t of [...Object.values(inputs),...Object.values(normalized||{})]){try{t?.dispose?.();}catch(_){}}}
