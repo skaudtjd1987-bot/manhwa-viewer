@@ -2372,6 +2372,12 @@ button, .chip, .seg button, .lib-tab { touch-action: manipulation; }
 #bgmSheet .bgm-row.cur{background:linear-gradient(90deg,#526aa33b,#23314a4d)}
 #bgmSheet .bgm-row.cur b{color:#f2d5a4}
 #bgmSheet .bgm-vol{background:#ffffff05;border:1px solid #a8b7d51a;border-radius:16px;padding:10px 12px}
+.lmp-audio-pro{display:grid;gap:8px;padding:12px;border:1px solid #a8b7d52b;border-radius:16px;background:#ffffff05}
+.lmp-audio-pro-head{display:flex;align-items:center;justify-content:space-between;color:var(--text2);font-size:11px;letter-spacing:.08em}
+.lmp-audio-pro-row{display:grid;grid-template-columns:1fr auto minmax(66px,1fr) 1fr;align-items:center;gap:6px;font-size:12px}
+.lmp-audio-pro-row button,.lmp-audio-pro-row select{min-height:44px;min-width:0;border:1px solid #a8b7d530;border-radius:10px;background:#18212d;color:#f4f5f8;font:inherit}
+.lmp-audio-pitch{display:flex;min-height:44px;justify-content:space-between;align-items:center;color:var(--text2);font-size:13px}
+
 #bgmSheet .bgm-hero .bgm-cover img{object-fit:cover}
 #screen-video .v-transport{display:grid;grid-template-columns:minmax(38px,1fr) minmax(38px,1fr) minmax(74px,1.6fr) minmax(38px,1fr) minmax(38px,1fr);gap:4px;align-items:center;justify-items:center;max-width:530px;width:100%}
 #screen-video .v-transport .jog{width:100%;max-width:100px;aspect-ratio:1;height:auto;min-width:0}
@@ -2649,7 +2655,7 @@ button, .chip, .seg button, .lib-tab { touch-action: manipulation; }
       <div id="prefixFix" class="prefix-fix hidden"><span></span><button type="button" id="btnPrefixFix">이름 앞 날짜 빼기</button></div>
       <p class="ex-hint" id="photoHint">사진 앱에서 손가락을 밀어 여러 장을 한 번에 선택할 수 있습니다.</p>
       <div id="storageMeter" class="storage-meter"></div>
-      <div style="display:flex;align-items:center;justify-content:center;gap:8px"><img src="icons/studio-v7-180.png" width="32" height="32" alt="현재 앱 아이콘" style="border-radius:8px;flex:none"><div class="app-ver" id="appVer">LUNERA EDITION · v2.5.2</div></div>
+      <div style="display:flex;align-items:center;justify-content:center;gap:8px"><img src="icons/studio-v7-180.png" width="32" height="32" alt="현재 앱 아이콘" style="border-radius:8px;flex:none"><div class="app-ver" id="appVer">LUNERA EDITION · v2.5.3</div></div>
     </div>
     <div id="exSelectBar" class="ex-select hidden">
       <button type="button" id="btnSelectAll">전체 선택</button>
@@ -10533,6 +10539,7 @@ async function bgmPlayTrack(t, queue) {
     else bgmAudio.src = bgmAbs(t.src);
   }
   bgmApplyVolume();
+  lmpApplyAudioRate();
   bgmUpdateMediaSession();
   bgmPaint();
   try { await bgmAudio.play(); return true; }
@@ -10565,6 +10572,25 @@ function bgmStep(d, auto) {
   if(i===bgm.idx){bgmAudio.currentTime=0;}
   return bgmPlayTrack(q[i],q);
 }
+const LMP_AUDIO_RATES=Object.freeze([0.5,0.75,1,1.25,1.5,1.75,2]);
+function lmpAudioRate(value){return LMP_AUDIO_RATES.includes(Number(value))?Number(value):1;}
+function lmpAudioSeekTarget(current,delta,duration){
+  if(!Number.isFinite(current)||!Number.isFinite(delta)||!Number.isFinite(duration)||duration<=0)return null;
+  return Math.max(0,Math.min(duration,current+delta));
+}
+function lmpApplyAudioRate(){
+  const rate=lmpAudioRate(bgmPrefs.audioRate);
+  try{bgmAudio.defaultPlaybackRate=rate;bgmAudio.playbackRate=rate;}catch(_){}
+  const preserve=bgmPrefs.audioPitch!==false;
+  try{if("preservesPitch" in bgmAudio)bgmAudio.preservesPitch=preserve;else if("webkitPreservesPitch" in bgmAudio)bgmAudio.webkitPreservesPitch=preserve;}catch(_){}
+}
+function lmpAudioSkip(delta){
+  if(!bgm.cur)return false;
+  const target=lmpAudioSeekTarget(bgmAudio.currentTime,delta,bgmAudio.duration);
+  if(target===null)return false;
+  try{bgmAudio.currentTime=target;bgmPaintTime();bgmPositionState();return true;}catch(_){return false;}
+}
+
 function bgmApplyVolume() { bgmAudio.volume = Math.max(0, Math.min(1, bgmPrefs.volume)); bgmAudio.muted = !!bgmPrefs.muted; }
 function bgmUpdateMediaSession() {
   const t = bgm.cur;
@@ -10602,7 +10628,7 @@ function bgmUpdateIndicators() {
 }
 bgmAudio.addEventListener("play", () => { bgmBindMediaSession(); bgmUpdateIndicators(); bgmPaint(); bgmPositionState(); });
 bgmAudio.addEventListener("pause", () => { bgmUpdateIndicators(); bgmPaint(); });
-bgmAudio.addEventListener("loadedmetadata", () => { bgmApplyResume(); bgmPaint(); bgmPositionState(); });
+bgmAudio.addEventListener("loadedmetadata", () => { lmpApplyAudioRate(); bgmApplyResume(); bgmPaint(); bgmPositionState(); });
 bgmAudio.addEventListener("seeked", () => { bgmPositionState(); bgmCheckpointResume(true); });
 bgmAudio.addEventListener("pause",()=>bgmCheckpointResume(true));
 window.addEventListener("pagehide",()=>bgmCheckpointResume(true));
@@ -10685,6 +10711,11 @@ async function openBgmPlayer(tab) {
         <button type="button" id="bgmMute" class="bgm-c" aria-label="음소거">${BGM_ICONS.vol}</button>
       </div></div>
       <button type="button" id="bgmSleepV5">취침 타이머</button><div class="bgm-vol"><span>음량</span><input type="range" id="bgmVol" min="0" max="100" step="1" aria-label="음량"><small>iPhone·iPad는 기기 음량 버튼으로 조절돼요</small></div>
+      <div class="lmp-audio-pro" aria-label="오디오 정밀 제어">
+        <div class="lmp-audio-pro-head"><span>PLAYBACK LAB</span><span>정밀 재생</span></div>
+        <div class="lmp-audio-pro-row"><button type="button" id="bgmSkipBack10" aria-label="10초 뒤로">−10초</button><label for="bgmAudioRate">배속</label><select id="bgmAudioRate" aria-label="음악 재생 속도">${LMP_AUDIO_RATES.map(v=>'<option value="'+v+'">'+v+'×</option>').join("")}</select><button type="button" id="bgmSkipForward10" aria-label="10초 앞으로">+10초</button></div>
+        <label class="lmp-audio-pitch"><span>음정 유지</span><input id="bgmAudioPitch" type="checkbox" role="switch"></label>
+      </div>
       <label class="bgm-album hidden" id="bgmAlbumRow"><span><b>이 앨범 BGM으로 지정</b><small id="bgmAlbumSub"></small></span><input type="checkbox" id="bgmAlbumChk" role="switch"></label>
       <p class="bgm-tip">화면을 끄거나 다른 앱으로 가도 계속 재생돼요 · 잠금 화면·제어 센터에서도 조작할 수 있어요.</p>
       <div class="bgm-tabs" role="tablist"><button type="button" data-tab="builtin">기본 내장</button><button type="button" data-tab="playlists">플레이리스트</button><button type="button" data-tab="local">내 음원</button><button type="button" data-tab="lunera">루네라 전체</button></div>
@@ -10708,6 +10739,13 @@ s.querySelector("#bgmSleepV5").addEventListener("click", lmpSleepSheet);
     vol.value = String(Math.round(bgmPrefs.volume * 100));
     vol.addEventListener("input", () => { bgmPrefs.volume = +vol.value / 100; if (bgmPrefs.muted && bgmPrefs.volume > 0) bgmPrefs.muted = false; bgmApplyVolume(); bgmPaint(); });
     vol.addEventListener("change", bgmSavePrefs);
+    const ar=s.querySelector("#bgmAudioRate"),ap=s.querySelector("#bgmAudioPitch");
+    ar.value=String(lmpAudioRate(bgmPrefs.audioRate));ap.checked=bgmPrefs.audioPitch!==false;
+    ap.disabled=!("preservesPitch" in bgmAudio||"webkitPreservesPitch" in bgmAudio);
+    ar.addEventListener("change",()=>{bgmPrefs.audioRate=lmpAudioRate(ar.value);lmpApplyAudioRate();bgmSavePrefs();bgmPositionState();});
+    ap.addEventListener("change",()=>{bgmPrefs.audioPitch=ap.checked;lmpApplyAudioRate();bgmSavePrefs();});
+    s.querySelector("#bgmSkipBack10").addEventListener("click",()=>lmpAudioSkip(-10));
+    s.querySelector("#bgmSkipForward10").addEventListener("click",()=>lmpAudioSkip(10));
     s.querySelector("#bgmAlbumChk").addEventListener("change", (e) => {
       if (!bgm.cur) { e.target.checked = false; toast("먼저 곡을 재생해 주세요", 1200); return; }
       bgmSetAlbum(reader.folder, e.target.checked);
