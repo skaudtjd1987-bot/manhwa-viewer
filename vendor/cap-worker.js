@@ -275,6 +275,7 @@ async function loadKoTranslator(id,opts,offline){
 
 async function loadMt(pair, offline=true) {
   pair = resolvePair(pair);
+  lmpSetModelMode(offline);
   if (mt[pair]) return mt[pair];
   for(const key of Object.keys(mt)){try{await mt[key]?.dispose?.();}catch(_){}delete mt[key];}
   if(asr){try{await asr.dispose();}catch(_){}asr=null;asrKey="";}
@@ -436,41 +437,44 @@ function similar(a, b) {
   return a.includes(b) || b.includes(a);
 }
 
-async function translateCues(cues, pair) {
-  cancelled = false;
-  const pipe = await loadMt(pair);
-  const out = [];
-  const n = cues.length || 1;
-  for (let i = 0; i < cues.length; i++) {
-    if (cancelled) throw new Error("cancelled");
-    prog("mt", Math.round(((i + 1) / n) * 100), `${i + 1}/${cues.length} 줄 번역`);
-    const src = cues[i].text;
-    let text = src;
-    try {
-      const r = await pipe(src, { max_new_tokens: 160 });
-      const item = Array.isArray(r) ? r[0] : r;
-      text = (item && (item.translation_text || item.text)) || src;
-    } catch (e) { throw Error("번역 추론 실패: "+(e.message||e)); }
-    out.push({ start: cues[i].start, end: cues[i].end, text: String(text).trim() || src });
+// Per-request exact-input memoization: no cross-language or cross-job reuse.
+function makeTranslationMemo(pipe){
+  const memo=new Map();
+  return async function(src){
+    if(cancelled)throw Error("cancelled");
+    if(!src.trim())return src;
+    if(memo.has(src))return memo.get(src);
+    let r;
+    try{r=await pipe(src,{max_new_tokens:160});}
+    catch(e){throw Error("번역 추론 실패: "+(e.message||e));}
+    if(cancelled)throw Error("cancelled");
+    const item=Array.isArray(r)?r[0]:r;
+    const text=String((item&&(item.translation_text||item.text))||"").trim();
+    // Never cache fallback output; limit retained text and entry count.
+    if(text&&src.length<=1024&&text.length<=4096&&memo.size<256)memo.set(src,text);
+    return text||src;
+  };
+}
+
+async function translateCues(cues,pair){
+  cancelled=false;
+  const translate=makeTranslationMemo(await loadMt(pair));
+  const out=[];
+  for(let i=0;i<cues.length;i++){
+    if(cancelled)throw Error("cancelled");
+    prog("mt",Math.round((i+1)/cues.length*100),`${i+1}/${cues.length} 줄 번역`);
+    const text=await translate(String(cues[i].text||""));
+    out.push({start:cues[i].start,end:cues[i].end,text});
   }
   return out;
 }
 
-async function translateTexts(texts, pair, offline=true) {
+async function translateTexts(texts,pair,offline=true){
   let pipe;
-  try{pipe=await loadMt(pair,offline);}catch(e){throw Error(pair+" 번역 모델: "+(e.message||e));}
-  const out = [];
-  for (let i = 0; i < texts.length; i++) {
-    if (cancelled) throw new Error("cancelled");
-    const src = String(texts[i] || "");
-    let text = src;
-    try {
-      const r = await pipe(src, { max_new_tokens: 160 });
-      const item = Array.isArray(r) ? r[0] : r;
-      text = (item && (item.translation_text || item.text)) || src;
-    } catch (e) { throw Error("번역 추론 실패: "+(e.message||e)); }
-    out.push(String(text).trim() || src);
-  }
+  try{pipe=await loadMt(pair,offline);}
+  catch(e){throw Error(pair+" 번역 모델: "+(e.message||e));}
+  const translate=makeTranslationMemo(pipe),out=[];
+  for(const src of texts)out.push(await translate(String(src||"")));
   return out;
 }
 
