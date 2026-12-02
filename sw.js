@@ -1,5 +1,5 @@
 /* LUNERA MULTIPLAYER service worker: cache-first, versioned, engine precache with progress */
-const CACHE_VERSION = "lmp-pwa-v1806";
+const CACHE_VERSION = "lmp-pwa-v1807-stream";
 const AI_RUNTIME_CACHE="lmp-ml-runtime-v1";
 let aiOfflineUntil=0;
 self.addEventListener("message",event=>{if(event.data?.type!=="lmp-ai-offline-test")return;aiOfflineUntil=event.data.enabled?Date.now()+20*60*1000:0;event.ports[0]?.postMessage({ok:true,enabled:aiOfflineUntil>0});});
@@ -71,61 +71,34 @@ async function broadcast(data) {
 async function cacheWithProgress(cache, url, info) {
   const res = await fetch(url, { cache: "no-cache" });
   if (!res.ok) throw new Error("Failed to fetch " + url + " (" + res.status + ")");
-  const total = Number(res.headers.get("content-length")) || 0;
-  if (!res.body || !total) {
+  const encoding = res.headers.get("content-encoding");
+  const encoded = !!encoding && encoding.toLowerCase() !== "identity";
+  const total = encoded ? 0 : (Number(res.headers.get("content-length")) || 0);
+  let loaded = 0, lastNotify = 0;
+  const notify = async () => {
+    try { await broadcast({type:"precache-progress",url,file:info.file,index:info.index,files:info.files,loaded,total,bytesLoaded:info.bytesLoaded+loaded,bytesTotal:info.bytesTotal}); } catch (_) {}
+  };
+  if (!res.body || typeof TransformStream !== "function") {
     await cache.put(url, res);
-    await broadcast({
-      type: "precache-progress",
-      url,
-      file: info.file,
-      index: info.index,
-      files: info.files,
-      loaded: total,
-      total,
-      bytesLoaded: info.bytesLoaded + total,
-      bytesTotal: info.bytesTotal,
+    loaded = total;
+  } else {
+    const headers = new Headers(res.headers);
+    if (encoded) { headers.delete("content-encoding"); headers.delete("content-length"); }
+    const meter = new TransformStream({
+      async transform(chunk, controller) {
+        loaded += chunk.byteLength;
+        controller.enqueue(chunk);
+        const now = Date.now();
+        if (now - lastNotify >= 250) { lastNotify = now; await notify(); }
+      },
+      flush() {
+        if (total && loaded !== total) throw new Error("Incomplete engine download: " + url);
+      }
     });
-    return total;
+    const out = new Response(res.body.pipeThrough(meter), {status:res.status,statusText:res.statusText,headers});
+    await cache.put(url, out);
   }
-  const reader = res.body.getReader();
-  const chunks = [];
-  let loaded = 0;
-  let lastNotify = 0;
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    chunks.push(value);
-    loaded += value.length;
-    const now = Date.now();
-    if (now - lastNotify > 120) {
-      lastNotify = now;
-      await broadcast({
-        type: "precache-progress",
-        url,
-        file: info.file,
-        index: info.index,
-        files: info.files,
-        loaded,
-        total,
-        bytesLoaded: info.bytesLoaded + loaded,
-        bytesTotal: info.bytesTotal,
-      });
-    }
-  }
-  const headers = new Headers(res.headers);
-  const out = new Response(new Blob(chunks), { status: res.status, statusText: res.statusText, headers });
-  await cache.put(url, out);
-  await broadcast({
-    type: "precache-progress",
-    url,
-    file: info.file,
-    index: info.index,
-    files: info.files,
-    loaded,
-    total,
-    bytesLoaded: info.bytesLoaded + loaded,
-    bytesTotal: info.bytesTotal,
-  });
+  await notify();
   return loaded;
 }
 
