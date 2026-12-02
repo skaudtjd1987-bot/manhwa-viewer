@@ -13589,26 +13589,32 @@ function capSyncClearance() {
     const bar = chrome && chrome.querySelector(".vbar, .bottombar");
     const dim = !chrome || chrome.classList.contains("dim") || chrome.classList.contains("hidden");
     const h = (!dim && bar) ? Math.ceil(bar.getBoundingClientRect().height) + 12 : 0;
-    if (root) root.style.setProperty("--cap-clear", h + "px");
+    if (root && root.style.getPropertyValue("--cap-clear") !== h + "px") root.style.setProperty("--cap-clear", h + "px");
   } catch (_) {}
+}
+function capRenderLines(el,mode,a,b,on){
+  const desired=!on?[]:mode==="dual"?[...(a?[["cap-src",String(a.text||"")]]:[]),...(b?[["cap-tr",String(b.text||"")]]:[])]:a?[["cap-tr",String(a.text||"")]]:[];
+  const nodes=el.children;
+  if(nodes.length===desired.length&&desired.every(([cls],i)=>nodes[i].className==="cap-line "+cls)){
+    for(let i=0;i<desired.length;i++)if(nodes[i].textContent!==desired[i][1])nodes[i].textContent=desired[i][1];
+    return;
+  }
+  const fragment=document.createDocumentFragment();
+  for(const [cls,text] of desired){const span=document.createElement("span");span.className="cap-line "+cls;span.textContent=text;fragment.appendChild(span);}
+  el.replaceChildren(fragment);
 }
 function capPaint() {
   const el = capEnsureDom(); if (!el) return;
   capSyncClearance();
-  el.className = "pos-" + cap.pos + " size-" + cap.size + " bg-" + cap.bg + (cap.on && capHasAny() ? "" : " hidden");
-  const t = videoEl && isFinite(videoEl.currentTime) ? videoEl.currentTime : 0;
-  const { src, tr, mode } = capActiveCues();
-  const a = capCueAt(src, t);
-  const b = mode === "dual" ? capCueAt(tr, t) : null;
-  if (!cap.on || (!a && !b)) { el.innerHTML = ""; return; }
-  if (mode === "dual") {
-    el.innerHTML = (a ? `<span class="cap-line cap-src"></span>` : "") + (b ? `<span class="cap-line cap-tr"></span>` : "");
-    const s = el.querySelector(".cap-src"); if (s && a) s.textContent = a.text;
-    const d = el.querySelector(".cap-tr"); if (d && b) d.textContent = b.text;
-  } else {
-    el.innerHTML = `<span class="cap-line cap-tr"></span>`;
-    el.querySelector(".cap-tr").textContent = (a && a.text) || "";
-  }
+  const names=["pos-"+cap.pos,"size-"+cap.size,"bg-"+cap.bg];
+  // Preserve classes applied by the cinema/learning preset wrappers.
+  for(const name of [...el.classList])if(/^(pos-|size-|bg-)/.test(name)&&!names.includes(name))el.classList.remove(name);
+  for(const name of names)if(!el.classList.contains(name))el.classList.add(name);
+  el.classList.toggle("hidden",!(cap.on&&capHasAny()));
+  const t=videoEl&&isFinite(videoEl.currentTime)?videoEl.currentTime:0;
+  const {src,tr,mode}=capActiveCues();
+  const a=capCueAt(src,t),b=mode==="dual"?capCueAt(tr,t):null;
+  capRenderLines(el,mode,a,b,cap.on);
 }
 function capIsNativeFs() {
   try { return !!(videoEl && videoEl.webkitDisplayingFullscreen); } catch (_) { return false; }
