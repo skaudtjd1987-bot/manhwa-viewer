@@ -13607,24 +13607,18 @@ async function capLoadFor(item) {
 
 /* ---------- audio extract (decodeAudioData → 16 kHz mono; ffmpeg fallback) ---------- */
 function capDownmix(buf, rate) {
-  const n = buf.numberOfChannels, len = buf.length;
-  const mono = new Float32Array(len);
-  if (n === 1) mono.set(buf.getChannelData(0));
-  else {
-    const ch = [];
-    for (let i = 0; i < n; i++) ch.push(buf.getChannelData(i));
-    for (let i = 0; i < len; i++) {
-      let s = 0; for (let c = 0; c < n; c++) s += ch[c][i];
-      mono[i] = s / n;
-    }
-  }
-  if (rate === 16000) return mono;
-  const outLen = Math.max(1, Math.round(len * 16000 / rate));
-  const out = new Float32Array(outLen);
-  const ratio = len / outLen;
-  for (let i = 0; i < outLen; i++) {
-    const x = i * ratio, i0 = Math.floor(x), i1 = Math.min(len - 1, i0 + 1), f = x - i0;
-    out[i] = mono[i0] * (1 - f) + mono[i1] * f;
+  const n=buf.numberOfChannels,len=buf.length;
+  if(!n||!len||!Number.isFinite(rate)||rate<=0)return new Float32Array(0);
+  const ch=Array.from({length:n},(_,i)=>buf.getChannelData(i));
+  const outLen=rate===16000?len:Math.max(1,Math.round(len*16000/rate));
+  const out=new Float32Array(outLen),ratio=len/outLen;
+  // Resample directly into final PCM; no full-length intermediate mono allocation.
+  for(let i=0;i<outLen;i++){
+    const x=i*ratio,i0=Math.floor(x),i1=Math.min(len-1,i0+1),f=x-i0;
+    let a=0,b=0;
+    for(let c=0;c<n;c++){a+=ch[c][i0];if(f)b+=ch[c][i1];}
+    a=Math.fround(a/n);
+    out[i]=f?a*(1-f)+Math.fround(b/n)*f:a;
   }
   return out;
 }
@@ -14901,10 +14895,10 @@ function mgWorker() {
   return manga.worker;
 }
 const mgAsk=lmpSerialWorker(mgWorker,w=>{w.terminate();if(manga.worker===w)manga.worker=null;},["bubbles","ready","released"],d=>capOnProgress(d),null,300000);
-async function mgReleaseOCR(){if(!manga.worker)return;const w=manga.worker;try{await mgAsk({type:"release"});}catch(_){}finally{w.terminate();if(manga.worker===w)manga.worker=null;}}
+async function mgReleaseOCR(){const w=manga.worker;if(!w)return;w.terminate();if(manga.worker===w)manga.worker=null;if(lmpAiResident?.worker===w)lmpAiResident=null;}
 let mangaMtWorker=null;
 const mangaMtAsk=lmpSerialWorker(()=>{if(!mangaMtWorker)mangaMtWorker=new Worker(new URL("vendor/cap-worker.js",document.baseURI),{type:"module",name:"lmp-manga-mt"});return mangaMtWorker;},w=>{w.terminate();if(mangaMtWorker===w)mangaMtWorker=null;},["texts","verified"],d=>capOnProgress(d),null,600000);
-function mgReleaseMT(){if(mangaMtWorker){mangaMtWorker.terminate();mangaMtWorker=null;}}
+function mgReleaseMT(){const w=mangaMtWorker;if(!w)return;w.terminate();if(mangaMtWorker===w)mangaMtWorker=null;if(lmpAiResident?.worker===w)lmpAiResident=null;}
 async function mgPageBlob(index) {
   const i = index == null ? reader.index : index;
   const p = reader.pages[i];
