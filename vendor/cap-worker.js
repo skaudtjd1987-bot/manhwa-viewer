@@ -65,8 +65,14 @@ let asr = null, asrKey = "", asrDevice = "wasm";
 const mt = {};
 let cancelled = false;
 
+let lastProgress = null;
 function prog(phase, pct, detail, extra) {
-  self.postMessage(Object.assign({ type: "progress", phase, pct: Math.max(0, Math.min(100, pct || 0)), detail: detail || "" }, extra || {}));
+  const p = Math.max(0, Math.min(100, pct || 0)), d = detail || "", now = performance.now();
+  const last = lastProgress;
+  // Coalesce download bursts, but preserve stage changes and completion.
+  if (!extra && last && last.phase === phase && last.detail === d && p >= last.pct && (p < 100 || last.pct === 100) && now - last.time < 100) return;
+  lastProgress = { phase, detail: d, pct: p, time: now };
+  self.postMessage(Object.assign({ type: "progress", phase, pct: p, detail: d }, extra || {}));
 }
 
 async function devicePref() {
@@ -118,7 +124,9 @@ async function loadAsr(tier, offline=true) {
   const t = ASR[tier] || ASR.accurate;
   const key = t.id + ":" + t.dtype;
   if (asr && asrKey === key) return asr;
-  asr = null; asrKey = "";
+  if(asr){try{await asr.dispose();}catch(_){}asr=null;asrKey="";}
+  for(const k of Object.keys(mt)){try{await mt[k]?.dispose?.();}catch(_){}delete mt[k];}
+  if(mangaDirect){try{await mangaDirect.dispose();}catch(_){}mangaDirect=null;}
   lmpSetModelMode(offline);
   const want = await devicePref();
   const opts = {
@@ -353,15 +361,19 @@ async function acousticLanguage(audio,tier){
  const blocked=Array.from({length:vocab},(_,i)=>i).filter(i=>!allowed.has(i));
  const sample=audio.subarray(0,Math.min(audio.length,16000*24));
  const features=await pipe.processor(sample);
+ let out;
  try {
-  const out=await model.generate({inputs:features.input_features,decoder_input_ids:[sot],max_new_tokens:1,do_sample:false,num_beams:1,return_timestamps:false,return_token_timestamps:false,return_dict_in_generate:false,begin_suppress_tokens:blocked,forced_eos_token_id:null});
+  out=await model.generate({inputs:features.input_features,decoder_input_ids:[sot],max_new_tokens:1,do_sample:false,num_beams:1,return_timestamps:false,return_token_timestamps:false,return_dict_in_generate:false,begin_suppress_tokens:blocked,forced_eos_token_id:null});
   const seq=(out.sequences||out).tolist()[0];
   const id=Number(seq[seq.length-1]);
   const token=Object.keys(map).find(k=>Number(map[k])===id);
   const lang=token&&token.match(/^<\|([a-z]+)\|>$/);
   if(!lang||seq.length<2)throw Error("입력 언어 판별 실패 · 원어를 직접 선택하세요");
   return lang[1];
- }finally{try{features.input_features.dispose();}catch(_){}}
+ }finally{
+  try{(out?.sequences||out)?.dispose?.();}catch(_){}
+  for(const t of new Set(Object.values(features))){try{t?.dispose?.();}catch(_){}}
+ }
 }
 
 async function transcribeFull(audio, sampleRate, language, task, tier, vocab) {
@@ -472,6 +484,8 @@ function goodKorean(s){
 }
 async function loadMangaDirect(){
   if(mangaDirect)return mangaDirect;
+  for(const k of Object.keys(mt)){try{await mt[k]?.dispose?.();}catch(_){}delete mt[k];}
+  if(asr){try{await asr.dispose();}catch(_){}asr=null;asrKey="";}
   await checkMtJson(MANGA_DIRECT_ID,true);
   const previous={local:env.allowLocalModels,remote:env.allowRemoteModels};
   let p;
