@@ -13465,9 +13465,11 @@ async function capPut(rec) {
   const db = await capDb();
   rec.updatedAt = Date.now();
   await new Promise((res, rej) => {
-    const q = db.transaction(CAP_STORE, "readwrite").objectStore(CAP_STORE).put(rec);
-    q.onsuccess = () => res();
-    q.onerror = () => rej(q.error);
+    const tx = db.transaction(CAP_STORE, "readwrite");
+    tx.objectStore(CAP_STORE).put(rec);
+    tx.oncomplete = () => res();
+    tx.onerror = () => rej(tx.error || Error("영상 자막 저장 실패"));
+    tx.onabort = () => rej(tx.error || Error("영상 자막 저장 중단"));
   });
   return rec;
 }
