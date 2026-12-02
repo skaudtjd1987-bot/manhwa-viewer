@@ -14,7 +14,7 @@ if OUT.exists():
 OUT.mkdir()
 for name in ("index.html","sw.js","manifest.webmanifest","lunera-catalog.json",".nojekyll"):
     shutil.copy2(ROOT / name, OUT / name)
-for name in ("bgm","vendor","fonts","icons"):
+for name in ("bgm","vendor","fonts","icons","assets"):
     shutil.copytree(ROOT / name, OUT / name)
 wasm = OUT / "vendor" / "ffmpeg-core.wasm"
 data = wasm.read_bytes()

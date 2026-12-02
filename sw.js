@@ -1,5 +1,5 @@
 /* LUNERA MULTIPLAYER service worker: cache-first, versioned, engine precache with progress */
-const CACHE_VERSION = "lmx-pwa-v2507-stream";
+const CACHE_VERSION = "lmx-pwa-v2507-engine2";
 const AI_RUNTIME_CACHE="lmp-ml-runtime-v1";
 let aiOfflineUntil=0;
 self.addEventListener("message",event=>{if(event.data?.type!=="lmp-ai-offline-test")return;aiOfflineUntil=event.data.enabled?Date.now()+20*60*1000:0;event.ports[0]?.postMessage({ok:true,enabled:aiOfflineUntil>0});});
@@ -70,7 +70,7 @@ async function broadcast(data) {
 
 async function cacheWithProgress(cache, url, info) {
   const res = await fetch(url, { cache: "no-cache" });
-  if (!res.ok) throw new Error("Failed to fetch " + url + " (" + res.status + ")");
+  if (res.status !== 200 || !res.body || res.headers.has("content-range") || /text\/html/i.test(res.headers.get("content-type") || "")) throw new Error("Failed to fetch " + url + " (" + res.status + ")");
   const encoding = res.headers.get("content-encoding");
   const encoded = !!encoding && encoding.toLowerCase() !== "identity";
   const total = encoded ? 0 : (Number(res.headers.get("content-length")) || 0);
@@ -124,21 +124,8 @@ self.addEventListener("install", (event) => {
     } catch (_) {}
     await broadcast({ type: "precache-start", files: ENGINE_ASSETS.length });
 
-    // Probe sizes (HEAD may be blocked; fall back to 0 and learn as we go)
-    let bytesTotal = 0;
-    const sizes = [];
     const todo = ENGINE_ASSETS.filter((rel) => !reused.has(rel));
-    for (const rel of todo) {
-      const url = toAbs(rel);
-      let n = 0;
-      try {
-        const h = await fetch(url, { method: "HEAD", cache: "no-cache" });
-        n = Number(h.headers.get("content-length")) || 0;
-      } catch (_) {}
-      sizes.push(n);
-      bytesTotal += n;
-    }
-
+    // Each streamed GET reports its length. Avoid a second network round trip per file.
     let bytesLoaded = 0;
     for (let i = 0; i < todo.length; i++) {
       const rel = todo[i];
@@ -148,10 +135,9 @@ self.addEventListener("install", (event) => {
         index: i + 1,
         files: todo.length,
         bytesLoaded,
-        bytesTotal: bytesTotal || 1,
+        bytesTotal: 0,
       });
       bytesLoaded += got;
-      if (!sizes[i]) bytesTotal = Math.max(bytesTotal, bytesLoaded);
     }
 
     await broadcast({ type: "precache-complete", cache: CACHE_VERSION, bytesLoaded });

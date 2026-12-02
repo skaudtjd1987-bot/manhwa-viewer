@@ -124,8 +124,9 @@ function extract(data, W, H, vertical) {
     if (!lines.length) lines.push(...nestedLines);
   }
   const valid = o => o && o.bbox && [o.bbox.x0,o.bbox.y0,o.bbox.x1,o.bbox.y1].every(Number.isFinite) && o.bbox.x1>o.bbox.x0 && o.bbox.y1>o.bbox.y0 && String(o.text||"").trim();
-  let bubbles = clusterWords(words.filter(valid),W,H,vertical);
-  const display=displayRegions(words.filter(valid),W,H,vertical);
+  const validWords = words.filter(valid);
+  let bubbles = clusterWords(validWords,W,H,vertical);
+  const display=displayRegions(validWords,W,H,vertical);
   if (!bubbles.length) bubbles=clusterWords(lines.filter(valid).map(l=>({...l,confidence:l.confidence??40})),W,H,vertical);
   return mergeDisplay(bubbles,display).map(b=>{const x=Math.max(0,Math.min(1,b.x)),y=Math.max(0,Math.min(1,b.y));return {...b,x,y,w:Math.min(1-x,b.w),h:Math.min(1-y,b.h)};}).filter(b=>b.w>0&&b.h>0);
 }
@@ -176,7 +177,7 @@ async function recognize(image, langs, width, height) {
           if(!found.some(q=>q.text===p.text&&Math.abs(q.x-p.x)<.06&&Math.abs(q.y-p.y)<.06))found.push(p);
         }
       }
-      if(found.length>=3&&score(found,true)>=Math.max(8,bestScore*.55)){best=found;bestScore=score(found,true);}else consider(found);
+      if(found.length>=3&&score(found,true)>=Math.max(8,bestScore*.55)){best=mergeDisplay(found,best);bestScore=score(best,true);}else consider(found);
     }catch(e){if(cancelled)throw e;lastError=e;}finally{if(bmp&&bmp.close)bmp.close();}
   }
   if(vertical){

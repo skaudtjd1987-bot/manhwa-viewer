@@ -429,15 +429,18 @@ async function translateCues(cues, pair) {
   const pipe = await loadMt(pair);
   const out = [];
   const n = cues.length || 1;
+  const translated = new Map();
   for (let i = 0; i < cues.length; i++) {
     if (cancelled) throw new Error("cancelled");
     prog("mt", Math.round(((i + 1) / n) * 100), `${i + 1}/${cues.length} 줄 번역`);
     const src = cues[i].text;
+    if (translated.has(src)) { out.push({ start: cues[i].start, end: cues[i].end, text: translated.get(src) }); continue; }
     let text = src;
     try {
       const r = await pipe(src, { max_new_tokens: 160 });
       const item = Array.isArray(r) ? r[0] : r;
       text = (item && (item.translation_text || item.text)) || src;
+      if (item && (item.translation_text || item.text)) translated.set(src, String(text).trim() || src);
     } catch (e) { throw Error("번역 추론 실패: "+(e.message||e)); }
     out.push({ start: cues[i].start, end: cues[i].end, text: String(text).trim() || src });
   }
@@ -448,14 +451,17 @@ async function translateTexts(texts, pair, offline=true) {
   let pipe;
   try{pipe=await loadMt(pair,offline);}catch(e){throw Error(pair+" 번역 모델: "+(e.message||e));}
   const out = [];
+  const translated = new Map();
   for (let i = 0; i < texts.length; i++) {
     if (cancelled) throw new Error("cancelled");
     const src = String(texts[i] || "");
+    if (translated.has(src)) { out.push(translated.get(src)); continue; }
     let text = src;
     try {
       const r = await pipe(src, { max_new_tokens: 160 });
       const item = Array.isArray(r) ? r[0] : r;
       text = (item && (item.translation_text || item.text)) || src;
+      if (item && (item.translation_text || item.text)) translated.set(src, String(text).trim() || src);
     } catch (e) { throw Error("번역 추론 실패: "+(e.message||e)); }
     out.push(String(text).trim() || src);
   }
@@ -485,14 +491,18 @@ async function loadMangaDirect(){
 }
 async function translateMangaDirect(texts,src){
   const pipe=await loadMangaDirect(),out=[];
+  const translated = new Map();
   for(let i=0;i<texts.length;i++){
     if(cancelled)throw Error("cancelled");
     prog("mt",100*i/Math.max(1,texts.length),(i+1)+"/"+texts.length+" 말풍선 직접 번역");
     const input=String(texts[i]||"").trim();
+    if (translated.has(input)) { out.push(translated.get(input)); continue; }
     try{
       const r=await pipe(input,{src_lang:src,tgt_lang:"ko",max_new_tokens:Math.min(72,Math.max(20,input.length*2)),num_beams:1,do_sample:false});
       const s=r?.[0]?.translation_text||"";
-      out.push(goodKorean(s)?s.trim():null);
+      const result = goodKorean(s) ? s.trim() : null;
+      if (result) translated.set(input, result);
+      out.push(result);
     }catch(e){throw Error("직접 번역 추론: "+String(e.message||e));}
   }
   return out;
