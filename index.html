@@ -14902,31 +14902,57 @@ function capSearch(q) {
   capPaintTranscript();
   return cap.transHits || [];
 }
-function capPaintTranscript() {
-  if (!cap.transOn) return;
-  const el = capEnsureTrans(); if (!el) return;
-  const list = $("vTransList"); if (!list) return;
-  const cues = capActiveList() || [];
-  const q = (($("vTransQ") && $("vTransQ").value) || cap.transQ || "").trim();
-  const t = videoEl && isFinite(videoEl.currentTime) ? videoEl.currentTime : 0;
-  cap.transHits = [];
-  const esc = (s) => String(s || "").replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
-  list.innerHTML = cues.map((c, i) => {
-    const hit = q && c.text && c.text.toLowerCase().includes(q.toLowerCase());
-    if (hit) cap.transHits.push(i);
-    if (q && !hit) return "";
-    const on = t >= c.start && t < c.end;
-    let tx = esc(c.text);
-    if (q) tx = tx.replace(new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "ig"), (m) => "<mark>" + m + "</mark>");
-    return "<button type=\"button\" class=\"vt-row" + (on ? " on" : "") + "\" data-i=\"" + i + "\"><span class=\"vt-t\">" + capFmtVtt(c.start) + "</span>" + tx + "</button>";
-  }).join("");
-  list.querySelectorAll(".vt-row").forEach((b) => b.addEventListener("click", () => {
-    const c = cues[+b.dataset.i]; if (!c) return;
-    try { videoEl.currentTime = c.start; videoEl.play().catch(() => {}); } catch (_) {}
-    capPaint();
-  }));
-  const onEl = list.querySelector(".vt-row.on");
-  if (onEl && onEl.scrollIntoView) onEl.scrollIntoView({ block: "nearest" });
+// Keep transcript nodes across playback ticks; compare data even after in-place edits.
+const capTranscriptState=new WeakMap();
+function capTranscriptRows(list,cues,q,t){
+  const needle=q.toLowerCase(),prev=capTranscriptState.get(list);
+  const changed=!prev||prev.q!==q||prev.snapshot.length!==cues.length||cues.some((c,i)=>{const a=prev.snapshot[i];return a.start!==c.start||a.end!==c.end||a.text!==c.text;});
+  let state=prev;
+  if(changed){
+    const fragment=document.createDocumentFragment(),rows=[],hits=[];
+    const re=q?new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),"gi"):null;
+    for(let i=0;i<cues.length;i++){
+      const c=cues[i],text=String(c.text||"");
+      if(q&&!text.toLowerCase().includes(needle))continue;
+      if(q)hits.push(i);
+      const row=document.createElement("button"),stamp=document.createElement("span");
+      row.type="button";row.className="vt-row";row.dataset.i=String(i);
+      stamp.className="vt-t";stamp.textContent=capFmtVtt(c.start);row.appendChild(stamp);
+      if(re){
+        let pos=0;re.lastIndex=0;
+        for(const m of text.matchAll(re)){
+          if(m.index>pos)row.appendChild(document.createTextNode(text.slice(pos,m.index)));
+          const mark=document.createElement("mark");mark.textContent=m[0];row.appendChild(mark);pos=m.index+m[0].length;
+        }
+        if(pos<text.length)row.appendChild(document.createTextNode(text.slice(pos)));
+      }else row.appendChild(document.createTextNode(text));
+      rows.push({i,row});fragment.appendChild(row);
+    }
+    list.replaceChildren(fragment);
+    state={q,snapshot:cues.map(c=>({start:c.start,end:c.end,text:c.text})),rows,hits,active:[],first:null};
+    capTranscriptState.set(list,state);
+    list.onclick=e=>{
+      const row=e.target?.closest?.(".vt-row");if(!row||!list.contains(row))return;
+      const c=(capActiveList()||[])[Number(row.dataset.i)];if(!c)return;
+      try{videoEl.currentTime=c.start;videoEl.play().catch(()=>{});}catch(_){}
+      capPaint();
+    };
+  }
+  const active=state.rows.filter(({i})=>t>=cues[i].start&&t<cues[i].end).map(({row})=>row);
+  for(const row of state.active)if(!active.includes(row))row.classList.remove("on");
+  for(const row of active)if(!state.active.includes(row))row.classList.add("on");
+  const first=active[0]||null;
+  if(first&&first!==state.first&&first.scrollIntoView)first.scrollIntoView({block:"nearest"});
+  state.active=active;state.first=first;
+  return state.hits;
+}
+function capPaintTranscript(){
+  if(!cap.transOn)return;
+  const el=capEnsureTrans();if(!el)return;
+  const list=$("vTransList");if(!list)return;
+  const cues=capActiveList()||[],q=(($("vTransQ")&&$("vTransQ").value)||cap.transQ||"").trim();
+  const t=videoEl&&isFinite(videoEl.currentTime)?videoEl.currentTime:0;
+  cap.transHits=capTranscriptRows(list,cues,q,t);
 }
 function capExportVtt(kind) {
   const rec = cap.rec; if (!rec || !rec.tracks) return "";
