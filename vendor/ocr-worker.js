@@ -1,5 +1,5 @@
 /* v21 manga OCR worker: tesseract.js language packs, on-device, never censors. */
-import Tesseract from "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/+esm";
+import Tesseract from "./tesseract-5.1.1/tesseract.esm.min.js";
 
 const LANG_PATH = new URL("./ai-lang/",self.location.href).href.replace(/\/$/,"");
 let worker = null, workerLangs = "";
@@ -19,9 +19,9 @@ async function getWorker(langs) {
   prog(2, "문자 인식 엔진을 준비하는 중");
   worker = await Tesseract.createWorker(key, 1, {
     langPath: LANG_PATH,
-    workerPath: new URL("./ai-runtime/tesseract.js@5.1.1/dist/worker.min.js",self.location.href).href,
+    workerPath: new URL("./tesseract-5.1.1/worker.min.js",self.location.href).href,
     workerBlobURL: false,
-    corePath: new URL("./ai-runtime/tesseract.js-core@5.1.1/",self.location.href).href,
+    corePath: new URL("./tesseract-5.1.1/",self.location.href).href,
     logger: (m) => {
       if (!m) return;
       if (m.status === "loading language traineddata") prog(10, "문자 언어 팩을 여는 중");

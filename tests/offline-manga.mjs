@@ -34,7 +34,7 @@ try {
  for(const file of ["config.json","generation_config.json","tokenizer.json","tokenizer_config.json","special_tokens_map.json","onnx/encoder_model_quantized.onnx","onnx/decoder_model_merged_quantized.onnx"]){
   const u=root+file,r=await fetch(u);if(!r.ok||r.status!==200||r.headers.has("content-range"))throw Error(file+" HTTP "+r.status);console.log("caching",file,r.headers.get("content-length"),JSON.stringify(await navigator.storage.estimate()));try{await c.put(u,r);}catch(e){throw Error("Cache write "+file+": "+e.message+" "+JSON.stringify(await navigator.storage.estimate()));}const saved=await c.match(u);if(!saved||saved.status!==200)throw Error("Cache readback "+file);console.log("cached",file);
  }
- for(const [repo,extra] of [["Xenova/opus-mt-jap-en",[]],["teamwon/opus-mt-en-ko-onnx",["tokenizer_target.json"]]]){
+ for(const [repo,extra] of [["Xenova/opus-mt-ja-en",[]],["teamwon/opus-mt-en-ko-onnx",["tokenizer_target.json"]]]){
    for(const name of ["config.json","generation_config.json","tokenizer.json","tokenizer_config.json","onnx/encoder_model_quantized.onnx","onnx/decoder_model_merged_quantized.onnx",...extra]){
      const u="https://huggingface.co/"+repo+"/resolve/main/"+name;
      const r=await fetch(u);if(!r.ok||r.status!==200||r.headers.has("content-range"))throw Error("Pivot model "+repo+" "+name+" HTTP "+r.status);

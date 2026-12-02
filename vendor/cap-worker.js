@@ -50,7 +50,7 @@ export const ASR = {
 
 export const MT = {
   "en-ja": "Xenova/opus-mt-en-jap",
-  "ja-en": "Xenova/opus-mt-jap-en",
+  "ja-en": "Xenova/opus-mt-ja-en",
   "en-zh": "Xenova/opus-mt-en-zh",
   "zh-en": "Xenova/opus-mt-zh-en",
   "en-es": "Xenova/opus-mt-en-es",
