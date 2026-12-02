@@ -5200,23 +5200,26 @@ function pumpThumbs() {
 async function loadThumb(thumbEl, node) {
   return enqueueThumb(async () => {
     if(!thumbEl.isConnected)return;
+    const prefix="thumb-job:"+uid()+":";
+    const key=prefix+node.id;
+    let c;
     try {
       if (node.kind === "image") {
-        const url = await nodeUrl(node, "th:");
-        if(!thumbEl.isConnected){revokeUrl("th:"+node.id);return;}
+        const url = await nodeUrl(node, prefix);
+        if(!thumbEl.isConnected){return;}
         const img = new Image();
         img.alt = node.name;
         const ready=lmpThumbWait(img,"load",5000);img.src=url;
-        if(!await ready||!thumbEl.isConnected){revokeUrl("th:"+node.id);return;}
+        if(!await ready||!thumbEl.isConnected){return;}
         try {
-          const c = document.createElement("canvas");
+          c = document.createElement("canvas");
           const w = img.naturalWidth || 256, h = img.naturalHeight || 256;
           const scale = Math.min(1,256 / Math.max(w, h, 1));
           c.width = Math.max(1, Math.round(w * scale));
           c.height = Math.max(1, Math.round(h * scale));
           c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
           const small = c.toDataURL("image/jpeg", 0.72);c.width=1;c.height=1;
-          revokeUrl("th:" + node.id);
+
           const out = document.createElement("img");
           out.alt = node.name;
           out.className = "ready";
@@ -5224,15 +5227,16 @@ async function loadThumb(thumbEl, node) {
           thumbEl.querySelectorAll("svg.ico, img").forEach((e) => e.remove());
           thumbEl.prepend(out);
         } catch (_) {
-          img.className = "ready";
-          thumbEl.querySelectorAll("svg.ico, img").forEach((e) => e.remove());
-          thumbEl.prepend(img);
+          /* Keep icon instead of retaining a full-resolution decoded image. */
         }
       } else if (node.kind === "video") {
-        const url = await nodeUrl(node, "th:");
+        // Thumbnail generation must not transcode an entire unsupported video.
+        const blob=await nodeToBlob(node);
+        if(!thumbEl.isConnected)return;
+        const url=rememberUrl(key,URL.createObjectURL(blob));
         await captureVideoThumb(thumbEl, url, node);
       }
-    } catch (_) { /* keep icon */ }
+    } catch (_) { /* keep icon */ }finally{if(c){c.width=1;c.height=1;}revokeUrl(key);}
   });
 }
 
@@ -5291,7 +5295,6 @@ async function captureVideoThumb(thumbEl, url, node) {
   }finally{
     if(c){c.width=1;c.height=1;}
     try{v.pause();v.removeAttribute("src");v.load();}catch(_){}
-    revokeUrl("th:"+node.id);
   }
 }
 
