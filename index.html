@@ -2655,7 +2655,7 @@ button, .chip, .seg button, .lib-tab { touch-action: manipulation; }
       <div id="prefixFix" class="prefix-fix hidden"><span></span><button type="button" id="btnPrefixFix">이름 앞 날짜 빼기</button></div>
       <p class="ex-hint" id="photoHint">사진 앱에서 손가락을 밀어 여러 장을 한 번에 선택할 수 있습니다.</p>
       <div id="storageMeter" class="storage-meter"></div>
-      <div style="display:flex;align-items:center;justify-content:center;gap:8px"><img src="icons/studio-v7-180.png" width="32" height="32" alt="현재 앱 아이콘" style="border-radius:8px;flex:none"><div class="app-ver" id="appVer">LUNERA EDITION · v2.5.4</div></div>
+      <div style="display:flex;align-items:center;justify-content:center;gap:8px"><img src="icons/studio-v7-180.png" width="32" height="32" alt="현재 앱 아이콘" style="border-radius:8px;flex:none"><div class="app-ver" id="appVer">LUNERA EDITION · v2.5.5</div></div>
     </div>
     <div id="exSelectBar" class="ex-select hidden">
       <button type="button" id="btnSelectAll">전체 선택</button>
@@ -14211,11 +14211,35 @@ async function dlPutCache(url, resp) {
   await c.put(url,resp);
   const saved=await c.match(url);if(!saved)throw Error("캐시 저장 후 파일을 찾을 수 없습니다");
 }
+async function lmpLightPackPresent(id){
+  const p=dlPack(id),files=p?.files?.filter(f=>!f.optional)||[];
+  if(!files.length)return false;
+  const keys=new Set();
+  for(const name of [DL_CACHE,"lmp-ml-v1"]){
+    try{const c=await caches.open(name);for(const req of await c.keys())keys.add(req.url);}catch(_){}
+  }
+  for(const f of files){
+    if(keys.has(f.url))continue;
+    try{const h=await lmpModelFileHandle(f.url);if(h&&(await h.handle.getFile()).size>0)continue;}catch(_){}
+    return false;
+  }
+  return true;
+}
+async function lmpPartialExists(url){
+  let db;
+  try{
+    db=await dlIdb();
+    return await new Promise((resolve,reject)=>{
+      const q=db.transaction(DL_STORE,"readonly").objectStore(DL_STORE).count(url);
+      q.onsuccess=()=>resolve(q.result>0);q.onerror=()=>reject(q.error);
+    });
+  }catch(_){return false;}finally{try{db?.close();}catch(_){}}
+}
+
 async function dlFileInfo(file) {
   const hit = await dlCached(file.url);
   if(hit){const size=Number(hit.headers.get("Content-Length"));return {have:hit.status===200&&!hit.headers.get("content-range"),bytes:Number.isFinite(size)?size:0};}
-  const part = await dlPartGet(file.url);
-  if (part && part.blob) return { have: false, partial: part.blob.size, bytes: part.blob.size, total: part.total || 0 };
+  if(await lmpPartialExists(file.url))return {have:false,partial:true,bytes:0,total:0};
   return { have: false, bytes: 0 };
 }
 async function dlPackStatus(id) {
@@ -14235,15 +14259,15 @@ async function dlPackStatus(id) {
     return {id,state:job.state,pct,got:job.got,total:job.total,speed:job.speed,eta:job.eta,label:job.state==="pause"?"일시정지":(job.stage||"받는 중")+" "+pct+"%"+(job.fileName?" · "+job.fileName:"")};
   }
   if (!p.files || !p.files.length) return { id, state: "idle", label: "받지 않음" };
-  let have = 0, need = 0, bytes = 0;const missing=[];
+  let have = 0, need = 0, bytes = 0, unfinished=false;const missing=[];
   for (const f of p.files) {
     if (f.optional) continue;
     need++;
     const inf = await dlFileInfo(f);
-    if (inf.have) { have++; bytes += inf.bytes; }else missing.push(f.url.split("/").pop());
+    if (inf.have) { have++; bytes += inf.bytes; }else {missing.push(f.url.split("/").pop());if(inf.partial)unfinished=true;}
   }
   if (need && have >= need) return { id, state: "done", have, need, bytes, label: "완료 ✓" };
-  if (have||job?.state==="error") return {id,state:"partial",have,need,bytes,missing,error:job?.error||"",pct:Math.round(100*have/Math.max(need,1)),label:have+"/"+need+"개 파일"};
+  if (have||unfinished||job?.state==="error") return {id,state:"partial",have,need,bytes,missing,error:job?.error||"",pct:Math.round(100*have/Math.max(need,1)),label:have+"/"+need+"개 파일"};
   return {id,state:"idle",have:0,need,bytes:0,missing,label:"받지 않음"};
 }
 async function dlEstimate() {
@@ -15043,7 +15067,7 @@ function lmpOpenLanguagePacks(){
       const check=document.createElement("input");check.type="checkbox";check.value=lang;check.checked=lang==="ja";
       const words=document.createElement("span");words.style.cssText="display:grid;gap:4px;min-width:0";
       const title=document.createElement("b");title.textContent=name;
-      const status=document.createElement("small");status.className="note";status.textContent="저장 확인 중";
+      const status=document.createElement("small");status.className="note";status.textContent="저장 상태 미확인";
       words.append(title,status);label.append(check,words);fields.append(label);statuses.push({lang,status});
     }
     const mode=document.createElement("select");mode.setAttribute("aria-label","번역팩 방식");
@@ -15051,13 +15075,33 @@ function lmpOpenLanguagePacks(){
     const action=document.createElement("button");action.type="button";action.className="btn-primary";action.textContent="1. 언어팩 파일 다운로드";panel.append(action);const verify=document.createElement("button");verify.type="button";verify.className="btn-primary";verify.textContent="2. OCR·번역 엔진 실행 검사";panel.append(verify);const offline=document.createElement("button");offline.type="button";offline.className="btn-primary";offline.textContent="3. 오프라인 실행 검사 (네트워크 차단)";panel.append(offline);
     const report=document.createElement("p");report.className="note";report.style.whiteSpace="pre-wrap";report.setAttribute("role","status");panel.append(report);
     body.append(panel);lmpTracePanel(panel);
-    const refresh=async()=>{for(const {lang,status} of statuses){try{const route=await lmpMangaRoute(lang);const ocr=await lmpMangaPackReady(lmpMangaPacks(lang,"original")[0]);status.textContent=ocr&&route?"파일 저장됨 · 실행 검사 별도":ocr?"번역팩 필요":"OCR 팩 필요";}catch(e){status.textContent="상태 확인 실패";}}};
-    refresh();
-    const run=async(downloadOnly,strict=false)=>{if(manga.busy||action.disabled)return;const selected=[...fields.querySelectorAll("input:checked")].map(x=>x.value);if(!selected.length){report.textContent="언어를 하나 이상 선택하세요.";return;}
-      manga.busy=true;action.disabled=true;verify.disabled=true;offline.disabled=true;mode.disabled=true;fields.querySelectorAll("input").forEach(x=>x.disabled=true);
+    const checkStatus=document.createElement("button");checkStatus.type="button";checkStatus.textContent="선택 언어 저장 상태 확인";panel.insertBefore(checkStatus,action);
+    let checking=false;
+    const refresh=async()=>{
+      if(checking||!panel.isConnected)return;
+      checking=true;checkStatus.disabled=true;
+      try{
+        const selected=new Set([...fields.querySelectorAll("input:checked")].map(x=>x.value));
+        for(const {lang,status} of statuses){
+          if(!panel.isConnected)break;
+          if(!selected.has(lang)){status.textContent="미확인";continue;}
+          status.textContent="파일 목록 확인 중…";
+          try{
+            const ids=lmpMangaPacks(lang,mode.value==="direct"?"direct":"pivot");
+            let have=0;
+            for(const id of ids){if(!panel.isConnected)break;if(await lmpLightPackPresent(id))have++;}
+            status.textContent=have===ids.length?"파일 목록 확인 · 실행 검사 별도":have+"/"+ids.length+"개 팩 파일 확인";
+          }catch(e){status.textContent="파일 목록 확인 실패";}
+        }
+      }finally{checking=false;checkStatus.disabled=false;}
+    };
+    checkStatus.onclick=refresh;
+    lmpTrace("LANG_MENU_OPEN","lightweight · no automatic model scan");
+    const run=async(downloadOnly,strict=false)=>{if(manga.busy||action.disabled||checking)return;const selected=[...fields.querySelectorAll("input:checked")].map(x=>x.value);if(!selected.length){report.textContent="언어를 하나 이상 선택하세요.";return;}
+      manga.busy=true;checkStatus.disabled=true;action.disabled=true;verify.disabled=true;offline.disabled=true;mode.disabled=true;fields.querySelectorAll("input").forEach(x=>x.disabled=true);
       try{if(strict)await lmpSetOfflineTest(true);const results=await lmpPrepareLanguageBatch(selected,mode.value,m=>report.textContent=m,downloadOnly);report.textContent=results.map(r=>LUNERA_PACK_LABELS[r.lang]+" · "+(r.ok?(r.downloadOnly?"파일 저장 확인 · 실행 검사 별도":r.route==="original"?"OCR 초기화 성공":"OCR 초기화·문장 추론 성공 · "+r.text):(downloadOnly?"다운로드 실패: ":"실행 준비/검사 실패: ")+r.error)).join("\n")+(strict?"\n서비스 워커 네트워크 차단 검사 · 실제 비행기 모드 이미지 번역 별도 확인":"\n실제 오프라인 이미지 번역은 별도 검증입니다.");}
       catch(e){report.textContent="준비 실패: "+String(e.message||e);}
-      finally{await mgReleaseOCR();mgReleaseMT();if(strict){try{await lmpSetOfflineTest(false);}catch(_){}lmpStrictOfflineTest=false;}manga.busy=false;action.disabled=false;verify.disabled=false;offline.disabled=false;mode.disabled=false;fields.querySelectorAll("input").forEach(x=>x.disabled=false);capHideProg();await refresh();}
+      finally{await mgReleaseOCR();mgReleaseMT();if(strict){try{await lmpSetOfflineTest(false);}catch(_){}lmpStrictOfflineTest=false;}manga.busy=false;checkStatus.disabled=false;action.disabled=false;verify.disabled=false;offline.disabled=false;mode.disabled=false;fields.querySelectorAll("input").forEach(x=>x.disabled=false);capHideProg();await refresh();}
     };action.onclick=()=>run(true);verify.onclick=()=>run(false);offline.onclick=()=>run(false,true);
   }});
 }
@@ -17280,7 +17324,7 @@ document.getElementById("lmpLanguageHome")?.addEventListener("click",lmpOpenLang
  const speech=["asr-small","asr-base","asr-tiny","asr-turbo"];
  const mt={ja:["mt-ja-en","mt-en-ko"],en:["mt-en-ko"],zh:["mt-zh-en","mt-en-ko"],es:["mt-es-en","mt-en-ko"],ko:[]};
  const wantSpeech=()=>/iPhone/.test(navigator.userAgent||"")?"asr-base":"asr-small";
- async function fileReady(id){const pack=dlPack(id);if(!pack||!pack.files||!pack.files.length)return false;const files=pack.files.filter(f=>!f.optional);if(!files.length)return false;for(const f of files){const r=await dlCached(f.url);if(!r||r.status!==200||r.headers.get("content-range"))return false;}return true;}
+ async function fileReady(id){return lmpLightPackPresent(id);}
  async function inspect(){const token=++rev,selected=lang.value;let asr=null;for(const id of [wantSpeech(),...speech.filter(x=>x!==wantSpeech())]){if(await fileReady(id)){asr=id;break;}}const missing=[];if(!asr)missing.push(wantSpeech());for(const id of mt[selected]||[]){if(!await fileReady(id))missing.push(id);}if(token!==rev)return null;const names=missing.map(id=>dlPack(id)?.name||id);status.textContent=busy?"모델 준비 진행 중…":missing.length?"필요한 모델: "+names.join(" · "):"필요 모델 파일 저장 확인 · 실제 AI 실행은 별도 검증";prepare.disabled=busy||!missing.length||navigator.onLine===false;prepare.textContent=busy?"준비 중…":missing.length?"모델 준비":"저장 확인";return missing;}
  const safeInspect=()=>inspect().catch(()=>{status.textContent="모델 상태를 확인하지 못했어요";prepare.disabled=busy||navigator.onLine===false;});
  const refresh=()=>{const all=bgmBuiltinTracks(),saved=all.filter(t=>bgm.cached.has(t.id)),picks=lmpFeatured(all);$q("lmpQuickCounts").textContent=bgm.cat?(bgm.cat.tracks||[]).length+"곡":"목록 불러오는 중";$q("lmpQuickSavedCount").textContent=saved.length+"곡 저장 확인";$q("lmpQuickSaved").disabled=!saved.length;$q("lmpQuickSelect").disabled=!lmpEditionQueue(picks,navigator.onLine!==false,bgm.cached).length;};
