@@ -15591,6 +15591,18 @@ function lmpLiveBatchSpan(done,start,duration,step=6,maxCells=2){
  }
  return end-start;
 }
+// Persist only uncommitted ASR windows, keyed by recognition settings.
+function lmpPendingSpeech(rec,start,duration,signature){
+ const entries=Array.isArray(rec?.livePendingSpeech)?rec.livePendingSpeech:[];
+ return entries.find(e=>e.signature===signature&&Math.abs(e.start-start)<.01&&Number.isFinite(e.end)&&e.end>start&&e.end<=duration+.01&&typeof e.language==="string"&&Array.isArray(e.cues)&&e.cues.every(c=>Number.isFinite(c.start)&&Number.isFinite(c.end)&&c.end>c.start&&typeof c.text==="string"))||null;
+}
+function lmpRememberSpeech(rec,entry){
+ const entries=Array.isArray(rec.livePendingSpeech)?rec.livePendingSpeech:[];
+ rec.livePendingSpeech=[...entries.filter(e=>Math.abs(e.start-entry.start)>=.01),entry].slice(-12);
+}
+function lmpForgetSpeech(rec,start,end){
+ rec.livePendingSpeech=(rec.livePendingSpeech||[]).filter(e=>!(e.start>=start-.01&&e.end<=end+.01));
+}
 function lmpLiveOwnCues(cues,start,end,duration){
  return (cues||[]).filter(c=>Number.isFinite(c.start)&&Number.isFinite(c.end)&&c.end>c.start&&(c.start+c.end)/2>=start&&(c.start+c.end)/2<end+(end===duration?.001:0)).map(c=>({start:Math.max(0,c.start),end:Math.min(duration,c.end),text:String(c.text||"")}));
 }
@@ -15947,14 +15959,18 @@ function lmpLiveOwnCues(cues,start,end,duration){
         // Fast first subtitle; later groups reduce repeated ASR/MT model loading.
         const phone=/iPhone|iPod/i.test(navigator.userAgent);
         const cells=run.translatedBatch? (phone?2:3):1;
-        const span=lmpLiveBatchSpan(run.done||[],start,dur,AUTO_WIN,cells);
+        const signature=JSON.stringify([lang,tier,vocab]);
+        const saved=lmpPendingSpeech(cap.rec,start,dur,signature);
+        const span=saved?saved.end-start:lmpLiveBatchSpan(run.done||[],start,dur,AUTO_WIN,cells);
         const contextStart=Math.max(0,start-1),contextEnd=Math.min(dur,start+span+1);
-        const sl=capSlicePcm(pcm,contextStart,contextEnd-contextStart);
-        if (!sl) { capMarkDone(run,start,start+span);if(cap.rec){cap.rec.liveDone=run.done.map(v=>v.slice());cap.rec.lmpLiveVersion=2;}continue; }
+        const sl=saved?null:capSlicePcm(pcm,contextStart,contextEnd-contextStart);
+        if (!saved&&!sl) { capMarkDone(run,start,start+span);if(cap.rec){cap.rec.liveDone=run.done.map(v=>v.slice());cap.rec.lmpLiveVersion=2;}continue; }
         const ahead = start <= focus + AUTO_AHEAD + 1 && start + span >= focus - 0.5;
         capAutoChip(true, ahead ? "실시간 한국어 통역 준비 중…" : "이전 구간 통역 중…");
         let cues = [],sourceLanguage=lang;
         try {
+          if(saved){cues=saved.cues;sourceLanguage=saved.language;capAutoChip(true,"저장된 원문 자막 재사용 · 한국어 번역 중…");}
+          else{
           if(lmpNearSilent(sl)){capMarkDone(run,start,start+span);if(cap.rec){cap.rec.lmpLiveVersion=2;cap.rec.liveDone=run.done.map(v=>v.slice());try{await capPut(cap.rec);}catch(_){}}continue;}
           if(lang==="auto"){
             const mustProbe=!langState.lock||!!langState.candidate||probeN>=15||lastProbe===null||Math.abs(start-lastProbe)>90;
@@ -15979,6 +15995,7 @@ function lmpLiveOwnCues(cues,start,end,duration){
             offset: contextStart,
           }, [sl.buffer]);
           cues=lmpLiveOwnCues(r&&r.cues,start,start+span,dur);
+          }
         } catch (e) {
           if (String(e && e.message) === "cancelled") break;
           toast("자막 생성 중단 · "+(e.message||"엔진 오류")+" · 다시 시도하세요",2400);
@@ -15989,6 +16006,7 @@ function lmpLiveOwnCues(cues,start,end,duration){
         if (!cap.rec || cap.rec.key !== run.key) {
           cap.rec = { key: run.key, name: item.name, duration: dur, model: "auto", tracks: { orig: { lang: lang === "auto" ? "und" : lang, cues: [] } } };
         }
+        lmpRememberSpeech(cap.rec,{start,end:start+span,signature,language:sourceLanguage,cues});
         capMergeCuesInto("orig", cues, cap.rec.tracks.orig.lang);
         cap.on = true;
         cap.track = capPickAutoTrack(cap.rec);
@@ -15998,7 +16016,7 @@ function lmpLiveOwnCues(cues,start,end,duration){
           const translated=await capAutoTranslateChunk(cues,run,sourceLanguage);
           if(cap.autoRun!==run||capKey(capItem())!==run.key)return;
           if(cues.length&&translated!=="ko"){toast("한국어 통역 팩을 준비한 뒤 다시 재생하세요",2400);break;}
-          capMarkDone(run,start,start+span);if(cues.length)run.translatedBatch=true;cap.rec.lmpLiveVersion=2;cap.rec.liveDone=run.done.map(v=>v.slice());
+          capMarkDone(run,start,start+span);lmpForgetSpeech(cap.rec,start,start+span);if(cues.length)run.translatedBatch=true;cap.rec.lmpLiveVersion=2;cap.rec.liveDone=run.done.map(v=>v.slice());
         } catch(e){toast("한국어 통역 중단 · "+(e.message||"번역 오류"),2400);break;}
         cap.track = capPickAutoTrack(cap.rec);
         capPaint(); capPaintBtn(); capSyncTextTrack();
