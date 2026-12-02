@@ -205,8 +205,9 @@ function lmpKoDecode(ids,target,special){
  const unknown=tokens.filter((n,i)=>n===special.unk||!Number.isSafeInteger(n)||n<0||typeof pieces[i]!=="string").length;
  const clean=s=>String(s||"").normalize("NFC").trim();
  const distinct=new Set(tokens).size;
+ const looping=tokens.length>=8&&(distinct===1||[1,2,3,4].some(period=>tokens.length>=period*4&&tokens.slice(-period*4).every((n,i,a)=>n===a[i%period])));
  const candidates=[clean(target.decode(tokens,{skip_special_tokens:false,clean_up_tokenization_spaces:false})),clean(pieces.every(p=>typeof p==="string")?pieces.join("").replace(/▁/g," "):"")];
- return {text:candidates.find(s=>!unknown&&goodKorean(s)&&!/<(?:unk|pad|\/s)>/.test(s))||null,diagnostic:"토큰 "+tokens.length+"개 · 고유 토큰 "+distinct+"개 · EOS "+(end>=0?"있음":"없음")+" · 미지/범위 오류 "+unknown+"개 · 한글 "+Math.max(...candidates.map(s=>(s.match(/[가-힣]/g)||[]).length))+"자"};
+ return {text:candidates.find(s=>!unknown&&!looping&&end>=0&&goodKorean(s)&&!/<(?:unk|pad|\/s)>/.test(s))||null,diagnostic:"토큰 "+tokens.length+"개 · 고유 토큰 "+distinct+"개 · EOS "+(end>=0?"있음":"없음")+" · 반복 "+(looping?"감지":"없음")+" · 미지/범위 오류 "+unknown+"개 · 한글 "+Math.max(...candidates.map(s=>(s.match(/[가-힣]/g)||[]).length))+"자"};
 }
 async function loadKoTranslator(id,opts,offline){
   prog("mt",3,"원문 토크나이저 로딩");
@@ -527,7 +528,15 @@ self.onmessage = async (ev) => {
       const prev = env.allowRemoteModels, prevLocal=env.allowLocalModels;
       try {
         if (m.kind === "asr") await loadAsr(m.tier || "fast", true);
-        else if (m.kind === "mt") await loadMt(m.pair, true);
+        else if (m.kind === "mt") {
+          const pair=resolvePair(m.pair),pipe=await loadMt(pair,true);
+          if(pair==="en-ko"){
+            for(const sample of ["Hello.","Thank you.","Where are you going?"]){
+              const r=await pipe(sample,{max_new_tokens:48});
+              if(!goodKorean(r?.[0]?.translation_text))throw Error("한국어 실제 문장 추론 검사 실패");
+            }
+          }
+        }
         self.postMessage({ type: "verified", ok: true, id: m.id || m.tier || m.pair });
       } catch (e) {
         self.postMessage({ type: "verified", ok: false, id: m.id || m.tier || m.pair, message: (e && e.message) || String(e) });
