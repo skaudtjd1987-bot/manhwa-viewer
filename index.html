@@ -2655,7 +2655,7 @@ button, .chip, .seg button, .lib-tab { touch-action: manipulation; }
       <div id="prefixFix" class="prefix-fix hidden"><span></span><button type="button" id="btnPrefixFix">이름 앞 날짜 빼기</button></div>
       <p class="ex-hint" id="photoHint">사진 앱에서 손가락을 밀어 여러 장을 한 번에 선택할 수 있습니다.</p>
       <div id="storageMeter" class="storage-meter"></div>
-      <div style="display:flex;align-items:center;justify-content:center;gap:8px"><img src="icons/studio-v7-180.png" width="32" height="32" alt="현재 앱 아이콘" style="border-radius:8px;flex:none"><div class="app-ver" id="appVer">LUNERA EDITION · v2.5.3</div></div>
+      <div style="display:flex;align-items:center;justify-content:center;gap:8px"><img src="icons/studio-v7-180.png" width="32" height="32" alt="현재 앱 아이콘" style="border-radius:8px;flex:none"><div class="app-ver" id="appVer">LUNERA EDITION · v2.5.4</div></div>
     </div>
     <div id="exSelectBar" class="ex-select hidden">
       <button type="button" id="btnSelectAll">전체 선택</button>
@@ -7207,6 +7207,7 @@ async function loadQueueItem(i, autoplay) {
       toast("이어보기 " + fmtTime(resume));
     }
     lmpLoadedVideoItem = item;
+    lmpRefreshMediaSession();
     onVideoLoaded(item);
     updateVideoChrome();
     if (autoplay !== false) {
@@ -7251,6 +7252,7 @@ function closeVideo() {
   try { bgmReleaseVideo("close"); } catch (_) {}
   videoState.switching = false;
   showScreen("explorer");
+  lmpRefreshMediaSession();
   renderExplorer();
 }
 
@@ -10592,39 +10594,65 @@ function lmpAudioSkip(delta){
 }
 
 function bgmApplyVolume() { bgmAudio.volume = Math.max(0, Math.min(1, bgmPrefs.volume)); bgmAudio.muted = !!bgmPrefs.muted; }
-function bgmUpdateMediaSession() {
-  const t = bgm.cur;
-  if (!t || !("mediaSession" in navigator)) return;
-  try {
-    const art = t.cover ? [{ src: bgmAbs(t.cover), sizes: t.kind === "builtin" ? "256x256" : "512x512", type: /\.png/i.test(t.cover) ? "image/png" : "image/jpeg" }] : [{ src: bgmAbs("icons/studio-v7-512.png"), sizes: "512x512", type: "image/png" }];
-    navigator.mediaSession.metadata = new MediaMetadata({ title: t.title, artist: t.kind === "local" ? "내 음원" : BGM_ARTIST, album: t.album || "LUNERA MULTIPLEX BGM", artwork: art });
-    bgmBindMediaSession();
-  } catch (_) {}
-}
-function bgmBindMediaSession() {
-  if (!("mediaSession" in navigator)) return;
-  const set = (a, f) => { try { navigator.mediaSession.setActionHandler(a, f); if(!bgmMsHandlers.includes(a))bgmMsHandlers.push(a); } catch (_) {} };
-  set("play", () => { if (bgm.cur && !bgmAudio.src) bgmPlayTrack(bgm.cur); else bgmAudio.play().catch(() => {}); });
-  set("pause", () => bgmAudio.pause());
-  set("stop", () => { bgmAudio.pause(); try { bgmAudio.currentTime = 0; } catch (_) {} bgmPositionState(); });
-  set("previoustrack", () => bgmStep(-1));
-  set("nexttrack", () => bgmStep(1));
-  for(const action of ["seekbackward","seekforward","seekto"]){try{navigator.mediaSession.setActionHandler(action,null);}catch(_){}}
-}
-bgmBindMediaSession();
-function bgmPositionState() {
-  if (!("mediaSession" in navigator) || !navigator.mediaSession.setPositionState) return;
-  const d = bgmAudio.duration;
-  try {
-    if (bgm.cur && isFinite(d) && d > 0) navigator.mediaSession.setPositionState({ duration: d, playbackRate: bgmAudio.playbackRate || 1, position: Math.min(d, Math.max(0, bgmAudio.currentTime || 0)) });
-    else navigator.mediaSession.setPositionState();
-  } catch (_) {}
-}
-function bgmUpdateIndicators() {
+function lmpMediaOwner(videoActive,videoPlaying,audioAvailable,audioPlaying){
+   if(videoActive&&(videoPlaying||!audioPlaying))return "video";
+   return audioAvailable?"audio":null;
+ }
+ function lmpCurrentMediaOwner(){
+   const active=!!lmpLoadedVideoItem&&(currentScreen==="video"||document.pictureInPictureElement===videoEl||videoEl.webkitPresentationMode==="picture-in-picture");
+   return lmpMediaOwner(active,!videoEl.paused,!!bgm.cur,!!bgm.cur&&!bgmAudio.paused);
+ }
+ function lmpMediaSeek(media,action,details={}){
+   if(!media)return null;
+   const d=media.duration,t=media.currentTime;
+   if(!Number.isFinite(d)||d<=0||!Number.isFinite(t))return null;
+   const offset=Number.isFinite(details.seekOffset)&&details.seekOffset>0?details.seekOffset:10;
+   const target=action==="seekto"?details.seekTime:action==="seekbackward"?t-offset:t+offset;
+   return Number.isFinite(target)?Math.min(d,Math.max(0,target)):null;
+ }
+ let lmpMediaMetaKey="",lmpVideoMediaTick=0;
+ function lmpRefreshMediaSession(){
+   if(!("mediaSession" in navigator))return;
+   const owner=lmpCurrentMediaOwner(),item=owner==="video"?lmpLoadedVideoItem:owner==="audio"?bgm.cur:null;
+   const key=item?owner+":"+String(item.id)+":"+String(item.title||item.name):"";
+   if(key!==lmpMediaMetaKey){
+     try{
+       const art=item?[{src:bgmAbs(owner==="audio"&&item.cover?item.cover:"icons/studio-v7-512.png"),sizes:"512x512"}]:[];
+       navigator.mediaSession.metadata=item?new MediaMetadata({title:item.title||item.name||"LUNERA",artist:owner==="video"?"LUNERA · VIDEO":item.kind==="local"?"내 음원":BGM_ARTIST,album:owner==="video"?"LUNERA VIDEO":item.album||"LUNERA BGM",artwork:art}):null;
+       lmpMediaMetaKey=key;
+     }catch(_){}
+   }
+   bgmPositionState();
+ }
+ function bgmUpdateMediaSession(){lmpRefreshMediaSession();}
+ function bgmBindMediaSession(){
+   if(!("mediaSession" in navigator))return;
+   const set=(a,f)=>{try{navigator.mediaSession.setActionHandler(a,f);if(!bgmMsHandlers.includes(a))bgmMsHandlers.push(a);}catch(_){}};
+   set("play",()=>{const o=lmpCurrentMediaOwner();if(o==="video")videoEl.play().catch(()=>{});else if(o==="audio"){if(!bgmAudio.src)bgmPlayTrack(bgm.cur);else bgmAudio.play().catch(()=>{});}});
+   set("pause",()=>{const o=lmpCurrentMediaOwner();if(o==="video")videoEl.pause();else if(o==="audio")bgmAudio.pause();});
+   set("stop",()=>{const o=lmpCurrentMediaOwner();if(!o)return;const m=o==="video"?videoEl:bgmAudio;m.pause();try{if(o==="video")seekTo(0);else m.currentTime=0;}catch(_){}lmpRefreshMediaSession();});
+   set("previoustrack",()=>{const o=lmpCurrentMediaOwner();if(o==="video")prevVideo();else if(o==="audio")bgmStep(-1);});
+   set("nexttrack",()=>{const o=lmpCurrentMediaOwner();if(o==="video")nextVideo();else if(o==="audio")bgmStep(1);});
+   for(const action of ["seekbackward","seekforward","seekto"])set(action,details=>{
+      const o=lmpCurrentMediaOwner();if(!o)return;
+      const m=o==="video"?videoEl:bgmAudio,t=lmpMediaSeek(m,action,details);if(t===null)return;
+      try{if(o==="video")seekTo(t);else m.currentTime=t;}catch(_){}bgmPositionState();
+   });
+ }
+ bgmBindMediaSession();
+ function bgmPositionState(){
+   if(!("mediaSession" in navigator))return;
+   const owner=lmpCurrentMediaOwner(),m=owner==="video"?videoEl:owner==="audio"?bgmAudio:null;
+   try{navigator.mediaSession.playbackState=m?(m.paused?"paused":"playing"):"none";}catch(_){}
+   try{const d=m?.duration;if(Number.isFinite(d)&&d>0)navigator.mediaSession.setPositionState({duration:d,playbackRate:m.playbackRate||1,position:Math.min(d,Math.max(0,m.currentTime||0))});else navigator.mediaSession.setPositionState();}catch(_){}
+ }
+ for(const event of ["play","pause","loadedmetadata","ended","seeked","ratechange","enterpictureinpicture","leavepictureinpicture","webkitpresentationmodechanged"])videoEl.addEventListener(event,lmpRefreshMediaSession);
+ videoEl.addEventListener("timeupdate",()=>{if(lmpCurrentMediaOwner()!=="video")return;const now=Date.now();if(now-lmpVideoMediaTick>=4000){lmpVideoMediaTick=now;bgmPositionState();}});
+ function bgmUpdateIndicators() {
   const on = !!bgm.cur && !bgmAudio.paused;
   try { bgmMiniPaint(); } catch (_) {}
   document.querySelectorAll(".bgm-btn").forEach((b) => { b.classList.toggle("playing", on); b.classList.toggle("loaded", !!bgm.cur); b.setAttribute("aria-pressed", on ? "true" : "false"); });
-  if ("mediaSession" in navigator) try { navigator.mediaSession.playbackState = bgm.cur ? (on ? "playing" : "paused") : "none"; } catch (_) {}
+  lmpRefreshMediaSession();
 }
 bgmAudio.addEventListener("play", () => { bgmBindMediaSession(); bgmUpdateIndicators(); bgmPaint(); bgmPositionState(); });
 bgmAudio.addEventListener("pause", () => { bgmUpdateIndicators(); bgmPaint(); });
