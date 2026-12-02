@@ -13669,15 +13669,25 @@ function lmpTracePanel(parent){
  btn.onclick=async()=>{ta.value=lmpTraceText();try{await navigator.clipboard.writeText(ta.value);status.textContent="복사 완료";}catch(_){ta.focus();ta.select();status.textContent="선택된 로그를 복사하세요";}};
 }
 try{lmpTrace("APP_START",document.getElementById("appVer")?.textContent||"");const prior=localStorage.getItem("lmp-manga-inflight");if(prior)lmpTrace("PREVIOUS_INTERRUPTION",prior);}catch(_){}
+// Shared inference lane: keep at most one resident AI worker across OCR, manga MT and video.
+let lmpAiTail=Promise.resolve(),lmpAiResident=null;
 function lmpSerialWorker(getWorker,resetWorker,finalTypes,progress,chunk,timeoutMs){
- let tail=Promise.resolve();
+ const owner={};
  return function(msg,transfer){
   const run=()=>new Promise((resolve,reject)=>{
    const traceId=[msg.type,msg.pair||msg.src||msg.langs||msg.kind||""].join(" ");lmpTrace("WORKER_START",traceId);
-   let w; try{w=getWorker();}catch(e){lmpTrace("WORKER_CREATE_ERROR",traceId);reject(e);return;}
+   let w;
+   try{
+    if(lmpAiResident&&lmpAiResident.owner!==owner){
+     const prev=lmpAiResident;lmpAiResident=null;
+     prev.reset(prev.worker);
+     lmpTrace("WORKER_SWITCH",traceId);
+    }
+    w=getWorker();lmpAiResident={owner,worker:w,reset:resetWorker};
+   }catch(e){lmpTrace("WORKER_CREATE_ERROR",traceId);reject(e);return;}
    let timer,finished=false;
    function clean(){clearTimeout(timer);w.removeEventListener("message",on);w.removeEventListener("error",err);w.removeEventListener("messageerror",err);}
-   function finish(e,d,reset){if(finished)return;finished=true;lmpTrace(e?"WORKER_ERROR":"WORKER_DONE",traceId);clean();if(reset){try{resetWorker(w);}catch(_){}}if(e)reject(e);else resolve(d);}
+   function finish(e,d,reset){if(finished)return;finished=true;lmpTrace(e?"WORKER_ERROR":"WORKER_DONE",traceId);clean();if(reset){if(lmpAiResident?.worker===w)lmpAiResident=null;try{resetWorker(w);}catch(_){}}if(e)reject(e);else resolve(d);}
    function arm(){clearTimeout(timer);timer=setTimeout(()=>finish(Error("AI 엔진 응답 시간 초과 · 모델과 연결 상태를 확인하세요"),null,true),timeoutMs);}
    function err(e){finish(Error(e.message||"AI 엔진 로드 또는 메시지 오류 · 모델 준비를 확인하세요"),null,true);}
    let lastTrace=0,lastPhase="";
@@ -13689,7 +13699,7 @@ function lmpSerialWorker(getWorker,resetWorker,finalTypes,progress,chunk,timeout
    w.addEventListener("message",on);w.addEventListener("error",err);w.addEventListener("messageerror",err);arm();
    try{if(transfer)w.postMessage(msg,transfer);else w.postMessage(msg);}catch(e){finish(e);}
   });
-  const task=tail.then(run);tail=task.catch(()=>{});return task;
+  const task=lmpAiTail.then(run);lmpAiTail=task.catch(()=>{});return task;
  };
 }
 
