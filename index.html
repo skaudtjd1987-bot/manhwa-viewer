@@ -5199,20 +5199,23 @@ function pumpThumbs() {
 }
 async function loadThumb(thumbEl, node) {
   return enqueueThumb(async () => {
+    if(!thumbEl.isConnected)return;
     try {
       if (node.kind === "image") {
         const url = await nodeUrl(node, "th:");
+        if(!thumbEl.isConnected){revokeUrl("th:"+node.id);return;}
         const img = new Image();
         img.alt = node.name;
-        await new Promise((res) => { img.onload = res; img.onerror = res; img.src = url; });
+        const ready=lmpThumbWait(img,"load",5000);img.src=url;
+        if(!await ready||!thumbEl.isConnected){revokeUrl("th:"+node.id);return;}
         try {
           const c = document.createElement("canvas");
           const w = img.naturalWidth || 256, h = img.naturalHeight || 256;
-          const scale = 256 / Math.max(w, h, 1);
+          const scale = Math.min(1,256 / Math.max(w, h, 1));
           c.width = Math.max(1, Math.round(w * scale));
           c.height = Math.max(1, Math.round(h * scale));
           c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-          const small = c.toDataURL("image/jpeg", 0.72);
+          const small = c.toDataURL("image/jpeg", 0.72);c.width=1;c.height=1;
           revokeUrl("th:" + node.id);
           const out = document.createElement("img");
           out.alt = node.name;
@@ -5233,32 +5236,41 @@ async function loadThumb(thumbEl, node) {
   });
 }
 
-async function captureVideoThumb(thumbEl, url, node) {
-  const v = document.createElement("video");
-  v.muted = true; v.playsInline = true; v.preload = "metadata"; v.src = url;
-  const ok = await new Promise((res) => {
-    const t = setTimeout(() => res(false), 4000);
-    v.addEventListener("loadeddata", () => { clearTimeout(t); res(true); }, { once: true });
-    v.addEventListener("error", () => { clearTimeout(t); res(false); }, { once: true });
+function lmpThumbSize(w,h,limit){
+  if(!Number.isFinite(w)||!Number.isFinite(h)||w<=0||h<=0)return [160,90];
+  const scale=Math.min(1,limit/Math.max(w,h));return [Math.max(1,Math.round(w*scale)),Math.max(1,Math.round(h*scale))];
+}
+function lmpThumbWait(media,event,timeout){
+  return new Promise(resolve=>{
+    let timer;
+    const finish=ok=>{clearTimeout(timer);media.removeEventListener(event,ready);media.removeEventListener("error",failed);resolve(ok);};
+    const ready=()=>finish(true),failed=()=>finish(false);
+    media.addEventListener(event,ready,{once:true});media.addEventListener("error",failed,{once:true});
+    timer=setTimeout(failed,timeout);
   });
-  if (!ok) return;
-  try {
-    if (v.duration && isFinite(v.duration) && v.duration > 0.4) {
-      v.currentTime = Math.min(1, v.duration * 0.15);
-      await new Promise((res) => v.addEventListener("seeked", res, { once: true }));
+}
+async function captureVideoThumb(thumbEl, url, node) {
+  const v=document.createElement("video");let c;
+  try{
+    if(!thumbEl.isConnected)return;
+    v.muted=true;v.playsInline=true;v.preload="auto";
+    const ready=lmpThumbWait(v,"loadeddata",4000);v.src=url;
+    if(!await ready||!thumbEl.isConnected)return;
+    if(Number.isFinite(v.duration)&&v.duration>.4){
+      const t=Math.min(1,v.duration*.15);
+      if(Math.abs(v.currentTime-t)>.01){
+        const seek=lmpThumbWait(v,"seeked",2000);try{v.currentTime=t;}catch(_){}
+        await seek;
+      }
     }
-  } catch (_) {}
-  try {
-    const c = document.createElement("canvas");
-    const w = v.videoWidth || 160, h = v.videoHeight || 90;
-    c.width = w; c.height = h;
-    c.getContext("2d").drawImage(v, 0, 0, w, h);
-    thumbEl.querySelectorAll("svg.ico, img").forEach((e) => e.remove());
-    const img = document.createElement("img");
-    img.alt = node.name;
-    img.src = c.toDataURL("image/jpeg", 0.7);
-    thumbEl.prepend(img);
-  } catch (_) {}
+    if(!thumbEl.isConnected)return;
+    try{
+      c=document.createElement("canvas");
+      const [w,h]=lmpThumbSize(v.videoWidth,v.videoHeight,480);
+      c.width=w;c.height=h;c.getContext("2d").drawImage(v,0,0,w,h);
+      const img=document.createElement("img");img.alt=node.name;img.src=c.toDataURL("image/jpeg",.72);
+      thumbEl.querySelectorAll("svg.ico, img").forEach(e=>e.remove());thumbEl.prepend(img);
+    }catch(_){}
   const badge = document.createElement("span");
   badge.className = "badge";
   badge.textContent = v.duration && isFinite(v.duration) ? fmtTime(v.duration) : "영상";
@@ -5275,7 +5287,12 @@ async function captureVideoThumb(thumbEl, url, node) {
     });
     thumbEl.appendChild(add);
   }
-  v.removeAttribute("src"); v.load();
+
+  }finally{
+    if(c){c.width=1;c.height=1;}
+    try{v.pause();v.removeAttribute("src");v.load();}catch(_){}
+    revokeUrl("th:"+node.id);
+  }
 }
 
 async function openNode(node) {
