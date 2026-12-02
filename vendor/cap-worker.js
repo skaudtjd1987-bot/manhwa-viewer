@@ -123,6 +123,7 @@ function asrGenerateOpts(language, vocab) {
 async function loadAsr(tier, offline=true) {
   const t = ASR[tier] || ASR.accurate;
   const key = t.id + ":" + t.dtype;
+  lmpSetModelMode(offline);
   if (asr && asrKey === key) return asr;
   if(asr){try{await asr.dispose();}catch(_){}asr=null;asrKey="";}
   for(const k of Object.keys(mt)){try{await mt[k]?.dispose?.();}catch(_){}delete mt[k];}
@@ -410,31 +411,27 @@ async function transcribeProgressive(audio, sampleRate, language, task, tier, vo
     opts.task = task === "translate" ? "translate" : "transcribe";
     if (language && language !== "auto") opts.language = language;
     const out = await asr(sl, opts);
+    if (cancelled) throw new Error("cancelled");
     const cues = chunksToCues(out, t);
     for (const c of cues) all.push(c);
     self.postMessage({ type: "chunk", kind: kind || "orig", cues, t, dur, done: false });
     i++; t += hop;
   }
-  // merge overlaps
-  all.sort((a, b) => a.start - b.start);
-  const merged = [];
-  for (const c of all) {
-    const prev = merged[merged.length - 1];
-    if (prev && c.start < prev.end - 0.3 && similar(prev.text, c.text)) {
-      prev.end = Math.max(prev.end, c.end);
-    } else if (prev && c.start < prev.end && c.start >= prev.start) {
-      if (c.end > prev.end) prev.end = c.end;
-      if (c.text.length > prev.text.length + 8) prev.text = c.text;
-    } else merged.push({ ...c });
-  }
-  return merged;
+  return mergeProgressiveCues(all);
 }
 
-function similar(a, b) {
-  a = String(a || ""); b = String(b || "");
-  if (!a || !b) return false;
-  if (a === b) return true;
-  return a.includes(b) || b.includes(a);
+// Only merge identical, substantially overlapping captions. Preserve distinct speech,
+// including short replies that happen to be substrings of neighboring captions.
+function mergeProgressiveCues(cues) {
+  const merged=[];
+  for(const c of [...cues].sort((a,b)=>a.start-b.start)){
+    const prev=merged[merged.length-1];
+    const overlap=prev?Math.min(prev.end,c.end)-Math.max(prev.start,c.start):0;
+    if(prev && overlap>0.3 && String(prev.text).trim()===String(c.text).trim()){
+      prev.end=Math.max(prev.end,c.end);
+    }else merged.push({...c});
+  }
+  return merged;
 }
 
 // Per-request exact-input memoization: no cross-language or cross-job reuse.
