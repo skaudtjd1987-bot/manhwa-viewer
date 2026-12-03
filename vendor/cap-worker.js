@@ -118,10 +118,15 @@ async function loadAsr(tier, offline=true) {
   const t = ASR[tier] || ASR.accurate;
   const key = t.id + ":" + t.dtype;
   if (asr && asrKey === key) return asr;
+  // Keep only one model family resident on mobile; release sessions before ASR reload.
+  if(asr){try{await asr.dispose();}catch(_){}}
   asr = null; asrKey = "";
+  for(const key of Object.keys(mt)){try{await mt[key]?.dispose?.();}catch(_){}delete mt[key];}
+  if(mangaDirect){try{await mangaDirect.dispose();}catch(_){}mangaDirect=null;}
   lmpSetModelMode(offline);
   const want = await devicePref();
   const opts = {
+    local_files_only: !!offline,
     dtype: t.dtype,
     progress_callback: (p) => {
       const frac = p && typeof p.progress === "number" ? p.progress : (p && p.status === "ready" ? 100 : 0);
@@ -429,20 +434,24 @@ async function translateCues(cues, pair) {
   const pipe = await loadMt(pair);
   const out = [];
   const n = cues.length || 1;
-  const translated = new Map();
+  const memo=new Map();
   for (let i = 0; i < cues.length; i++) {
     if (cancelled) throw new Error("cancelled");
     prog("mt", Math.round(((i + 1) / n) * 100), `${i + 1}/${cues.length} 줄 번역`);
-    const src = cues[i].text;
-    if (translated.has(src)) { out.push({ start: cues[i].start, end: cues[i].end, text: translated.get(src) }); continue; }
-    let text = src;
-    try {
-      const r = await pipe(src, { max_new_tokens: 160 });
-      const item = Array.isArray(r) ? r[0] : r;
-      text = (item && (item.translation_text || item.text)) || src;
-      if (item && (item.translation_text || item.text)) translated.set(src, String(text).trim() || src);
-    } catch (e) { throw Error("번역 추론 실패: "+(e.message||e)); }
-    out.push({ start: cues[i].start, end: cues[i].end, text: String(text).trim() || src });
+    const src = String(cues[i].text||"").trim();
+    if(!src)continue;
+    let text=memo.get(src);
+    if(text===undefined){
+      try {
+        const r=await pipe(src,{max_new_tokens:160});
+        const item=Array.isArray(r)?r[0]:r;
+        text=String(item?.translation_text||item?.text||"").trim();
+        if(!text||(pair==="en-ko"&&!goodKorean(text)))throw Error("유효한 번역 결과 없음");
+        memo.set(src,text);
+      }catch(e){throw Error("번역 추론 실패: "+(e.message||e));}
+    }
+    if(cancelled)throw Error("cancelled");
+    out.push({start:cues[i].start,end:cues[i].end,text});
   }
   return out;
 }
@@ -525,7 +534,15 @@ self.onmessage = async (ev) => {
       const prev = env.allowRemoteModels, prevLocal=env.allowLocalModels;
       try {
         if (m.kind === "asr") await loadAsr(m.tier || "fast", true);
-        else if (m.kind === "mt") await loadMt(m.pair, true);
+        else if (m.kind === "mt") {
+          const pair=resolvePair(m.pair),pipe=await loadMt(pair,true);
+          if(pair==="en-ko"){
+            for(const sample of ["Hello.","Thank you.","Where are you going?"]){
+              const r=await pipe(sample,{max_new_tokens:48});
+              if(!goodKorean(r?.[0]?.translation_text))throw Error("한국어 실제 문장 추론 검사 실패");
+            }
+          }
+        }
         self.postMessage({ type: "verified", ok: true, id: m.id || m.tier || m.pair });
       } catch (e) {
         self.postMessage({ type: "verified", ok: false, id: m.id || m.tier || m.pair, message: (e && e.message) || String(e) });
