@@ -1,5 +1,5 @@
 /* LUNERA MULTIPLAYER service worker: cache-first, versioned, engine precache with progress */
-const CACHE_VERSION = "lmp-pwa-v1808-manual-update";
+const CACHE_VERSION = "lmp-pwa-v1810-manual-update";
 self.addEventListener("message", event => {
   if (event.data?.type === "lmp-release-info") event.ports[0]?.postMessage({cache:CACHE_VERSION});
   if (event.data?.type === "lmp-apply-release") event.waitUntil(self.skipWaiting());
