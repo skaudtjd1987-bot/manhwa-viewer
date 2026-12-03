@@ -2585,6 +2585,15 @@ button, .chip, .seg button, .lib-tab { touch-action: manipulation; }
 .lmp-pro-mark strong{flex:none;font-size:12px}
 .lmp-pro-report{max-height:48dvh;overflow:auto}
 .lmp-pro-mark button:last-child{width:auto;flex:none}
+/* Reader touch isolation: preserve transparent center and visible controls. */
+#readerChrome:not(.dim) > .topbar,
+#readerChrome:not(.dim) > .bottombar,
+#readerChrome:not(.dim) button,
+#readerChrome:not(.dim) input { pointer-events: auto; touch-action: manipulation; }
+#readerChrome.dim > .topbar, #readerChrome.dim > .bottombar,
+#readerChrome.dim button, #readerChrome.dim input { pointer-events: none; }
+#readerChrome:not(.dim) #pageSlider { touch-action: none; }
+#bgmMini.show button { touch-action: manipulation; }
 </style>
 <style>#lmpAtlas .lmp-atlas-hero{background:#10141e!important;border:1px solid #ffffff16!important;box-shadow:none!important;border-radius:22px!important}#lmpAtlas .lmp-atlas-hero:after{box-shadow:none!important}#lmpAtlas .lmp-atlas-hero h2{color:#f3f5fa!important;font-weight:750!important;letter-spacing:-.055em;line-height:1.02}#lmpAtlas .lmp-kicker,#lmpAtlas .lmp-sub,#lmpAtlas .lmp-version{color:#a595ff!important}#lmpAtlas .lmp-station,#lmpAtlas .lmp-quick,#lmpAtlas .lmp-install{background:#151a24!important;border:1px solid #ffffff16!important;box-shadow:none!important}#lmpAtlas .lmx-workspace button{background:#141923;color:#b2bac9;border:1px solid #ffffff16;border-radius:12px}#lmpAtlas .lmx-workspace button[aria-pressed=true]{background:#a595ff;color:#0b1117;border-color:transparent}#lmpAtlas .lmx-other{color:#a595ff}#bgmSheet .bgm-hero{background:#131722!important;border-color:#ffffff16!important;box-shadow:none!important}#bgmSheet #bgmSleepV5{min-height:44px;width:100%;border:1px solid #ffffff20;border-radius:12px;margin:8px 0;color:#a595ff;font-weight:650;background:#151a24}#lmpTimeJump,#lmpVideoSleep{color:#a595ff}</style>
 </head>
@@ -5830,7 +5839,8 @@ function updateReaderChrome() {
   $("readerTitle").textContent = reader.pages[i] ? reader.pages[i].name + halfLabel(reader.pages[i]) : "뷰어";
   { const sc = getSplit(reader.folder); $("splitLabel").textContent = sc.mode === "off" ? "반쪽" : sc.mode === "auto" ? "반쪽·자동" : "반쪽·항상"; $("btnSplit").classList.toggle("on", sc.mode !== "off"); updateSwapPill(); }
   $("readerCrumb").textContent = (reader.folderName || "이미지") + " · " + (web ? "웹툰" : (isSpread() ? "두 쪽" : "한 쪽"));
-  $("readerChrome").classList.toggle("dim", !reader.ui);
+  const chrome = $("readerChrome");
+  if (chrome.classList.contains("dim") === reader.ui) chrome.classList.toggle("dim", !reader.ui);
   $("fitLabel").textContent = FIT_LABEL[reader.fit] || "화면";
   $("btnFit").classList.toggle("on", reader.fit !== "screen");
   $("spreadLabel").textContent = reader.spreadMode === "auto" ? (isSpread() ? "가로·펼침" : "가로 자동") : (reader.spreadMode === "spread" ? "2쪽 펼침" : "한 쪽");
@@ -5876,7 +5886,8 @@ function savedPosFor(folder) {
 let readerHideTimer = 0;
 function setReaderUI(on, autoHide) {
   reader.ui = on;
-  $("readerChrome").classList.toggle("dim", !on);
+  const chrome = $("readerChrome");
+  if (chrome.classList.contains("dim") === on) chrome.classList.toggle("dim", !on);
   updateReadProg();
   clearTimeout(readerHideTimer);
   if (!on) $("pagePreview").classList.add("hidden");
@@ -6590,8 +6601,12 @@ function closeReader() {
   stage.addEventListener("pointerdown", (e) => {
     if (document.getElementById("screen-reader").classList.contains("hidden")) return;
     if (reader.fit === "webtoon") return; // native scrolling + click handler
-    if (e.target.closest("#readerChrome") && !e.target.closest("#stage")) return;
-    stage.setPointerCapture(e.pointerId);
+    if (e.target.closest("#readerChrome, #bgmMini, button, input, select, textarea, [role=button]")) return;
+    // Touch pointers already have implicit capture. Do not retarget their
+    // clicks to the page stage; retain explicit capture for a mouse.
+    if (e.pointerType !== "touch") {
+      try { stage.setPointerCapture(e.pointerId); } catch (_) {}
+    }
     pointers.set(e.pointerId, pt(e));
     hideResumeBar();
     if (pointers.size === 2) {
@@ -6786,8 +6801,31 @@ function closeReader() {
       $("strip").style.transform = "translateX(-33.3333%)";
     }
   }
+  function cancelStageGesture(e) {
+    if (e && !pointers.has(e.pointerId)) return;
+    const hadGesture = pointers.size > 0 || mode !== "none" || flip._dragStarted;
+    const ids = [...pointers.keys()];
+    pointers.clear();
+    mode = "none"; cov = null; startT = 0; lastTap = 0;
+    clearTimeout(tapTimer);
+    for (const id of ids) {
+      try { if (stage.hasPointerCapture(id)) stage.releasePointerCapture(id); } catch (_) {}
+    }
+    if (flip._dragStarted) { flip._dragStarted = false; cancelFlip(); }
+    if (hadGesture && !reader.animating) {
+      $("strip").style.transition = "none";
+      $("strip").style.transform = "translateX(-33.3333%)";
+    }
+  }
   stage.addEventListener("pointerup", endPtr);
-  stage.addEventListener("pointercancel", endPtr);
+  stage.addEventListener("pointercancel", cancelStageGesture);
+  stage.addEventListener("lostpointercapture", cancelStageGesture);
+  // Menu interaction invalidates delayed page taps and abandoned drags.
+  $("readerChrome").addEventListener("pointerdown", () => cancelStageGesture(), true);
+  const mini = $("bgmMini");
+  if (mini) mini.addEventListener("pointerdown", () => {
+    if (currentScreen === "reader") cancelStageGesture();
+  }, true);
   stage.addEventListener("wheel", (e) => {
     if (reader.fit === "webtoon" || currentScreen !== "reader") return;
     if (e.ctrlKey) {
@@ -9235,12 +9273,23 @@ const canvasBlob = (c, type, q) => new Promise((res, rej) => c.toBlob((b) => (b 
 async function halfPageUrl(p) {
   const key = "pg:" + p.id;
   if (urlCache.has(key)) return urlCache.get(key).url;
-  const b = await canvasBlob(await halfCanvas(p));
-  return rememberUrl(key, URL.createObjectURL(b));
+  const c = await halfCanvas(p);
+  try {
+    const b = await canvasBlob(c);
+    // Another render may have completed while encoding this page.
+    if (urlCache.has(key)) return urlCache.get(key).url;
+    return rememberUrl(key, URL.createObjectURL(b));
+  } finally {
+    // Release the temporary backing store explicitly after encoding.
+    c.width = c.height = 1;
+  }
 }
 async function loadHalfThumb(thumbEl, p) {
   try {
-    const b = await canvasBlob(await halfCanvas(p, 256), "image/jpeg", 0.8);
+    const c = await halfCanvas(p, 256);
+    let b;
+    try { b = await canvasBlob(c, "image/jpeg", 0.8); }
+    finally { c.width = c.height = 1; }
     const img = document.createElement("img");
     img.alt = p.name; img.className = "ready";
     img.src = rememberUrl("thh:" + p.id, URL.createObjectURL(b));
@@ -11239,7 +11288,7 @@ function goReadingOrScroll(delta) {
 // Prevent page bounce except in scroll areas
 document.addEventListener("touchmove", (e) => {
   if (e.target instanceof Element && e.target.closest("#lmpFateDialog[open]")) return; // Fortune dialog owns its vertical scroll.
-  if (!(e.target instanceof Element) || !e.target.closest(".scroll, .sheet, input, #webtoon, .ie-opts, .vbar")) e.preventDefault();
+  if (!(e.target instanceof Element) || !e.target.closest(".scroll, .sheet, input, #webtoon, .ie-opts, .vbar, #readerChrome:not(.dim), #bgmMini.show")) e.preventDefault();
 }, { passive: false });
 
 // Drag and drop (desktop)
