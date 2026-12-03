@@ -10631,10 +10631,11 @@ function lmpMediaOwner(videoActive,videoPlaying,audioAvailable,audioPlaying){
    const target=action==="seekto"?details.seekTime:action==="seekbackward"?t-offset:t+offset;
    return Number.isFinite(target)?Math.min(d,Math.max(0,target)):null;
  }
- let lmpMediaMetaKey="",lmpVideoMediaTick=0;
+ let lmpMediaMetaKey="",lmpVideoMediaTick=0,lmpBoundMediaOwner=undefined;
  function lmpRefreshMediaSession(){
    if(!("mediaSession" in navigator))return;
    const owner=lmpCurrentMediaOwner(),item=owner==="video"?lmpLoadedVideoItem:owner==="audio"?bgm.cur:null;
+   bgmBindMediaSession(owner,false);
    const key=item?owner+":"+String(item.id)+":"+String(item.title||item.name):"";
    if(key!==lmpMediaMetaKey){
      try{
@@ -10646,16 +10647,22 @@ function lmpMediaOwner(videoActive,videoPlaying,audioAvailable,audioPlaying){
    bgmPositionState();
  }
  function bgmUpdateMediaSession(){lmpRefreshMediaSession();}
- function bgmBindMediaSession(){
+ function bgmBindMediaSession(owner=lmpCurrentMediaOwner(),force=true){
    if(!("mediaSession" in navigator))return;
-   const set=(a,f)=>{try{navigator.mediaSession.setActionHandler(a,f);if(!bgmMsHandlers.includes(a))bgmMsHandlers.push(a);}catch(_){}};
+   if(!force&&owner===lmpBoundMediaOwner)return;
+   lmpBoundMediaOwner=owner;
+   const set=(a,f)=>{try{navigator.mediaSession.setActionHandler(a,f);if(f&&!bgmMsHandlers.includes(a))bgmMsHandlers.push(a);if(!f)bgmMsHandlers=bgmMsHandlers.filter(v=>v!==a);}catch(_){}};
+   // Clear incompatible external commands first. WebKit/Now Playing may
+   // otherwise prioritize podcast-style seek buttons over track navigation.
+   for(const action of ["seekbackward","seekforward"])set(action,null);
+   if(!owner){for(const action of ["play","pause","stop","previoustrack","nexttrack","seekto"])set(action,null);return;}
    set("play",()=>{const o=lmpCurrentMediaOwner();if(o==="video")videoEl.play().catch(()=>{});else if(o==="audio"){if(!bgmAudio.src)bgmPlayTrack(bgm.cur);else bgmAudio.play().catch(()=>{});}});
    set("pause",()=>{const o=lmpCurrentMediaOwner();if(o==="video")videoEl.pause();else if(o==="audio")bgmAudio.pause();});
    set("stop",()=>{const o=lmpCurrentMediaOwner();if(!o)return;const m=o==="video"?videoEl:bgmAudio;m.pause();try{if(o==="video")seekTo(0);else m.currentTime=0;}catch(_){}lmpRefreshMediaSession();});
-   set("previoustrack",()=>{const o=lmpCurrentMediaOwner();if(o==="video")prevVideo();else if(o==="audio")bgmStep(-1);});
-   set("nexttrack",()=>{const o=lmpCurrentMediaOwner();if(o==="video")nextVideo();else if(o==="audio")bgmStep(1);});
-   for(const action of ["seekbackward","seekforward","seekto"])set(action,details=>{
-      const o=lmpCurrentMediaOwner();if(!o)return;
+   set("previoustrack",owner==="audio"?()=>{if(lmpCurrentMediaOwner()==="audio")bgmStep(-1);}:null);
+   set("nexttrack",owner==="audio"?()=>{if(lmpCurrentMediaOwner()==="audio")bgmStep(1);}:null);
+   for(const action of (owner==="video"?["seekbackward","seekforward","seekto"]:["seekto"]))set(action,details=>{
+      const o=lmpCurrentMediaOwner();if(!o||(action!=="seekto"&&o!=="video"))return;
       const m=o==="video"?videoEl:bgmAudio,t=lmpMediaSeek(m,action,details);if(t===null)return;
       try{if(o==="video")seekTo(t);else m.currentTime=t;}catch(_){}bgmPositionState();
    });
