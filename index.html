@@ -2650,7 +2650,7 @@ button, .chip, .seg button, .lib-tab { touch-action: manipulation; }
       <div id="prefixFix" class="prefix-fix hidden"><span></span><button type="button" id="btnPrefixFix">이름 앞 날짜 빼기</button></div>
       <p class="ex-hint" id="photoHint">사진 앱에서 손가락을 밀어 여러 장을 한 번에 선택할 수 있습니다.</p>
       <div id="storageMeter" class="storage-meter"></div>
-      <div style="display:flex;align-items:center;justify-content:center;gap:8px"><img src="icons/pocket-v7-180.png" width="32" height="32" alt="현재 앱 아이콘" style="border-radius:8px;flex:none"><div class="app-ver" id="appVer">LUNERA EDITION · v1.8.8</div></div>
+      <div style="display:flex;align-items:center;justify-content:center;gap:8px"><img src="icons/pocket-v7-180.png" width="32" height="32" alt="현재 앱 아이콘" style="border-radius:8px;flex:none"><div class="app-ver" id="appVer">LUNERA EDITION · v1.8.8</div><button type="button" class="btn-compact" id="lmpUpdateCheck" data-lmp-update-check style="min-height:44px;flex:none">업데이트 확인</button></div><p class="app-ver" style="text-align:center;margin:0" role="status" data-lmp-update-status></p>
     </div>
     <div id="exSelectBar" class="ex-select hidden">
       <button type="button" id="btnSelectAll">전체 선택</button>
@@ -5909,7 +5909,7 @@ function applyReaderLook() {
 }
 
 /* ========== Book page curl ========== */
-const PWA_CACHE = "lmp-pwa-v1z-1450";
+const PWA_CACHE = "lmp-pwa-v1808-manual-update";
 const TURN_EFFECTS = ["curl", "slide", "none"];
 
 const flip = {
@@ -7066,6 +7066,7 @@ function showReaderSettings() {
       rot.querySelector("button").addEventListener("click", tryLockOrientation);
       body.appendChild(rot);
       const ver = document.createElement("p"); ver.className = "settings-ver"; ver.textContent = "LUNERA VIEWER " + APP_VER + " · 오프라인 · 모든 설정은 이 기기에만 저장"; body.appendChild(ver);
+      lmpAddUpdateSettings(body);
       if (window.innerWidth >= 700 || matchMedia("(hover: hover)").matches) {
         const k = document.createElement("div");
         k.className = "kbd-help";
@@ -11351,11 +11352,102 @@ function onSwMessage(data) {
       if (box) {
         const st = $("swStatus");
         if (st) st.classList.add("hidden");
-        box.classList.remove("hidden");
-        window.__pwa.updateAvailable = true;
+        lmpUpdatePrompt();
       }
     }
   }
+}
+/* Manual release check: application shell only, never user storage. */
+let lmpUpdateBusy = false;
+let lmpUpdateMessage = "";
+function lmpUpdateStatus(message, busy = false) {
+  lmpUpdateMessage = message; lmpUpdateBusy = busy;
+  document.querySelectorAll("[data-lmp-update-check]").forEach(b => { b.disabled = busy; b.textContent = busy ? "확인 중…" : "업데이트 확인"; });
+  document.querySelectorAll("[data-lmp-update-status]").forEach(el => { el.textContent = message; });
+}
+function lmpUpdatePrompt() {
+  window.__pwa = window.__pwa || {};
+  window.__pwa.updateAvailable = true;
+  $("swUpdate").classList.remove("hidden");
+  lmpUpdateStatus("새 버전 준비 완료 · 새 버전 적용을 누르세요.");
+}
+function lmpWorkerCache(worker) {
+  if (!worker) return Promise.resolve(null);
+  return new Promise(resolve => {
+    const channel = new MessageChannel();
+    let timer;
+    const done = value => { clearTimeout(timer); channel.port1.close(); resolve(value); };
+    timer = setTimeout(() => done(null), 3000);
+    channel.port1.onmessage = e => done(e.data && e.data.cache || null);
+    try { worker.postMessage({type:"lmp-release-info"}, [channel.port2]); }
+    catch (_) { done(null); }
+  });
+}
+async function lmpCheckUpdate() {
+  if (lmpUpdateBusy) return;
+  if (!("serviceWorker" in navigator) || !isHosted()) { lmpUpdateStatus("이 환경에서는 업데이트를 확인할 수 없어요."); return; }
+  if (navigator.onLine === false) { lmpUpdateStatus("오프라인 · 연결 후 다시 확인하세요."); return; }
+  lmpUpdateStatus("서버에서 새 버전을 확인하는 중…", true);
+  try {
+    const reg = await navigator.serviceWorker.getRegistration(appDir());
+    if (!reg) throw Error("앱 등록이 준비되지 않았습니다.");
+    await reg.update();
+    if (reg.waiting) { lmpUpdatePrompt(); return; }
+    if (reg.installing) { lmpUpdateStatus("새 버전 다운로드 중 · 앱은 계속 사용할 수 있어요."); return; }
+    const cache = await lmpWorkerCache(navigator.serviceWorker.controller);
+    if (cache && cache !== PWA_CACHE) { lmpUpdatePrompt(); return; }
+    if (cache === PWA_CACHE) {
+      window.__pwa.updateAvailable = false;
+      $("swUpdate").classList.add("hidden");
+      lmpUpdateStatus("현재 최신 버전 · " + APP_VER); return;
+    }
+    lmpUpdateStatus("버전 응답을 확인하지 못했어요. 연결 후 다시 시도하세요.");
+  } catch (_) { lmpUpdateStatus("업데이트 확인 실패 · 연결 후 다시 시도하세요."); }
+}
+async function lmpApplyUpdate() {
+  const btn = $("btnSwUpdate");
+  if (btn.disabled) return;
+  if (!$("loading").classList.contains("hidden") || (typeof manga !== "undefined" && manga.busy) || (typeof ie !== "undefined" && ie.dirty)) {
+    lmpUpdateStatus("진행 중인 작업을 저장하거나 끝낸 뒤 적용하세요.");
+    toast("진행 중인 작업을 끝낸 뒤 새 버전을 적용하세요."); return;
+  }
+  btn.disabled = true;
+  try {
+    const sw = navigator.serviceWorker;
+    const reg = await sw.getRegistration(appDir());
+    if (!reg) throw Error("registration missing");
+    if (reg.waiting) {
+      const waiting = reg.waiting;
+      await new Promise((resolve, reject) => {
+        let timer;
+        const done = () => { clearTimeout(timer); sw.removeEventListener("controllerchange", changed); };
+        const changed = () => { if (sw.controller === waiting) { done(); resolve(); } };
+        timer = setTimeout(() => { done(); reject(Error("activation timeout")); }, 15000);
+        sw.addEventListener("controllerchange", changed);
+        try { waiting.postMessage({type:"lmp-apply-release"}); changed(); }
+        catch (e) { done(); reject(e); }
+      });
+    }
+    const cache = await lmpWorkerCache(sw.controller);
+    if (!cache || cache === PWA_CACHE) throw Error("new controller not ready");
+    if (currentScreen === "reader") saveReaderPos();
+    location.reload();
+  } catch (_) {
+    lmpUpdateStatus("아직 새 버전이 준비되지 않았어요. 다시 확인하세요.");
+    toast("업데이트 준비 상태를 다시 확인해 주세요.");
+  } finally { btn.disabled = false; }
+}
+function lmpBindUpdateButton(button) {
+  if (!button) return;
+  button.addEventListener("click", lmpCheckUpdate);
+  button.disabled = lmpUpdateBusy;
+  if (lmpUpdateBusy) button.textContent = "확인 중…";
+}
+function lmpAddUpdateSettings(body) {
+  const row = document.createElement("div"); row.className = "settings-row";
+  row.innerHTML = '<label>앱 업데이트</label><button type="button" class="btn-compact" data-lmp-update-check>업데이트 확인</button><p class="note" role="status" data-lmp-update-status></p>';
+  row.querySelector("[data-lmp-update-status]").textContent = lmpUpdateMessage || "현재 버전 · " + APP_VER;
+  lmpBindUpdateButton(row.querySelector("button")); body.appendChild(row);
 }
 async function registerPwa() {
   if (!("serviceWorker" in navigator) || !isHosted()) return;
@@ -11363,7 +11455,7 @@ async function registerPwa() {
   navigator.serviceWorker.addEventListener("message", (e) => onSwMessage(e.data));
   try {
     const swUrl = new URL("sw.js", appDir());
-    const reg = await navigator.serviceWorker.register(swUrl.href, { scope: appDir() });
+    const reg = await navigator.serviceWorker.register(swUrl.href, { scope: appDir(), updateViaCache: "none" });
     window.__pwa.registration = true;
     const track = (worker) => {
       if (!worker) return;
@@ -11399,8 +11491,7 @@ async function registerPwa() {
       if (!box) return;
       const st = $("swStatus");
       if (st) st.classList.add("hidden");
-      box.classList.remove("hidden");
-      window.__pwa.updateAvailable = true;
+      lmpUpdatePrompt();
     };
     const hadController = !!navigator.serviceWorker.controller;
     if (reg.waiting && hadController) showUpdatePrompt();
@@ -11409,6 +11500,7 @@ async function registerPwa() {
       if (!w) return;
       w.addEventListener("statechange", () => {
         if (w.state === "installed" && navigator.serviceWorker.controller) showUpdatePrompt();
+        if (w.state === "redundant" && !reg.waiting && !window.__pwa.updateAvailable) lmpUpdateStatus("새 버전 다운로드 실패 · 다시 확인하세요.");
       });
     });
     navigator.serviceWorker.addEventListener("controllerchange", () => {
@@ -11417,7 +11509,7 @@ async function registerPwa() {
     const btn = $("btnSwUpdate");
     if (btn && !btn._bound) {
       btn._bound = true;
-      btn.addEventListener("click", () => { location.reload(); });
+      btn.addEventListener("click", lmpApplyUpdate);
     }
     try { reg.update().catch(() => {}); } catch (_) {}
     await navigator.serviceWorker.ready;
@@ -11436,6 +11528,7 @@ loadPlaylist();
 renderExplorer();
 window.__pwa = window.__pwa || {};
 window.__pwa.pageCache = PWA_CACHE;
+lmpBindUpdateButton($("lmpUpdateCheck"));
 registerPwa();
 window.__libraryReady = libraryReady();
 
