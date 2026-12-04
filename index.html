@@ -17098,6 +17098,14 @@ function lmpLiveOwnCues(cues,start,end,duration){
     };
     try{
       if(/\.onnx$/.test(url)&&navigator.storage?.getDirectory){try{await diskWrite();}catch(e){await dlPutCache(url,new Response(stream,{headers:{"Content-Type":type||"application/octet-stream","Content-Length":String(size)}}));}}
+      else if(/\.traineddata\.gz$/.test(url)&&size<=32*1024*1024){
+        // WebKit CacheStorage: use a bounded Blob instead of a synthetic streamed Response.
+        const parts=[];
+        for(const row of rows){const rec=await dlChunkRead(row.key);if(!rec)throw Error("저장 조각 누락");const part=rec.buf||rec.blob;if((part.byteLength??part.size)!==row.size)throw Error("조각 크기 불일치");parts.push(part);}
+        const blob=new Blob(parts,{type:type||"application/octet-stream"});
+        if(blob.size!==size||!await dlValidModelBlob(url,blob))throw Error("OCR 파일 검증 실패");
+        await dlPutCache(url,new Response(blob,{headers:{"Content-Type":blob.type,"Content-Length":String(size)}}));
+      }
       else await dlPutCache(url,new Response(stream,{headers:{"Content-Type":type||"application/octet-stream","Content-Length":String(size)}}));
     }catch(e){throw Error("모델 저장 실패(받은 분량 보존): "+(e.name||"Error")+" "+(e.message||e));}
     await dlChunkClear(url);await dlPartDel(url);return size;
