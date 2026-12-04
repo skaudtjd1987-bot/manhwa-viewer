@@ -1,7 +1,7 @@
 name: Multiplex offline manga OCR and translation
 on:
   push:
-    branches: [lunera-multiplex-ipad-web]
+    branches: [lunera-multiplex-engine-20261204, lunera-multiplex-ipad-web]
     paths:
       - 'tests/offline-manga.mjs'
       - '.github/workflows/offline-manga.yml'
