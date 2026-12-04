@@ -1,9 +1,9 @@
-name: Real offline manga OCR and translation
+name: VIEWER offline cold restart
 on:
   push:
-    branches: [lunera-multiplayer-dev]
+    branches: [lunera-viewer-engine-20261204, lunera-viewer-release]
     paths:
-      - 'tests/offline-manga.mjs'
+      - 'tests/iphone-offline.mjs'
       - '.github/workflows/offline-manga.yml'
       - 'vendor/cap-worker.js'
       - 'vendor/ocr-worker.js'
@@ -11,14 +11,20 @@ on:
 permissions:
   contents: read
 jobs:
-  chromium-offline:
+  iphone-profile:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    env:
+      LUNERA_BROWSER: ${{ matrix.browser }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - run: npm install --no-save --no-package-lock playwright@1.56.1
-      - run: npx playwright install --with-deps chromium
-      - run: node tests/offline-manga.mjs
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - run: node tests/iphone-offline.mjs
