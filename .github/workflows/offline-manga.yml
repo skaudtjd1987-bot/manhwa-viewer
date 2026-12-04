@@ -4,6 +4,8 @@ on:
     branches: [lunera-viewer-engine-20261204, lunera-viewer-release]
     paths:
       - 'tests/iphone-offline.mjs'
+      - 'index.html'
+      - 'sw.js'
       - '.github/workflows/offline-manga.yml'
       - 'vendor/cap-worker.js'
       - 'vendor/ocr-worker.js'
