@@ -159,12 +159,21 @@ self.addEventListener("activate", (event) => {
   })());
 });
 
+async function lmpOcrDiskRead(url){
+  let db;try{
+    db=await new Promise((resolve,reject)=>{const req=indexedDB.open("lmp-ocr-language-v1",1);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains("packs"))req.result.createObjectStore("packs");};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});
+    const data=await new Promise((resolve,reject)=>{const q=db.transaction("packs","readonly").objectStore("packs").get(url);q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error);});
+    if(!data?.bytes?.byteLength)return null;
+    return new Response(data.bytes,{headers:{"Content-Type":data.type||"application/octet-stream","Content-Length":String(data.bytes.byteLength)}});
+  }catch(_){return null;}finally{db?.close();}
+}
 async function lmpRuntimeResponse(rel,offline){
   const prefix="vendor/ai-runtime/",langPrefix="vendor/ai-lang/";
   if(rel.startsWith(langPrefix)){
     const name=rel.slice(langPrefix.length);
     if(!/^[a-z_]+\.traineddata\.gz$/.test(name))return new Response("invalid language",{status:400});
     const key="https://tessdata.projectnaptha.com/4.0.0/"+name;
+    const disk=await lmpOcrDiskRead(key);if(disk)return disk;
     const saved=await (await caches.open("transformers-cache")).match(key);
     if(saved?.ok)return saved;
     return new Response("Language pack missing: "+name,{status:503});
