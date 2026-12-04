@@ -17295,12 +17295,54 @@ function lmpLiveOwnCues(cues,start,end,duration){
     throw new Error(dlFriendlyErr(last, file));
   };
 
+  const runtimeCacheName="lmp-ml-runtime-v1";
+  const runtimeMarker=new URL("vendor/ai-runtime-ready-v1",document.baseURI).href;
+  const runtimeEntry="https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2/+esm";
+  async function runtimeReady(){
+    try{
+      const c=await caches.open(runtimeCacheName),marker=await c.match(runtimeMarker);
+      if(!marker)return false;
+      const required=await marker.json(),keys=new Set((await c.keys()).map(r=>r.url));
+      return Array.isArray(required)&&required.includes(runtimeEntry)&&required.every(k=>keys.has(k));
+    }catch(_){return false;}
+  }
+  async function prepareMtRuntime(pack){
+    if(await runtimeReady())return;
+    if(navigator.onLine===false)throw Error("번역 실행 엔진 사전 준비 필요");
+    try{
+      const result=await mangaMtAsk({type:"verify",kind:"mt",pair:pack.pair});
+      if(!result?.ok)throw Error(result?.message||"번역 실행 엔진 검사 실패");
+      const c=await caches.open(runtimeCacheName);
+      const required=(await c.keys()).map(r=>r.url).filter(k=>/^https:\/\/cdn\.jsdelivr\.net\/npm\/(?:@huggingface\/|onnxruntime-|wasm-feature-detect@|@protobufjs\/|protobufjs@|long@)/.test(k));
+      if(!required.includes(runtimeEntry)||!required.some(k=>k.endsWith(".wasm")))throw Error("번역 실행 엔진 캐시 누락");
+      await c.put(runtimeMarker,new Response(JSON.stringify(required),{headers:{"Content-Type":"application/json"}}));
+      if(!await runtimeReady())throw Error("번역 실행 엔진 저장 검증 실패");
+    }finally{mgReleaseMT();}
+  }
+  const _dlPackStatus=dlPackStatus;
+  dlPackStatus=async function(id){
+    const status=await _dlPackStatus(id);
+    if(status.state==="done"&&dlPack(id)?.kind==="mt"&& !await runtimeReady()){
+      return {...status,state:"partial",label:"실행 엔진 준비 필요",error:dl.jobs[id]?.error||"번역 실행 엔진을 온라인에서 한 번 준비하세요"};
+    }
+    return status;
+  };
+  const _lmpMangaPackReady=lmpMangaPackReady;
+  lmpMangaPackReady=async function(id){
+    return await _lmpMangaPackReady(id)&&(dlPack(id)?.kind!=="mt"||await runtimeReady());
+  };
   const _dlRun = dlRun;
   dlRun = async function (id) {
     if (navigator.storage && navigator.storage.persist) {
       try { await navigator.storage.persist(); } catch (_) {}
     }
     const p = await _dlRun.apply(this, arguments);
+    const pack=dlPack(id);
+    if(pack?.kind==="mt"&&(await _dlPackStatus(id)).state==="done"&&!await runtimeReady()){
+      try{await prepareMtRuntime(pack);delete dl.jobs[id];}
+      catch(e){dl.jobs[id]={state:"error",error:String(e.message||e)};toast("번역 실행 엔진 준비 실패 · "+String(e.message||e),2500);}
+      finally{dlEmit();}
+    }
     return p;
   };
 
