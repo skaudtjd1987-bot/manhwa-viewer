@@ -1,0 +1,97 @@
+import assert from "node:assert/strict";
+import { createReadStream } from "node:fs";
+import { mkdtemp, rm, stat } from "node:fs/promises";
+import { createServer } from "node:http";
+import { tmpdir } from "node:os";
+import { extname, join, resolve, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+import { chromium, webkit, devices } from "playwright";
+
+const root = resolve(fileURLToPath(new URL("../", import.meta.url)));
+const scope = "/studio/lunera-multiplayer/";
+const browserName = process.env.LUNERA_BROWSER || "chromium";
+const browser = { chromium, webkit }[browserName];
+assert.ok(browser, "Choose chromium or webkit");
+const full = !process.argv.includes("--ocr-only");
+const packs = full ? ["ocr-eng", "mt-ja-en", "mt-en-ko"] : ["ocr-eng"];
+const profile = await mkdtemp(join(tmpdir(), "lunera-iphone-"));
+const mime = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".json": "application/json", ".wasm": "application/wasm", ".webmanifest": "application/manifest+json", ".webp": "image/webp", ".png": "image/png", ".woff2": "font/woff2" };
+const server = createServer(async (req, res) => {
+  try {
+    const path = decodeURIComponent(new URL(req.url, "http://localhost").pathname);
+    if (!path.startsWith(scope)) throw Error("outside scope");
+    const file = resolve(root, path.slice(scope.length) || "index.html");
+    if (!file.startsWith(root + sep)) throw Error("outside root");
+    const info = await stat(file);
+    if (!info.isFile()) throw Error("not a file");
+    res.writeHead(200, { "Content-Type": mime[extname(file)] || "application/octet-stream", "Content-Length": info.size });
+    if (req.method === "HEAD") res.end();
+    else createReadStream(file).on("error", () => res.destroy()).pipe(res);
+  } catch {
+    res.writeHead(404).end();
+  }
+});
+await new Promise(r => server.listen(0, "127.0.0.1", r));
+const url = "http://127.0.0.1:" + server.address().port + scope;
+let context;
+async function launch(offline) {
+  const proxy = offline ? "http://127.0.0.1:1" : process.env.LUNERA_TEST_PROXY;
+  context = await browser.launchPersistentContext(profile, {
+    ...devices["iPhone 16 Pro Max"], headless: true, offline,
+    executablePath: process.env.LUNERA_BROWSER_PATH || undefined,
+    proxy: proxy ? { server: proxy, bypass: "127.0.0.1,localhost" } : undefined,
+  });
+  const page = context.pages()[0] || await context.newPage();
+  context.on("requestfailed", req => console.error("Fetch failed", new URL(req.url()).pathname, req.failure()?.errorText));
+  await page.goto(url, { waitUntil: "domcontentloaded", timeout: 90000 });
+  await page.waitForFunction(() => window.__viewer?.dl && !!navigator.serviceWorker.controller, undefined, { timeout: 120000 });
+  return page;
+}
+try {
+  let page = await launch(false);
+  assert.match(await page.evaluate(async () => (await (await fetch("manifest.webmanifest")).json()).name), /LUNERA VIEWER/);
+  for (const id of packs) {
+    console.log("Installing through app download manager", id);
+    const status = await page.evaluate(async id => {
+      await window.__viewer.dl.download(id);
+      return window.__viewer.dl.status(id);
+    }, id);
+    assert.equal(status.state, "done", id + " " + JSON.stringify(status));
+  }
+  await page.evaluate(() => mgPut({ key: "regression/saved-page", bubbles: [{ text: "원본 대사" }] }));
+  await context.close(); context = null;
+  await new Promise(r => server.close(r));
+  const start = performance.now();
+  page = await launch(true);
+  console.log("Offline cold launch (ms)", Math.round(performance.now() - start));
+  assert.equal(await page.evaluate(() => navigator.onLine), false);
+  assert.equal(await page.evaluate(async () => (await mgGet("regression/saved-page")).bubbles[0].text), "원본 대사");
+  for (const id of packs) assert.equal(await page.evaluate(async id => (await window.__viewer.dl.status(id)).state, id), "done");
+  const ocr = await page.evaluate(async () => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 1000; canvas.height = 300;
+    const x = canvas.getContext("2d");
+    x.fillStyle = "white"; x.fillRect(0, 0, 1000, 300);
+    x.fillStyle = "black"; x.font = "44px sans-serif";
+    x.fillText("HELLO WORLD", 60, 100); x.fillText("GOOD MORNING", 60, 205);
+    const image = await new Promise(r => canvas.toBlob(r, "image/png"));
+    try {
+      const result = await mgAsk({ type: "ocr", image, width: 1000, height: 300, langs: "eng" });
+      return result.bubbles.map(b => b.text).join(" ");
+    } finally { await mgReleaseOCR(); }
+  });
+  assert.match(ocr, /HELLO\s+WORLD/i); assert.match(ocr, /GOOD\s+MORNING/i);
+  if (full) {
+    const ko = await page.evaluate(async () => {
+      if (await lmpMangaRoute("ja") !== "pivot") throw Error("iPhone pivot unavailable");
+      return lmpMangaPivot(["こんにちは。ありがとう。", "今日はいい天気です。"], "ja");
+    });
+    assert.equal(ko.length, 2); assert.match(ko[0], /안녕|감사|고마/); assert.match(ko[1], /날씨|날|오늘/);
+    console.log("Offline Korean", ko);
+  }
+  console.log("PASS", browserName, ocr);
+} finally {
+  await context?.close();
+  if (server.listening) await new Promise(r => server.close(r));
+  await rm(profile, { recursive: true, force: true });
+}
