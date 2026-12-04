@@ -14214,7 +14214,30 @@ async function lmpReadModelFile(url){
  try{const h=await lmpModelFileHandle(url);if(!h)return null;const f=await h.handle.getFile();if(!f.size||new Uint8Array(await f.slice(0,1).arrayBuffer())[0]!==8)return null;return new Response(f,{headers:{"Content-Type":"application/octet-stream","Content-Length":String(f.size)}});}catch(_){return null;}
 }
 async function lmpRemoveModelFile(url){try{const h=await lmpModelFileHandle(url);if(h)await h.dir.removeEntry(h.key);}catch(_){}}
+function lmpOcrPackUrl(url){return typeof url==="string"&&/^https:\/\/tessdata\.projectnaptha\.com\/4\.0\.0\/[a-z_]+\.traineddata\.gz$/.test(url);}
+function lmpOcrDb(){
+  return new Promise((resolve,reject)=>{const req=indexedDB.open("lmp-ocr-language-v1",1);
+    req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains("packs"))req.result.createObjectStore("packs");};
+    req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});
+}
+async function lmpOcrDiskRead(url){
+  if(!lmpOcrPackUrl(url))return null;
+  let db;try{db=await lmpOcrDb();const data=await new Promise((resolve,reject)=>{const q=db.transaction("packs","readonly").objectStore("packs").get(url);q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error);});
+    if(!data?.bytes?.byteLength)return null;return new Response(data.bytes,{headers:{"Content-Type":data.type||"application/octet-stream","Content-Length":String(data.bytes.byteLength)}});
+  }catch(_){return null;}finally{db?.close();}
+}
+async function lmpOcrDiskWrite(url,resp){
+  const bytes=await resp.arrayBuffer(),head=new Uint8Array(bytes,0,Math.min(2,bytes.byteLength));
+  if(head[0]!==31||head[1]!==139)throw Error("OCR gzip 헤더 오류");
+  const db=await lmpOcrDb();try{await new Promise((resolve,reject)=>{const tx=db.transaction("packs","readwrite");tx.objectStore("packs").put({bytes,type:resp.headers.get("Content-Type")},url);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||Error("OCR 저장 중단"));});}finally{db.close();}
+  const saved=await lmpOcrDiskRead(url);if(!saved||Number(saved.headers.get("Content-Length"))!==bytes.byteLength)throw Error("OCR 저장 재검증 실패");
+}
+async function lmpOcrDiskDelete(url){
+  if(!lmpOcrPackUrl(url))return;
+  let db;try{db=await lmpOcrDb();await new Promise((resolve,reject)=>{const tx=db.transaction("packs","readwrite");tx.objectStore("packs").delete(url);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);});}finally{db?.close();}
+}
 async function dlCached(url) {
+  const ocr=await lmpOcrDiskRead(url);if(ocr)return ocr;
   const disk=await lmpReadModelFile(url);if(disk)return disk;
   try {
     const c = await caches.open(DL_CACHE);
@@ -14225,6 +14248,7 @@ async function dlCached(url) {
   } catch (_) { return null; }
 }
 async function dlPutCache(url, resp) {
+  if(lmpOcrPackUrl(url))return lmpOcrDiskWrite(url,resp);
   const c=await caches.open(DL_CACHE);
   await c.put(url,resp);
   const saved=await c.match(url);if(!saved)throw Error("캐시 저장 후 파일을 찾을 수 없습니다");
@@ -14238,6 +14262,7 @@ async function lmpLightPackPresent(id){
   }
   for(const f of files){
     if(keys.has(f.url))continue;
+    if(lmpOcrPackUrl(f.url)&&await lmpOcrDiskRead(f.url))continue;
     try{const h=await lmpModelFileHandle(f.url);if(h&&(await h.handle.getFile()).size>0)continue;}catch(_){}
     return false;
   }
@@ -14442,7 +14467,7 @@ async function dlDelete(id) {
   for (const f of (p.files || [])) {
     try { const c = await caches.open(DL_CACHE); await c.delete(f.url); } catch (_) {}
     try { const c2 = await caches.open("lmp-ml-v1"); await c2.delete(f.url); } catch (_) {}
-    await dlPartDel(f.url);await lmpRemoveModelFile(f.url);
+    await dlPartDel(f.url);await lmpRemoveModelFile(f.url);await lmpOcrDiskDelete(f.url);
   }
   dlEmit(); toast(p.name + "을 지웠어요", 1200);
 }
@@ -15186,7 +15211,7 @@ async function dlValidModelBlob(url,blob){
   return true;
 }
 async function dlRemoveBadFile(url){
-  await lmpRemoveModelFile(url);
+  await lmpRemoveModelFile(url);await lmpOcrDiskDelete(url);
   for(const name of [DL_CACHE,"lmp-ml-v1"]){try{const c=await caches.open(name);await c.delete(url);}catch(_){}}
 }
 async function lmpMangaPackReady(id) {
