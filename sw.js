@@ -1,5 +1,5 @@
 /* LUNERA MULTIPLAYER service worker: cache-first, versioned, engine precache with progress */
-const CACHE_VERSION = "lmx-pwa-v2510-manual-update";
+const CACHE_VERSION = "lmx-pwa-v2511-lunar-portal";
 self.addEventListener("message", event => {
   if (event.data?.type === "lmp-release-info") event.ports[0]?.postMessage({cache:CACHE_VERSION});
   if (event.data?.type === "lmp-apply-release") event.waitUntil(self.skipWaiting());
@@ -44,9 +44,9 @@ const APP_ASSETS = [
   "./manifest.webmanifest",
   "./lunera-catalog.json",
   "./fonts/PretendardSub.woff2",
-  "./icons/studio-v7-180.png",
-  "./icons/studio-v7-192.png",
-  "./icons/studio-v7-512.png",
+  "./icons/studio-portal-v8-180.png",
+  "./icons/studio-portal-v8-192.png",
+  "./icons/studio-portal-v8-512.png",
   "./vendor/cap-worker.js",
   "./vendor/ocr-worker.js",
   "./vendor/tesseract-5.1.1/tesseract.esm.min.js",
