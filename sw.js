@@ -283,6 +283,7 @@ async function bgmResponse(event) {
   const cache = await caches.open(BGM_CACHE);
   const hit = await cache.match(key.href);
   if (usableBgmResponse(hit)) return sliceRange(req,hit);
+  if (Date.now() < aiOfflineUntil) return new Response("Offline test: music not cached", { status: 503 });
   // not cached yet: stream from the network now, and store the whole file in the background
   event.waitUntil((async () => {
     try { const full = await fetch(key.href); if (usableBgmResponse(full)) await cache.put(key.href, full); } catch (_) {}
