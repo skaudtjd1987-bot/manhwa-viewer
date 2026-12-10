@@ -1,3 +1,4 @@
+import "./model-storage.js";
 /* v21 caption worker: Whisper ASR (tiered) + Marian translation. On-device only. Never censors. */
 import { pipeline, env, AutoTokenizer, AutoModelForSeq2SeqLM, PreTrainedTokenizer, Tensor } from "./ai-runtime/@huggingface/transformers@3.7.2/+esm";
 
@@ -19,6 +20,7 @@ async function lmpReadModelFile(url){
 const lmpModelCache = {
   async match(key){
     const disk=await lmpReadModelFile(key);if(disk)return disk;
+    const stored=await luneraModelStorage.read(key).catch(()=>null);if(stored)return stored;
     if(!self.caches)return undefined;
     for(const name of ["transformers-cache","lmp-ml-v1"]){
       try{const c=await caches.open(name),r=await c.match(key);if(lmpFullModelResponse(r))return r;}catch(_){}
@@ -164,6 +166,7 @@ async function checkMtJson(id,offline){
   const files=["config.json","generation_config.json","tokenizer.json","tokenizer_config.json","special_tokens_map.json","vocab.json","tokenizer_target.json"];
   for(const file of files){
     const url="https://huggingface.co/"+id+"/resolve/main/"+file;
+    if(await luneraModelStorage.read(url).catch(()=>null))continue;
     const broken=[];let good=null;
     for(const name of names){
       const cache=await caches.open(name),hit=await cache.match(url);
@@ -217,8 +220,8 @@ async function loadKoTranslator(id,opts,offline){
   const source=await AutoTokenizer.from_pretrained(id,{local_files_only:!!offline});
   prog("mt",5,"한국어 출력 사전 로딩");
   const url="https://huggingface.co/"+id+"/resolve/main/tokenizer_target.json";
-  let response=null;
-  if(self.caches){
+  let response=await luneraModelStorage.read(url).catch(()=>null);
+  if(!response&&self.caches){
     for(const name of ["transformers-cache","lmp-ml-v1"]){
       const cache=await caches.open(name);const hit=await cache.match(url);
       if(hit){try{const j=JSON.parse(await hit.clone().text());if(j.model){response=hit;break;}}catch(_){}}

@@ -2941,6 +2941,7 @@ button, .chip, .seg button, .lib-tab { touch-action: manipulation; }
 <div id="bgmMini" class="bgm-mini" role="region" aria-label="BGM 미니 플레이어"><input type="range" class="bm-seek" min="0" max="1000" value="0" step="1" aria-label="재생 위치"><div class="bm-row"><button type="button" class="bm-info" aria-label="BGM 플레이어 열기"><span class="bm-cv"></span><span class="bm-tx"><b class="bm-t"></b><span class="bm-time">00:00 / 00:00</span></span></button><button type="button" class="bm-b bm-rep" aria-label="반복"></button><button type="button" class="bm-b bm-prev" aria-label="이전 곡"><svg viewBox="0 0 24 24"><path d="M7 6v12"/><path d="M18 6.5v11L9.5 12z" fill="currentColor" stroke="none"/></svg></button><button type="button" class="bm-b bm-play" aria-label="재생"></button><button type="button" class="bm-b bm-next" aria-label="다음 곡"><svg viewBox="0 0 24 24"><path d="M17 6v12"/><path d="M6 6.5v11L14.5 12z" fill="currentColor" stroke="none"/></svg></button></div></div>
 <input type="file" id="bgmFile" accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg,.oga,.opus,.flac" multiple hidden>
 
+<script src="vendor/model-storage.js"></script>
 <script>
 "use strict";
 
@@ -14239,6 +14240,7 @@ async function lmpOcrDiskDelete(url){
 async function dlCached(url) {
   const ocr=await lmpOcrDiskRead(url);if(ocr)return ocr;
   const disk=await lmpReadModelFile(url);if(disk)return disk;
+  const stored=await luneraModelStorage.read(url).catch(()=>null);if(stored)return stored;
   try {
     const c = await caches.open(DL_CACHE);
     const m = await c.match(url);
@@ -14249,6 +14251,7 @@ async function dlCached(url) {
 }
 async function dlPutCache(url, resp) {
   if(lmpOcrPackUrl(url))return lmpOcrDiskWrite(url,resp);
+  if(luneraModelStorage.kind(url))return luneraModelStorage.write(url,resp);
   const c=await caches.open(DL_CACHE);
   await c.put(url,resp);
   const saved=await c.match(url);if(!saved)throw Error("캐시 저장 후 파일을 찾을 수 없습니다");
@@ -14262,6 +14265,7 @@ async function lmpLightPackPresent(id){
   }
   for(const f of files){
     if(keys.has(f.url))continue;
+    if(luneraModelStorage.kind(f.url)&&await luneraModelStorage.read(f.url).catch(()=>null))continue;
     if(lmpOcrPackUrl(f.url)&&await lmpOcrDiskRead(f.url))continue;
     try{const h=await lmpModelFileHandle(f.url);if(h&&(await h.handle.getFile()).size>0)continue;}catch(_){}
     return false;
@@ -14467,7 +14471,7 @@ async function dlDelete(id) {
   for (const f of (p.files || [])) {
     try { const c = await caches.open(DL_CACHE); await c.delete(f.url); } catch (_) {}
     try { const c2 = await caches.open("lmp-ml-v1"); await c2.delete(f.url); } catch (_) {}
-    await dlPartDel(f.url);await lmpRemoveModelFile(f.url);await lmpOcrDiskDelete(f.url);
+    await dlPartDel(f.url);await lmpRemoveModelFile(f.url);await lmpOcrDiskDelete(f.url);await luneraModelStorage.remove(f.url);
   }
   dlEmit(); toast(p.name + "을 지웠어요", 1200);
 }
@@ -15211,7 +15215,7 @@ async function dlValidModelBlob(url,blob){
   return true;
 }
 async function dlRemoveBadFile(url){
-  await lmpRemoveModelFile(url);await lmpOcrDiskDelete(url);
+  await lmpRemoveModelFile(url);await lmpOcrDiskDelete(url);await luneraModelStorage.remove(url);
   for(const name of [DL_CACHE,"lmp-ml-v1"]){try{const c=await caches.open(name);await c.delete(url);}catch(_){}}
 }
 async function lmpMangaPackReady(id) {

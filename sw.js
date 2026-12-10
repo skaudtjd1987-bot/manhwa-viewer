@@ -1,5 +1,5 @@
 /* LUNERA MULTIPLAYER service worker: cache-first, versioned, engine precache with progress */
-const CACHE_VERSION = "lmp-pwa-v1809-ai-lane-runtime1";
+const CACHE_VERSION = "lmp-pwa-v1809-modelstore2";
 const AI_RUNTIME_CACHE="lmp-ml-runtime-v1";
 let aiOfflineUntil=0;
 self.addEventListener("message",event=>{if(event.data?.type!=="lmp-ai-offline-test")return;aiOfflineUntil=event.data.enabled?Date.now()+20*60*1000:0;event.ports[0]?.postMessage({ok:true,enabled:aiOfflineUntil>0});});
@@ -44,6 +44,7 @@ const APP_ASSETS = [
   "./icons/pocket-v7-192.png",
   "./icons/pocket-v7-512.png",
   "./vendor/cap-worker.js",
+  "./vendor/model-storage.js",
   "./vendor/ocr-worker.js",
   "./vendor/tesseract-5.1.1/tesseract.esm.min.js",
 ];
