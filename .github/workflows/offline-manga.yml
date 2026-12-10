@@ -5,6 +5,9 @@ on:
     paths:
       - 'tests/offline-manga.mjs'
       - '.github/workflows/offline-manga.yml'
+      - 'index.html'
+      - 'sw.js'
+      - 'manifest.webmanifest'
       - 'vendor/cap-worker.js'
       - 'vendor/ocr-worker.js'
   workflow_dispatch:
