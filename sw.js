@@ -247,18 +247,24 @@ self.addEventListener("fetch", (event) => {
 });
 
 /* v16: built-in BGM — cache-first with Range support (audio elements ask for byte ranges), cached on first play */
+function parseBgmRange(range, size) {
+  if (!Number.isSafeInteger(size) || size <= 0) return null;
+  const m = /^bytes=(\d*)-(\d*)$/i.exec(String(range).trim());
+  if (!m || (!m[1] && !m[2])) return null;
+  const a = m[1] ? Number(m[1]) : null, b = m[2] ? Number(m[2]) : null;
+  if ((a !== null && !Number.isSafeInteger(a)) || (b !== null && !Number.isSafeInteger(b))) return null;
+  if (a === null) return b > 0 ? {start: Math.max(0, size - b), end: size - 1} : null;
+  if (a >= size || (b !== null && b < a)) return null;
+  return {start: a, end: b === null ? size - 1 : Math.min(b, size - 1)};
+}
 async function sliceRange(req, res) {
   const range = req.headers.get("range");
   if (!range) return res;
   const blob = await res.blob();
   const size = blob.size;
-  const m = /bytes=(\d*)-(\d*)/.exec(range);
-  let start = 0, end = size - 1;
-  if (m) {
-    if (m[1] !== "") { start = +m[1]; if (m[2] !== "") end = Math.min(+m[2], size - 1); }
-    else if (m[2] !== "") start = Math.max(0, size - +m[2]);
-  }
-  if (start >= size) return new Response(null, { status: 416, headers: { "Content-Range": `bytes */${size}` } });
+  const bounds = parseBgmRange(range, size);
+  if (!bounds) return new Response(null, { status: 416, headers: { "Content-Range": `bytes */${size}`, "Accept-Ranges": "bytes" } });
+  const {start,end} = bounds;
   return new Response(blob.slice(start, end + 1), { status: 206, statusText: "Partial Content", headers: {
     "Content-Type": res.headers.get("content-type") || "audio/mpeg",
     "Content-Range": `bytes ${start}-${end}/${size}`,
@@ -266,15 +272,21 @@ async function sliceRange(req, res) {
     "Accept-Ranges": "bytes",
   } });
 }
+function usableBgmResponse(res) {
+  if (!res || res.status !== 200 || res.headers.get("content-range")) return false;
+  const type = (res.headers.get("content-type") || "").toLowerCase();
+  return !type.includes("text/html") && !type.includes("application/json") && res.headers.get("content-length") !== "0";
+}
 async function bgmResponse(event) {
   const req = event.request;
   const key = new URL(req.url); key.search = "";
   const cache = await caches.open(BGM_CACHE);
   const hit = await cache.match(key.href);
-  if (hit && hit.status===200 && !hit.headers.get("content-range")) return sliceRange(req,hit);
+  if (usableBgmResponse(hit)) return sliceRange(req,hit);
+  if (Date.now() < aiOfflineUntil) return new Response("Offline test: music not cached", { status: 503 });
   // not cached yet: stream from the network now, and store the whole file in the background
   event.waitUntil((async () => {
-    try { const full = await fetch(key.href); if (full.ok && full.status === 200) await cache.put(key.href, full); } catch (_) {}
+    try { const full = await fetch(key.href); if (usableBgmResponse(full)) await cache.put(key.href, full); } catch (_) {}
   })());
   try { return await fetch(req); }
   catch (e) { return new Response("", { status: 504, statusText: "offline" }); }
