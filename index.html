@@ -17125,17 +17125,29 @@ function lmpLiveOwnCues(cues,start,end,duration){
       catch(e){try{await writer.abort();}catch(_){}throw e;}
       const saved=await target.handle.getFile();if(saved.size!==size||!await dlValidModelBlob(url,saved)){await lmpRemoveModelFile(url);throw Error("기기 파일 저장 검증 실패");}
     };
-    try{
-      if(/\.onnx$/.test(url)&&navigator.storage?.getDirectory){try{await diskWrite();}catch(e){await dlPutCache(url,new Response(stream,{headers:{"Content-Type":type||"application/octet-stream","Content-Length":String(size)}}));}}
-      else if(/\.traineddata\.gz$/.test(url)&&size<=32*1024*1024){
-        // WebKit CacheStorage: use a bounded Blob instead of a synthetic streamed Response.
+    const onnx=/\.onnx$/.test(url), ocr=/\.traineddata\.gz$/.test(url);
+    const cacheWrite=async()=>{
+      // WebKit may not persist a synthetic streamed response in CacheStorage.
+      // For standard translation files only, build a bounded file-backed Blob
+      // from the existing chunks; larger packs keep the streaming path.
+      if((onnx&&size<=128*1024*1024)||(ocr&&size<=32*1024*1024)){
         const parts=[];
-        for(const row of rows){const rec=await dlChunkRead(row.key);if(!rec)throw Error("저장 조각 누락");const part=rec.buf||rec.blob;if((part.byteLength??part.size)!==row.size)throw Error("조각 크기 불일치");parts.push(part);}
+        for(const row of rows){
+          const rec=await dlChunkRead(row.key),part=rec?.buf||rec?.blob;
+          if(!part||(part.byteLength??part.size)!==row.size)throw Error("조각 크기 불일치");
+          parts.push(part);
+        }
         const blob=new Blob(parts,{type:type||"application/octet-stream"});
-        if(blob.size!==size||!await dlValidModelBlob(url,blob))throw Error("OCR 파일 검증 실패");
+        if(blob.size!==size||!await dlValidModelBlob(url,blob))throw Error("모델 파일 검증 실패");
         await dlPutCache(url,new Response(blob,{headers:{"Content-Type":blob.type,"Content-Length":String(size)}}));
+      }else{
+        await dlPutCache(url,new Response(stream,{headers:{"Content-Type":type||"application/octet-stream","Content-Length":String(size)}}));
       }
-      else await dlPutCache(url,new Response(stream,{headers:{"Content-Type":type||"application/octet-stream","Content-Length":String(size)}}));
+    };
+    try{
+      if(onnx&&navigator.storage?.getDirectory){
+        try{await diskWrite();}catch(_){await cacheWrite();}
+      }else await cacheWrite();
     }catch(e){throw Error("모델 저장 실패(받은 분량 보존): "+(e.name||"Error")+" "+(e.message||e));}
     await dlChunkClear(url);await dlPartDel(url);return size;
   }
@@ -17325,14 +17337,14 @@ function lmpLiveOwnCues(cues,start,end,duration){
   };
 
   const runtimeCacheName="lmp-ml-runtime-v1";
-  const runtimeMarker=new URL("vendor/ai-runtime-ready-v1",document.baseURI).href;
+  const runtimeMarker=new URL("vendor/ai-runtime-ready-v2",document.baseURI).href;
   const runtimeEntry="https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2/+esm";
   async function runtimeReady(){
     try{
       const c=await caches.open(runtimeCacheName),marker=await c.match(runtimeMarker);
       if(!marker)return false;
       const required=await marker.json(),keys=new Set((await c.keys()).map(r=>r.url));
-      return Array.isArray(required)&&required.includes(runtimeEntry)&&required.every(k=>keys.has(k));
+      return Array.isArray(required)&&required.includes(runtimeEntry)&&required.some(k=>k.includes("/onnxruntime-common@1.22.0-dev.20250409-89f8206ba4/"))&&required.every(k=>keys.has(k));
     }catch(_){return false;}
   }
   async function prepareMtRuntime(pack){

@@ -35,9 +35,27 @@ globalThis.luneraModelStorage = (() => {
   async function write(url, response) {
     if (kind(url) === 'onnx') {
       const cache = await caches.open('lmp-ml-files-v1');
-      await cache.put(localKey(url), response);
-      const saved = await cache.match(localKey(url));
-      if (!saved || saved.status !== 200 || saved.headers.get('Content-Length') !== response.headers.get('Content-Length')) throw Error('ONNX 저장 재확인 실패');
+      const key = localKey(url), expected = Number(response.headers.get('Content-Length'));
+      if (!Number.isSafeInteger(expected) || expected <= 0) throw Error('ONNX 저장 크기 오류');
+      await cache.put(key, response);
+      const saved = await cache.match(key);
+      let verified = false;
+      if (saved?.status === 200 && saved.body) {
+        if (expected <= 128 * 1024 * 1024) {
+          const blob = await saved.blob();
+          verified = blob.size === expected && new Uint8Array(await blob.slice(0, 1).arrayBuffer())[0] === 8;
+        } else {
+          const reader = saved.body.getReader();
+          try {
+            const {value} = await reader.read();
+            verified = Number(saved.headers.get('Content-Length')) === expected && value?.[0] === 8;
+          } finally { await reader.cancel().catch(() => {}); }
+        }
+      }
+      if (!verified) {
+        await cache.delete(key);
+        throw Error('ONNX 저장 재확인 실패');
+      }
       return;
     }
     const bytes = await response.arrayBuffer();

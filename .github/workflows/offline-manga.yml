@@ -1,9 +1,12 @@
 name: VIEWER offline cold restart
 on:
   push:
-    branches: [lunera-viewer-engine-20261204, lunera-viewer-release]
+    branches: [lunera-viewer-engine-20261204, lunera-viewer-release, lunera-viewer-offline-dot]
     paths:
       - 'tests/iphone-offline.mjs'
+      - 'tests/iphone-offline-storage.mjs'
+      - 'tests/iphone-runtime-pin.mjs'
+      - 'vendor/model-storage.js'
       - 'index.html'
       - 'sw.js'
       - '.github/workflows/offline-manga.yml'
@@ -29,4 +32,6 @@ jobs:
           node-version: 22
       - run: npm install --no-save --no-package-lock playwright@1.56.1
       - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - run: node tests/iphone-runtime-pin.mjs
+      - run: node tests/iphone-offline-storage.mjs
       - run: node tests/iphone-offline.mjs
