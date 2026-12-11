@@ -1,5 +1,5 @@
 /* LUNERA MULTIPLAYER service worker: cache-first, versioned, engine precache with progress */
-const CACHE_VERSION = "lmp-pwa-v1809-modelstore3";
+const CACHE_VERSION = "lmp-pwa-v1809-modelstore4";
 const AI_RUNTIME_CACHE="lmp-ml-runtime-v1";
 // Transformers 3.7.2 imports an unversioned jsDelivr alias. Use the exact
 // onnxruntime-common version required by its pinned onnxruntime-web build.
@@ -189,14 +189,23 @@ async function lmpRuntimeResponse(rel,offline){
   const pinnedModule=/^(?:@huggingface\/(?:transformers|jinja)@|onnxruntime-web@|onnxruntime-common@|wasm-feature-detect@|@protobufjs\/[^/]+@|protobufjs@|long@)[0-9][^?#]*\/(?:\+esm|[^/]+\.(?:mjs|js|wasm))$/.test(path)&&!path.split("/").some(p=>p==="."||p==="..");
   if(!pinnedModule&&!/^(?:@huggingface\/transformers@3\.7\.2\/dist\/ort-wasm-simd-threaded(?:\.jsep)?\.(?:mjs|wasm)|tesseract\.js@5\.1\.1\/dist\/worker\.min\.js|tesseract\.js-core@5\.1\.1\/tesseract-core(?:-simd)?-lstm\.wasm(?:\.js)?)$/.test(path))return new Response("Unknown runtime asset",{status:404});
   const key="https://cdn.jsdelivr.net/npm/"+path,cache=await caches.open(AI_RUNTIME_CACHE);
-  let r=await cache.match(key);
+  // Every allowlisted, versioned asset has exactly one credential-free body.
+  // Do not persist a CORS response whose Origin or Vary metadata can make a
+  // canonical URL lookup miss on WebKit.
+  const match=()=>cache.match(key,{ignoreVary:true});
+  let r=await match();
   if(!r?.ok){
     if(offline)return new Response("Offline runtime missing: "+path,{status:503});
-    r=await fetch(key,{mode:"cors",credentials:"omit"});
-    if(!r.ok)return new Response("Runtime HTTP "+r.status,{status:502});
-    await cache.put(key,r.clone());
-    r=await cache.match(key);
-    if(!r?.ok)throw Error("Runtime cache write verification failed");
+    const fetched=await fetch(key,{mode:"cors",credentials:"omit"});
+    if(!fetched.ok)return new Response("Runtime HTTP "+fetched.status,{status:502});
+    const body=await fetched.blob();
+    if(!body.size)return new Response("Empty runtime asset: "+path,{status:502});
+    await cache.put(key,new Response(body,{headers:{
+      "Content-Type":path.endsWith(".wasm")?"application/wasm":"text/javascript",
+      "Content-Length":String(body.size)
+    }}));
+    r=await match();
+    if(!r?.ok)throw Error("Runtime cache write verification failed: "+path);
   }
   const headers=new Headers(r.headers);headers.delete("content-encoding");headers.delete("content-length");headers.set("content-type",path.endsWith(".wasm")?"application/wasm":"text/javascript");
   if(pinnedModule&&!path.endsWith(".wasm")){
