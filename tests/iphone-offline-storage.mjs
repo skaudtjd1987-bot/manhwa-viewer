@@ -29,6 +29,11 @@ try {
       headers: {"Content-Type": body.type, "Content-Length": String(contents.length)}
     }));
   }, {model, contents});
+  await page.evaluate(async model => {
+    const url = model.replace("encoder_", "decoder_");
+    const chunks = [[8, 5], [1, 2, 3]];
+    await globalThis.luneraModelStorage.writeChunks(url, [2, 3], async i => Uint8Array.from(chunks[i]));
+  }, model);
   await context.close();
   context = await launch();
   page = context.pages()[0];
@@ -49,6 +54,14 @@ try {
     await globalThis.luneraModelStorage.remove(model);
     return rejected && bytes.length === 3 && bytes[2] === 1 && !await globalThis.luneraModelStorage.read(model);
   }, model), true);
+  assert.deepEqual(await page.evaluate(async model => {
+    const url = model.replace("encoder_", "decoder_");
+    const hit = await globalThis.luneraModelStorage.read(url);
+    const result = [...new Uint8Array(await hit.arrayBuffer())];
+    await globalThis.luneraModelStorage.remove(url);
+    if (await globalThis.luneraModelStorage.read(url)) throw Error("chunked model not deleted");
+    return result;
+  }, model), [8, 5, 1, 2, 3]);
   console.log("PASS", engine.name(), "ONNX Blob persisted across restart; truncated body rejected without overwriting valid data");
 } finally {
   await context?.close();

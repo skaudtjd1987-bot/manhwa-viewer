@@ -1,6 +1,6 @@
 /* LUNERA MULTIPLAYER service worker: cache-first, versioned, engine precache with progress */
 importScripts("./vendor/model-storage.js");
-const CACHE_VERSION = "lmp-pwa-v1809-modelstore5";
+const CACHE_VERSION = "lmp-pwa-v1809-modelstore6";
 const AI_RUNTIME_CACHE="lmp-ml-runtime-v1";
 // Transformers 3.7.2 imports an unversioned jsDelivr alias. Use the exact
 // onnxruntime-common version required by its pinned onnxruntime-web build.

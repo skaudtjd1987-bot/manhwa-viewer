@@ -25,6 +25,58 @@ globalThis.luneraModelStorage = (() => {
   function localKey(url) {
     return location.origin + '/.lunera-model-files/v1/' + encodeURIComponent(url);
   }
+  const partDB = "lunera-onnx-parts-v1";
+  const partTx = (mode, operation) => transaction(mode, operation, partDB);
+  const partKey = (manifest, i) => manifest.prefix + ":" + i;
+  async function clearParts(manifest) {
+    if (manifest?.format !== 1) return;
+    await partTx('readwrite', store => {
+      let request;
+      for (let i = 0; i < manifest.sizes.length; i++) request = store.delete(partKey(manifest, i));
+      return request;
+    });
+  }
+  async function writeChunks(url, sizes, readChunk, type) {
+    if (kind(url) !== 'onnx' || !sizes.length ||
+        sizes.some(n => !Number.isSafeInteger(n) || n <= 0)) throw Error('ONNX 조각 정보 오류');
+    const old = await partTx('readonly', store => store.get(url));
+    const manifest = {format:1, prefix:url+"::"+crypto.randomUUID(), sizes,
+      bytes:sizes.reduce((a,b)=>a+b,0), type:type||'application/octet-stream'};
+    try {
+      for (let i = 0; i < sizes.length; i++) {
+        const value = await readChunk(i);
+        const blob = value instanceof Blob ? value : new Blob([value]);
+        if (blob.size !== sizes[i] || (i === 0 && new Uint8Array(await blob.slice(0,1).arrayBuffer())[0] !== 8)) {
+          throw Error('ONNX 조각 검증 실패');
+        }
+        const k = partKey(manifest, i);
+        await partTx('readwrite', store => store.put(blob, k));
+        const saved = await partTx('readonly', store => store.get(k));
+        if (saved?.size !== sizes[i]) throw Error('ONNX 조각 재확인 실패: '+i);
+      }
+      await partTx('readwrite', store => store.put(manifest, url));
+    } catch (error) {
+      await clearParts(manifest).catch(() => {});
+      throw error;
+    }
+    await clearParts(old).catch(() => {});
+  }
+  async function readChunks(url) {
+    const manifest = await partTx('readonly', store => store.get(url));
+    if (manifest?.format !== 1) return;
+    let i = 0;
+    const stream = new ReadableStream({async pull(controller) {
+      if (i >= manifest.sizes.length) { controller.close(); return; }
+      try {
+        const part = await partTx('readonly', store => store.get(partKey(manifest, i)));
+        if (part?.size !== manifest.sizes[i++]) throw Error('ONNX 저장 조각 누락');
+        controller.enqueue(new Uint8Array(await part.arrayBuffer()));
+      } catch (error) { controller.error(error); }
+    }}, {highWaterMark:1});
+    return new Response(stream, {headers: {
+      'Content-Type':manifest.type, 'Content-Length':String(manifest.bytes)
+    }});
+  }
   async function read(key) {
     const url = typeof key === 'string' ? key : key?.url;
     if (kind(url) === 'onnx') {
@@ -35,6 +87,8 @@ globalThis.luneraModelStorage = (() => {
           'Content-Type': blob.type || 'application/octet-stream', 'Content-Length': String(blob.size)
         }});
       }
+      const chunks = await readChunks(url).catch(() => null);
+      if (chunks) return chunks;
       return (await caches.open('lmp-ml-files-v1')).match(localKey(url));
     }
     if (kind(url) !== 'json') return;
@@ -87,6 +141,9 @@ globalThis.luneraModelStorage = (() => {
   async function remove(url) {
     if (kind(url) === 'json') await transaction('readwrite', s => s.delete(url));
     if (kind(url) === 'onnx') {
+      const chunks = await partTx('readonly', s => s.get(url));
+      await partTx('readwrite', s => s.delete(url));
+      await clearParts(chunks);
       try { await transaction('readwrite', s => s.delete(url)); }
       finally { await (await caches.open('lmp-ml-files-v1')).delete(localKey(url)); }
     }
@@ -97,5 +154,5 @@ globalThis.luneraModelStorage = (() => {
     async put(key, value) { await transaction('readwrite', store => store.put(value, key), runtimeDB); },
     async keys() { return transaction('readonly', store => store.getAllKeys(), runtimeDB); }
   };
-  return {kind, read, write, remove, runtime};
+  return {kind, read, write, writeChunks, remove, runtime};
 })();

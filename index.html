@@ -5899,7 +5899,7 @@ function applyReaderLook() {
 }
 
 /* ========== Book page curl ========== */
-const PWA_CACHE = "lmp-pwa-v1809-modelstore5";
+const PWA_CACHE = "lmp-pwa-v1809-modelstore6";
 const TURN_EFFECTS = ["curl", "slide", "none"];
 
 const flip = {
@@ -17130,7 +17130,13 @@ function lmpLiveOwnCues(cues,start,end,duration){
       // WebKit may not persist a synthetic streamed response in CacheStorage.
       // For standard translation files only, build a bounded file-backed Blob
       // from the existing chunks; larger packs keep the streaming path.
-      if((onnx&&size<=128*1024*1024)||(ocr&&size<=32*1024*1024)){
+      if(onnx&&size>128*1024*1024){
+        await luneraModelStorage.writeChunks(url,rows.map(r=>r.size),async i=>{
+          const rec=await dlChunkRead(rows[i].key);
+          if(!rec)throw Error("저장 조각 누락");
+          return rec.buf||rec.blob;
+        },type);
+      }else if((onnx&&size<=128*1024*1024)||(ocr&&size<=32*1024*1024)){
         const parts=[];
         for(const row of rows){
           const rec=await dlChunkRead(row.key),part=rec?.buf||rec?.blob;
