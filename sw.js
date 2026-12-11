@@ -1,5 +1,6 @@
 /* LUNERA MULTIPLAYER service worker: cache-first, versioned, engine precache with progress */
-const CACHE_VERSION = "lmp-pwa-v1809-modelstore4";
+importScripts("./vendor/model-storage.js");
+const CACHE_VERSION = "lmp-pwa-v1809-modelstore5";
 const AI_RUNTIME_CACHE="lmp-ml-runtime-v1";
 // Transformers 3.7.2 imports an unversioned jsDelivr alias. Use the exact
 // onnxruntime-common version required by its pinned onnxruntime-web build.
@@ -188,34 +189,36 @@ async function lmpRuntimeResponse(rel,offline){
   const path=requested===ORT_COMMON_ALIAS?ORT_COMMON_PIN:requested;
   const pinnedModule=/^(?:@huggingface\/(?:transformers|jinja)@|onnxruntime-web@|onnxruntime-common@|wasm-feature-detect@|@protobufjs\/[^/]+@|protobufjs@|long@)[0-9][^?#]*\/(?:\+esm|[^/]+\.(?:mjs|js|wasm))$/.test(path)&&!path.split("/").some(p=>p==="."||p==="..");
   if(!pinnedModule&&!/^(?:@huggingface\/transformers@3\.7\.2\/dist\/ort-wasm-simd-threaded(?:\.jsep)?\.(?:mjs|wasm)|tesseract\.js@5\.1\.1\/dist\/worker\.min\.js|tesseract\.js-core@5\.1\.1\/tesseract-core(?:-simd)?-lstm\.wasm(?:\.js)?)$/.test(path))return new Response("Unknown runtime asset",{status:404});
-  const key="https://cdn.jsdelivr.net/npm/"+path,cache=await caches.open(AI_RUNTIME_CACHE);
-  // Every allowlisted, versioned asset has exactly one credential-free body.
-  // Do not persist a CORS response whose Origin or Vary metadata can make a
-  // canonical URL lookup miss on WebKit.
-  const match=()=>cache.match(key,{ignoreVary:true});
-  let r=await match();
-  if(!r?.ok){
-    if(offline)return new Response("Offline runtime missing: "+path,{status:503});
-    const fetched=await fetch(key,{mode:"cors",credentials:"omit"});
-    if(!fetched.ok)return new Response("Runtime HTTP "+fetched.status,{status:502});
-    const body=await fetched.blob();
-    if(!body.size)return new Response("Empty runtime asset: "+path,{status:502});
-    await cache.put(key,new Response(body,{headers:{
-      "Content-Type":path.endsWith(".wasm")?"application/wasm":"text/javascript",
-      "Content-Length":String(body.size)
-    }}));
-    r=await match();
-    if(!r?.ok)throw Error("Runtime cache write verification failed: "+path);
+  const key="https://cdn.jsdelivr.net/npm/"+path,stored=luneraModelStorage.runtime;
+  const type=path.endsWith(".wasm")?"application/wasm":"text/javascript";
+  let blob=await stored.get(key).catch(()=>null);
+  if(!blob?.size){
+    // Legacy runtime downloads remain usable if present. Fresh responses
+    // go straight to IndexedDB: WebKit can lose CacheStorage writes made
+    // inside a service-worker fetch event even after put() has resolved.
+    const old=await (await caches.open(AI_RUNTIME_CACHE)).match(key,{ignoreVary:true}).catch(()=>null);
+    if(old?.ok)blob=await old.blob();
+    if(!blob?.size){
+      if(offline)return new Response("Offline runtime missing: "+path,{status:503});
+      const fetched=await fetch(key,{mode:"cors",credentials:"omit"});
+      if(!fetched.ok)return new Response("Runtime HTTP "+fetched.status,{status:502});
+      blob=await fetched.blob();
+      if(!blob.size||blob.type.includes("text/html"))return new Response("Invalid runtime asset: "+path,{status:502});
+    }
+    await stored.put(key,blob);
+    const verified=await stored.get(key);
+    if(!verified?.size||verified.size!==blob.size)throw Error("Runtime storage verification failed: "+path);
+    blob=verified;
   }
-  const headers=new Headers(r.headers);headers.delete("content-encoding");headers.delete("content-length");headers.set("content-type",path.endsWith(".wasm")?"application/wasm":"text/javascript");
+  const headers=new Headers({"Content-Type":type});
   if(pinnedModule&&!path.endsWith(".wasm")){
     const localPrefix=new URL("vendor/ai-runtime/",self.registration.scope).pathname;
     // jsDelivr ESM uses root-relative /npm/ imports. Keep the entire graph on our origin.
-    const source=(await r.text()).replace(/(["'])(?:https:\/\/cdn\.jsdelivr\.net)?\/npm\//g,(_,quote)=>quote+localPrefix)
+    const source=(await blob.text()).replace(/(["'])(?:https:\/\/cdn\.jsdelivr\.net)?\/npm\//g,(_,quote)=>quote+localPrefix)
       .replaceAll(localPrefix+ORT_COMMON_ALIAS,localPrefix+ORT_COMMON_PIN);
     return new Response(source,{headers,status:200});
   }
-  return new Response(r.body,{headers,status:200});
+  return new Response(blob,{headers,status:200});
 }
 
 self.addEventListener("fetch", (event) => {

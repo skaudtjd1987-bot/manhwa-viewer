@@ -5,9 +5,9 @@ globalThis.luneraModelStorage = (() => {
     const match = /^https:\/\/huggingface\.co\/[\w.-]+\/[\w.-]+\/resolve\/main\/(?:[\w.-]+\/)*[\w.-]+\.(json|onnx)$/.exec(url);
     return match?.[1];
   }
-  async function transaction(mode, operation) {
+  async function transaction(mode, operation, name = "lunera-model-json-v1") {
     const db = await new Promise((resolve, reject) => {
-      const req = indexedDB.open('lunera-model-json-v1', 1);
+      const req = indexedDB.open(name, 1);
       req.onupgradeneeded = () => req.result.createObjectStore('files');
       req.onerror = () => reject(req.error);
       req.onsuccess = () => resolve(req.result);
@@ -91,5 +91,11 @@ globalThis.luneraModelStorage = (() => {
       finally { await (await caches.open('lmp-ml-files-v1')).delete(localKey(url)); }
     }
   }
-  return {kind, read, write, remove};
+  const runtimeDB = "lunera-ai-runtime-v1";
+  const runtime = {
+    async get(key) { return transaction('readonly', store => store.get(key), runtimeDB); },
+    async put(key, value) { await transaction('readwrite', store => store.put(value, key), runtimeDB); },
+    async keys() { return transaction('readonly', store => store.getAllKeys(), runtimeDB); }
+  };
+  return {kind, read, write, remove, runtime};
 })();

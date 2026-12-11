@@ -12,17 +12,16 @@ const network = [];
 const written = [];
 const env = {
   URL, Headers, Response, Request,
-  self: {addEventListener() {}, registration: {scope: app}},
-  caches: {open: async () => ({
-    match: async (key, opts) => {
-      assert.equal(opts?.ignoreVary, true);
-      return stored.get(key)?.clone();
-    },
-    put: async (key, response) => {
-      written.push(response.headers.get('vary'));
-      stored.set(key, response.clone());
+  importScripts: () => {},
+  luneraModelStorage: {runtime: {
+    get: async key => stored.get(key),
+    put: async (key, blob) => {
+      written.push(blob.size);
+      stored.set(key, blob);
     }
-  })},
+  }},
+  self: {addEventListener() {}, registration: {scope: app}},
+  caches: {open: async () => ({match: async () => undefined})},
   fetch: async key => {
     network.push(key);
     return new Response('import "/npm/' + alias + '";', {headers: {'Content-Length': "99", Vary: "Origin"}});
@@ -38,7 +37,8 @@ assert.equal(response.headers.get("content-type"), "text/javascript");
 assert.equal(response.headers.has("content-length"), false);
 assert.equal(await response.text(), 'import "/studio/lunera-multiplayer/' + rel + pin + '";');
 assert.deepEqual(network, [cdn + pin]);
-assert.deepEqual(written, [null]);
+assert.equal(written.length, 1);
+assert.ok(written[0] > 0);
 assert.equal((await resolve(rel + pin, true)).status, 200);
 assert.deepEqual(network, [cdn + pin]);
 console.log("PASS pinned ONNX dependency, local rewrite, cache-only offline route");

@@ -5899,7 +5899,7 @@ function applyReaderLook() {
 }
 
 /* ========== Book page curl ========== */
-const PWA_CACHE = "lmp-pwa-v1z-1450";
+const PWA_CACHE = "lmp-pwa-v1809-modelstore5";
 const TURN_EFFECTS = ["curl", "slide", "none"];
 
 const flip = {
@@ -17336,14 +17336,12 @@ function lmpLiveOwnCues(cues,start,end,duration){
     throw new Error(dlFriendlyErr(last, file));
   };
 
-  const runtimeCacheName="lmp-ml-runtime-v1";
-  const runtimeMarker=new URL("vendor/ai-runtime-ready-v2",document.baseURI).href;
+  const runtimeMarker=new URL("vendor/ai-runtime-ready-v3",document.baseURI).href;
   const runtimeEntry="https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2/+esm";
+  const runtimeStore=luneraModelStorage.runtime;
   async function runtimeReady(){
     try{
-      const c=await caches.open(runtimeCacheName),marker=await c.match(runtimeMarker);
-      if(!marker)return false;
-      const required=await marker.json(),keys=new Set((await c.keys()).map(r=>r.url));
+      const required=await runtimeStore.get(runtimeMarker),keys=new Set(await runtimeStore.keys());
       return Array.isArray(required)&&required.includes(runtimeEntry)&&required.some(k=>k.includes("/onnxruntime-common@1.22.0-dev.20250409-89f8206ba4/"))&&required.every(k=>keys.has(k));
     }catch(_){return false;}
   }
@@ -17353,10 +17351,9 @@ function lmpLiveOwnCues(cues,start,end,duration){
     try{
       const result=await mangaMtAsk({type:"verify",kind:"mt",pair:pack.pair});
       if(!result?.ok)throw Error(result?.message||"번역 실행 엔진 검사 실패");
-      const c=await caches.open(runtimeCacheName);
-      const required=(await c.keys()).map(r=>r.url).filter(k=>/^https:\/\/cdn\.jsdelivr\.net\/npm\/(?:@huggingface\/|onnxruntime-|wasm-feature-detect@|@protobufjs\/|protobufjs@|long@)/.test(k));
-      if(!required.includes(runtimeEntry)||!required.some(k=>k.endsWith(".wasm")))throw Error("번역 실행 엔진 캐시 누락");
-      await c.put(runtimeMarker,new Response(JSON.stringify(required),{headers:{"Content-Type":"application/json"}}));
+      const required=(await runtimeStore.keys()).filter(k=>/^https:\/\/cdn\.jsdelivr\.net\/npm\/(?:@huggingface\/|onnxruntime-|wasm-feature-detect@|@protobufjs\/|protobufjs@|long@)/.test(k));
+      if(!required.includes(runtimeEntry)||!required.some(k=>k.endsWith(".wasm")))throw Error("번역 실행 엔진 저장 누락");
+      await runtimeStore.put(runtimeMarker,required);
       if(!await runtimeReady())throw Error("번역 실행 엔진 저장 검증 실패");
     }finally{mgReleaseMT();}
   }
