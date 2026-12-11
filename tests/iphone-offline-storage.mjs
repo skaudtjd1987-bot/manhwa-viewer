@@ -10,7 +10,7 @@ assert.ok(engine);
 const profile = await mkdtemp(join(tmpdir(), "lunera-model-"));
 const js = await readFile(new URL("../vendor/model-storage.js", import.meta.url));
 const server = createServer((req, res) => {
-  res.setHeader("Content-Type", req.url === "/model-storage.js" ? "text/javascript" : "text/html");
+  res.setHeader("Content-Type", req.url === "/model-storage.js" ? "text/javascript; charset=utf-8" : "text/html; charset=utf-8");
   res.end(req.url === "/model-storage.js" ? js : '<script src="/model-storage.js"></script>');
 });
 await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
@@ -44,9 +44,12 @@ try {
         headers: {"Content-Length": "3"}
       }));
     } catch { rejected = true; }
-    return rejected && !await globalThis.luneraModelStorage.read(model);
+    const hit = await globalThis.luneraModelStorage.read(model);
+    const bytes = new Uint8Array(await hit.arrayBuffer());
+    await globalThis.luneraModelStorage.remove(model);
+    return rejected && bytes.length === 3 && bytes[2] === 1 && !await globalThis.luneraModelStorage.read(model);
   }, model), true);
-  console.log("PASS", engine.name(), "ONNX Blob persisted across restart; truncated body rejected");
+  console.log("PASS", engine.name(), "ONNX Blob persisted across restart; truncated body rejected without overwriting valid data");
 } finally {
   await context?.close();
   await new Promise(resolve => server.close(resolve));

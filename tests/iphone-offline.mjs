@@ -12,6 +12,8 @@ const scope = "/studio/lunera-multiplayer/";
 const browserName = process.env.LUNERA_BROWSER || "chromium";
 const browser = { chromium, webkit }[browserName];
 assert.ok(browser, "Choose chromium or webkit");
+// Playwright 1.56 has no iPhone 16 Pro Max preset.
+const {defaultBrowserType: _unused, ...iphone} = devices["iPhone 15 Pro Max"];
 const full = !process.argv.includes("--ocr-only");
 const packs = full ? ["ocr-eng", "mt-ja-en", "mt-en-ko"] : ["ocr-eng"];
 const profile = await mkdtemp(join(tmpdir(), "lunera-iphone-"));
@@ -37,7 +39,9 @@ let context;
 async function launch(offline) {
   const proxy = offline ? "http://127.0.0.1:1" : process.env.LUNERA_TEST_PROXY;
   context = await browser.launchPersistentContext(profile, {
-    ...devices["iPhone 16 Pro Max"], headless: true, offline,
+    ...iphone, viewport: {width: 440, height: 956},
+    screen: {width: 440, height: 956}, headless: true,
+    offline: offline && browserName === "chromium",
     executablePath: process.env.LUNERA_BROWSER_PATH || undefined,
     proxy: proxy ? { server: proxy, bypass: "127.0.0.1,localhost" } : undefined,
   });
@@ -46,6 +50,17 @@ async function launch(offline) {
   await page.goto(url, { waitUntil: "domcontentloaded", timeout: 90000 });
   await page.waitForFunction(() => window.__viewer?.dl && !!navigator.serviceWorker.controller, undefined, { timeout: 120000 });
   return page;
+}
+async function lmpAssertProxyBlocks(page) {
+  const unreachable = await page.evaluate(async () => {
+    try {
+      await fetch("https://cdn.jsdelivr.net/npm/onnxruntime-common@1.22.0-dev.20250409-89f8206ba4/+esm?lunera-offline-probe", {
+        cache: "no-store", signal: AbortSignal.timeout(5000)
+      });
+      return false;
+    } catch (err) { return err.name !== "TimeoutError"; }
+  });
+  assert.equal(unreachable, true, "WebKit external network is blocked, not just slow");
 }
 try {
   let page = await launch(false);
@@ -64,7 +79,11 @@ try {
   const start = performance.now();
   page = await launch(true);
   console.log("Offline cold launch (ms)", Math.round(performance.now() - start));
-  assert.equal(await page.evaluate(() => navigator.onLine), false);
+  if (browserName === "chromium") assert.equal(await page.evaluate(() => navigator.onLine), false);
+  assert.equal(server.listening, false);
+  // WebKit offline emulation also blocks the cached service-worker navigation.
+  // With the app server stopped, its external network is denied by the dead proxy.
+  if (browserName === "webkit") await lmpAssertProxyBlocks(page);
   assert.equal(await page.evaluate(async () => (await mgGet("regression/saved-page")).bubbles[0].text), "원본 대사");
   for (const id of packs) assert.equal(await page.evaluate(async id => (await window.__viewer.dl.status(id)).state, id), "done");
   const ocr = await page.evaluate(async () => {

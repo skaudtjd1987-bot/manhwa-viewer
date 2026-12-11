@@ -27,30 +27,48 @@ globalThis.luneraModelStorage = (() => {
   }
   async function read(key) {
     const url = typeof key === 'string' ? key : key?.url;
-    if (kind(url) === 'onnx') return (await caches.open('lmp-ml-files-v1')).match(localKey(url));
+    if (kind(url) === 'onnx') {
+      let blob;
+      try { blob = await transaction('readonly', s => s.get(url)); } catch (_) {}
+      if (blob instanceof Blob && blob.size) {
+        return new Response(blob, {headers: {
+          'Content-Type': blob.type || 'application/octet-stream', 'Content-Length': String(blob.size)
+        }});
+      }
+      return (await caches.open('lmp-ml-files-v1')).match(localKey(url));
+    }
     if (kind(url) !== 'json') return;
     const bytes = await transaction('readonly', s => s.get(url));
     if (bytes) return new Response(bytes, { headers: { 'Content-Type': 'application/json', 'Content-Length': String(bytes.byteLength) } });
   }
   async function write(url, response) {
     if (kind(url) === 'onnx') {
-      const cache = await caches.open('lmp-ml-files-v1');
-      const key = localKey(url), expected = Number(response.headers.get('Content-Length'));
+      const expected = Number(response.headers.get('Content-Length'));
       if (!Number.isSafeInteger(expected) || expected <= 0) throw Error('ONNX 저장 크기 오류');
+      const validBlob = async blob => blob instanceof Blob && blob.size === expected &&
+        new Uint8Array(await blob.slice(0, 1).arrayBuffer())[0] === 8;
+      if (expected <= 128 * 1024 * 1024) {
+        // WebKit can acknowledge CacheStorage.put while match returns an
+        // unusable binary response. Commit standard packs in IndexedDB.
+        const blob = await response.blob();
+        if (!await validBlob(blob)) throw Error('ONNX 저장 크기 또는 헤더 오류');
+        await transaction('readwrite', s => s.put(blob, url));
+        if (!await validBlob(await transaction('readonly', s => s.get(url)))) {
+          await transaction('readwrite', s => s.delete(url));
+          throw Error('ONNX 저장 재확인 실패');
+        }
+        return;
+      }
+      const cache = await caches.open('lmp-ml-files-v1'), key = localKey(url);
       await cache.put(key, response);
       const saved = await cache.match(key);
       let verified = false;
       if (saved?.status === 200 && saved.body) {
-        if (expected <= 128 * 1024 * 1024) {
-          const blob = await saved.blob();
-          verified = blob.size === expected && new Uint8Array(await blob.slice(0, 1).arrayBuffer())[0] === 8;
-        } else {
-          const reader = saved.body.getReader();
-          try {
-            const {value} = await reader.read();
-            verified = Number(saved.headers.get('Content-Length')) === expected && value?.[0] === 8;
-          } finally { await reader.cancel().catch(() => {}); }
-        }
+        const reader = saved.body.getReader();
+        try {
+          const {value} = await reader.read();
+          verified = Number(saved.headers.get('Content-Length')) === expected && value?.[0] === 8;
+        } finally { await reader.cancel().catch(() => {}); }
       }
       if (!verified) {
         await cache.delete(key);
@@ -68,7 +86,10 @@ globalThis.luneraModelStorage = (() => {
   }
   async function remove(url) {
     if (kind(url) === 'json') await transaction('readwrite', s => s.delete(url));
-    if (kind(url) === 'onnx') await (await caches.open('lmp-ml-files-v1')).delete(localKey(url));
+    if (kind(url) === 'onnx') {
+      try { await transaction('readwrite', s => s.delete(url)); }
+      finally { await (await caches.open('lmp-ml-files-v1')).delete(localKey(url)); }
+    }
   }
   return {kind, read, write, remove};
 })();
