@@ -83,20 +83,20 @@ try {
   }
   await page.evaluate(() => mgPut({ key: "regression/saved-page", bubbles: [{ text: "원본 대사" }] }));
   if (dropShellCache) {
-    // Keep the browser profile and other assets, but remove the two CacheStorage entry URLs.
-    // A restart with the HTTP server down must recover from the separate persisted copy.
+    // Keep the browser profile, but remove the entry URLs and key dependencies.
+    // The stopped HTTP server forces recovery from the separate persisted copy.
     const removed = await page.evaluate(async () => {
       let count = 0;
       for (const key of await caches.keys()) {
         if (!key.startsWith("lmp-pwa-")) continue;
         const cache = await caches.open(key);
-        for (const path of ["./", "./index.html"]) {
+        for (const path of ["./", "./index.html", "./manifest.webmanifest", "./vendor/model-storage.js"]) {
           if (await cache.delete(new URL(path, location.href), { ignoreSearch: true })) count++;
         }
       }
       return count;
     });
-    assert.equal(removed, 2, "both cached navigation URLs were removed before restart");
+    assert.equal(removed, 4, "selected CacheStorage URLs were removed before restart");
   }
   await context.close(); context = null;
   await new Promise(r => server.close(r));
@@ -111,6 +111,13 @@ try {
   assert.equal(await page.evaluate(async () => (await mgGet("regression/saved-page")).bubbles[0].text), "원본 대사");
   for (const id of packs) assert.equal(await page.evaluate(async id => (await window.__viewer.dl.status(id)).state, id), "done");
   if (shellOnly) {
+    const assets = await page.evaluate(async () => {
+      const manifest = await (await fetch("manifest.webmanifest")).json();
+      const storage = await (await fetch("vendor/model-storage.js")).text();
+      return { name: manifest.name, modelStorage: storage.includes("globalThis.luneraModelStorage") };
+    });
+    assert.match(assets.name, /LUNERA VIEWER/);
+    assert.equal(assets.modelStorage, true);
     console.log("PASS", browserName, "offline shell");
   } else {
     const ocr = await page.evaluate(async () => {
