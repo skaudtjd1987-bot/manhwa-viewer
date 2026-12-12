@@ -1,5 +1,6 @@
+import "./model-storage.js";
 /* v21 caption worker: Whisper ASR (tiered) + Marian translation. On-device only. Never censors. */
-import { pipeline, env, AutoTokenizer, AutoModelForSeq2SeqLM, PreTrainedTokenizer, Tensor } from "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2/+esm";
+import { pipeline, env, AutoTokenizer, AutoModelForSeq2SeqLM, PreTrainedTokenizer, Tensor } from "./ai-runtime/@huggingface/transformers@3.7.2/+esm";
 
 env.allowLocalModels = false;
 env.useBrowserCache = true;
@@ -19,6 +20,7 @@ async function lmpReadModelFile(url){
 const lmpModelCache = {
   async match(key){
     const disk=await lmpReadModelFile(key);if(disk)return disk;
+    const stored=await luneraModelStorage.read(key).catch(()=>null);if(stored)return stored;
     if(!self.caches)return undefined;
     for(const name of ["transformers-cache","lmp-ml-v1"]){
       try{const c=await caches.open(name),r=await c.match(key);if(lmpFullModelResponse(r))return r;}catch(_){}
@@ -118,10 +120,15 @@ async function loadAsr(tier, offline=true) {
   const t = ASR[tier] || ASR.accurate;
   const key = t.id + ":" + t.dtype;
   if (asr && asrKey === key) return asr;
+  // Keep only one model family resident on mobile; release sessions before ASR reload.
+  if(asr){try{await asr.dispose();}catch(_){}}
   asr = null; asrKey = "";
+  for(const key of Object.keys(mt)){try{await mt[key]?.dispose?.();}catch(_){}delete mt[key];}
+  if(mangaDirect){try{await mangaDirect.dispose();}catch(_){}mangaDirect=null;}
   lmpSetModelMode(offline);
   const want = await devicePref();
   const opts = {
+    local_files_only: !!offline,
     dtype: t.dtype,
     progress_callback: (p) => {
       const frac = p && typeof p.progress === "number" ? p.progress : (p && p.status === "ready" ? 100 : 0);
@@ -159,6 +166,7 @@ async function checkMtJson(id,offline){
   const files=["config.json","generation_config.json","tokenizer.json","tokenizer_config.json","special_tokens_map.json","vocab.json","tokenizer_target.json"];
   for(const file of files){
     const url="https://huggingface.co/"+id+"/resolve/main/"+file;
+    if(await luneraModelStorage.read(url).catch(()=>null))continue;
     const broken=[];let good=null;
     for(const name of names){
       const cache=await caches.open(name),hit=await cache.match(url);
@@ -212,8 +220,8 @@ async function loadKoTranslator(id,opts,offline){
   const source=await AutoTokenizer.from_pretrained(id,{local_files_only:!!offline});
   prog("mt",5,"한국어 출력 사전 로딩");
   const url="https://huggingface.co/"+id+"/resolve/main/tokenizer_target.json";
-  let response=null;
-  if(self.caches){
+  let response=await luneraModelStorage.read(url).catch(()=>null);
+  if(!response&&self.caches){
     for(const name of ["transformers-cache","lmp-ml-v1"]){
       const cache=await caches.open(name);const hit=await cache.match(url);
       if(hit){try{const j=JSON.parse(await hit.clone().text());if(j.model){response=hit;break;}}catch(_){}}
@@ -429,20 +437,24 @@ async function translateCues(cues, pair) {
   const pipe = await loadMt(pair);
   const out = [];
   const n = cues.length || 1;
-  const translated = new Map();
+  const memo=new Map();
   for (let i = 0; i < cues.length; i++) {
     if (cancelled) throw new Error("cancelled");
     prog("mt", Math.round(((i + 1) / n) * 100), `${i + 1}/${cues.length} 줄 번역`);
-    const src = cues[i].text;
-    if (translated.has(src)) { out.push({ start: cues[i].start, end: cues[i].end, text: translated.get(src) }); continue; }
-    let text = src;
-    try {
-      const r = await pipe(src, { max_new_tokens: 160 });
-      const item = Array.isArray(r) ? r[0] : r;
-      text = (item && (item.translation_text || item.text)) || src;
-      if (item && (item.translation_text || item.text)) translated.set(src, String(text).trim() || src);
-    } catch (e) { throw Error("번역 추론 실패: "+(e.message||e)); }
-    out.push({ start: cues[i].start, end: cues[i].end, text: String(text).trim() || src });
+    const src = String(cues[i].text||"").trim();
+    if(!src)continue;
+    let text=memo.get(src);
+    if(text===undefined){
+      try {
+        const r=await pipe(src,{max_new_tokens:160});
+        const item=Array.isArray(r)?r[0]:r;
+        text=String(item?.translation_text||item?.text||"").trim();
+        if(!text||(pair==="en-ko"&&!goodKorean(text)))throw Error("유효한 번역 결과 없음");
+        memo.set(src,text);
+      }catch(e){throw Error("번역 추론 실패: "+(e.message||e));}
+    }
+    if(cancelled)throw Error("cancelled");
+    out.push({start:cues[i].start,end:cues[i].end,text});
   }
   return out;
 }
@@ -525,7 +537,15 @@ self.onmessage = async (ev) => {
       const prev = env.allowRemoteModels, prevLocal=env.allowLocalModels;
       try {
         if (m.kind === "asr") await loadAsr(m.tier || "fast", true);
-        else if (m.kind === "mt") await loadMt(m.pair, true);
+        else if (m.kind === "mt") {
+          const pair=resolvePair(m.pair),pipe=await loadMt(pair,true);
+          if(pair==="en-ko"){
+            for(const sample of ["Hello.","Thank you.","Where are you going?"]){
+              const r=await pipe(sample,{max_new_tokens:48});
+              if(!goodKorean(r?.[0]?.translation_text))throw Error("한국어 실제 문장 추론 검사 실패");
+            }
+          }
+        }
         self.postMessage({ type: "verified", ok: true, id: m.id || m.tier || m.pair });
       } catch (e) {
         self.postMessage({ type: "verified", ok: false, id: m.id || m.tier || m.pair, message: (e && e.message) || String(e) });

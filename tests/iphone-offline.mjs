@@ -1,0 +1,179 @@
+import assert from "node:assert/strict";
+import { createReadStream } from "node:fs";
+import { mkdtemp, rm, stat } from "node:fs/promises";
+import { createServer } from "node:http";
+import { tmpdir } from "node:os";
+import { extname, join, resolve, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+import { chromium, webkit, devices } from "playwright";
+
+const root = resolve(fileURLToPath(new URL("../", import.meta.url)));
+const scope = "/studio/lunera-multiplayer/";
+const browserName = process.env.LUNERA_BROWSER || "chromium";
+const browser = { chromium, webkit }[browserName];
+assert.ok(browser, "Choose chromium or webkit");
+// Playwright 1.56 has no iPhone 16 Pro Max preset.
+const {defaultBrowserType: _unused, ...iphone} = devices["iPhone 15 Pro Max"];
+const shellOnly = process.argv.includes("--shell-only");
+const dropShellCache = process.argv.includes("--drop-shell-cache");
+const full = !shellOnly && !process.argv.includes("--ocr-only");
+const packs = shellOnly ? [] : full ? ["ocr-eng", "mt-ja-en", "mt-en-ko"] : ["ocr-eng"];
+const profile = await mkdtemp(join(tmpdir(), "lunera-iphone-"));
+const mime = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".json": "application/json", ".wasm": "application/wasm", ".webmanifest": "application/manifest+json", ".webp": "image/webp", ".png": "image/png", ".woff2": "font/woff2" };
+const server = createServer(async (req, res) => {
+  try {
+    const path = decodeURIComponent(new URL(req.url, "http://localhost").pathname);
+    if (!path.startsWith(scope)) throw Error("outside scope");
+    const file = resolve(root, path.slice(scope.length) || "index.html");
+    if (!file.startsWith(root + sep)) throw Error("outside root");
+    const info = await stat(file);
+    if (!info.isFile()) throw Error("not a file");
+    res.writeHead(200, { "Content-Type": mime[extname(file)] || "application/octet-stream", "Content-Length": info.size });
+    if (req.method === "HEAD") res.end();
+    else createReadStream(file).on("error", () => res.destroy()).pipe(res);
+  } catch {
+    res.writeHead(404).end();
+  }
+});
+await new Promise(r => server.listen(0, "127.0.0.1", r));
+const url = "http://127.0.0.1:" + server.address().port + scope;
+let context;
+async function launch(offline) {
+  const proxy = offline ? "http://127.0.0.1:1" : process.env.LUNERA_TEST_PROXY;
+  context = await browser.launchPersistentContext(profile, {
+    ...iphone, viewport: {width: 440, height: 956},
+    screen: {width: 440, height: 956}, headless: true,
+    offline: offline && browserName === "chromium",
+    executablePath: process.env.LUNERA_BROWSER_PATH || undefined,
+    proxy: proxy ? { server: proxy, bypass: "127.0.0.1,localhost" } : undefined,
+  });
+  const page = context.pages()[0] || await context.newPage();
+  context.on("requestfailed", req => console.error("Fetch failed", new URL(req.url()).pathname, req.failure()?.errorText));
+  const navigation = await page.goto(url, { waitUntil: "domcontentloaded", timeout: 90000 });
+  assert.ok(navigation?.ok(), "entry page returns a usable HTTP response");
+  if (offline) {
+    const source = navigation.headers()["x-lunera-shell"];
+    if (dropShellCache) assert.equal(source, "indexeddb", "entry page came from the independent backup");
+    console.log("Cold entry source:", source || "CacheStorage");
+  }
+  await page.waitForFunction(() => window.__viewer?.dl && !!navigator.serviceWorker.controller, undefined, { timeout: 120000 });
+  return page;
+}
+async function lmpAssertProxyBlocks(page) {
+  const unreachable = await page.evaluate(async () => {
+    try {
+      await fetch("https://cdn.jsdelivr.net/npm/onnxruntime-common@1.22.0-dev.20250409-89f8206ba4/+esm?lunera-offline-probe", {
+        cache: "no-store", signal: AbortSignal.timeout(5000)
+      });
+      return false;
+    } catch (err) { return err.name !== "TimeoutError"; }
+  });
+  assert.equal(unreachable, true, "WebKit external network is blocked, not just slow");
+}
+try {
+  let page = await launch(false);
+  assert.match(await page.evaluate(async () => (await (await fetch("manifest.webmanifest")).json()).name), /LUNERA VIEWER/);
+  for (const id of packs) {
+    console.log("Installing through app download manager", id);
+    const status = await page.evaluate(async id => {
+      await window.__viewer.dl.download(id);
+      return window.__viewer.dl.status(id);
+    }, id);
+    assert.equal(status.state, "done", id + " " + JSON.stringify(status));
+  }
+  await page.evaluate(() => mgPut({ key: "regression/saved-page", bubbles: [{ text: "원본 대사" }] }));
+  if (dropShellCache) {
+    // Keep the browser profile, but remove the entry URLs and key dependencies.
+    // The stopped HTTP server forces recovery from the separate persisted copy.
+    const removed = await page.evaluate(async () => {
+      let count = 0;
+      for (const key of await caches.keys()) {
+        if (!key.startsWith("lmp-pwa-")) continue;
+        const cache = await caches.open(key);
+        for (const path of ["./", "./index.html", "./manifest.webmanifest", "./vendor/model-storage.js"]) {
+          if (await cache.delete(new URL(path, location.href), { ignoreSearch: true })) count++;
+        }
+      }
+      return count;
+    });
+    assert.equal(removed, 4, "selected CacheStorage URLs were removed before restart");
+  }
+  await context.close(); context = null;
+  await new Promise(r => server.close(r));
+  const start = performance.now();
+  page = await launch(true);
+  console.log("Offline cold launch (ms)", Math.round(performance.now() - start));
+  if (browserName === "chromium") assert.equal(await page.evaluate(() => navigator.onLine), false);
+  assert.equal(server.listening, false);
+  // WebKit offline emulation also blocks the cached service-worker navigation.
+  // With the app server stopped, its external network is denied by the dead proxy.
+  if (browserName === "webkit") await lmpAssertProxyBlocks(page);
+  assert.equal(await page.evaluate(async () => (await mgGet("regression/saved-page")).bubbles[0].text), "원본 대사");
+  for (const id of packs) assert.equal(await page.evaluate(async id => (await window.__viewer.dl.status(id)).state, id), "done");
+  if (shellOnly) {
+    const assets = await page.evaluate(async () => {
+      const manifest = await (await fetch("manifest.webmanifest")).json();
+      const storage = await (await fetch("vendor/model-storage.js")).text();
+      return { name: manifest.name, modelStorage: storage.includes("globalThis.luneraModelStorage") };
+    });
+    assert.match(assets.name, /LUNERA VIEWER/);
+    assert.equal(assets.modelStorage, true);
+    assert.equal(await page.locator("#lmpStudioActions [data-studio-open]").count(), 4);
+    assert.equal(await page.locator("#lmpMediaTools [data-media-kind]").count(), 4);
+    assert.equal(await page.locator("#lmpUpdateCheck").count(), 1);
+    assert.equal(await page.evaluate(async () => {
+      const channel = new MessageChannel();
+      return new Promise((resolve, reject) => {
+        const timeout = setTimeout(() => reject(Error("no release response")), 5000);
+        channel.port1.onmessage = event => { clearTimeout(timeout); resolve(event.data?.cache); };
+        navigator.serviceWorker.controller.postMessage({type: "lmp-release-info"}, [channel.port2]);
+      });
+    }), await page.evaluate(() => PWA_CACHE));
+    await page.locator('[data-work="all"]').click();
+    await page.locator("#lmpFateOpen").click();
+    await page.locator('#lmpFateDialog [data-fate="numbers"]').click();
+    await page.locator("#lmpFateDraw").click();
+    const numbers = (await page.locator("#lmpFateNumbers .fate-ball").allTextContents()).map(Number);
+    assert.equal(new Set(numbers).size, 6);
+    assert(numbers.every(n => Number.isInteger(n) && n >= 1 && n <= 45));
+    await page.locator("#lmpFateClose").click();
+    // Intercept the platform share sheet: only the canonical public address should be passed.
+    await page.evaluate(() => {
+      Object.defineProperty(navigator, "canShare", {configurable:true, value: () => true});
+      Object.defineProperty(navigator, "share", {configurable:true, value: async data => { window.__shareCapture = data; }});
+    });
+    await page.locator("#lmpShareApp").click();
+    assert.deepEqual(await page.evaluate(() => window.__shareCapture), {
+      title: "LUNERA VIEWER", url: "https://skaudtjd1987-bot.github.io/theclownart-studio/lunera-multiplayer/"
+    });
+    console.log("PASS", browserName, "offline shell, home, update handshake, Fate draw, share");
+  } else {
+    const ocr = await page.evaluate(async () => {
+      const canvas = document.createElement("canvas");
+      canvas.width = 1000; canvas.height = 300;
+      const x = canvas.getContext("2d");
+      x.fillStyle = "white"; x.fillRect(0, 0, 1000, 300);
+      x.fillStyle = "black"; x.font = "44px sans-serif";
+      x.fillText("HELLO WORLD", 60, 100); x.fillText("GOOD MORNING", 60, 205);
+      const image = await new Promise(r => canvas.toBlob(r, "image/png"));
+      try {
+        const result = await mgAsk({ type: "ocr", image, width: 1000, height: 300, langs: "eng" });
+        return result.bubbles.map(b => b.text).join(" ");
+      } finally { await mgReleaseOCR(); }
+    });
+    assert.match(ocr, /HELLO\s+WORLD/i); assert.match(ocr, /GOOD\s+MORNING/i);
+    if (full) {
+      const ko = await page.evaluate(async () => {
+        if (await lmpMangaRoute("ja") !== "pivot") throw Error("iPhone pivot unavailable");
+        return lmpMangaPivot(["こんにちは。ありがとう。", "今日はいい天気です。"], "ja");
+      });
+      assert.equal(ko.length, 2); assert.match(ko[0], /안녕|감사|고마/); assert.match(ko[1], /날씨|날|오늘/);
+      console.log("Offline Korean", ko);
+    }
+    console.log("PASS", browserName, ocr);
+  }
+} finally {
+  await context?.close();
+  if (server.listening) await new Promise(r => server.close(r));
+  await rm(profile, { recursive: true, force: true });
+}
