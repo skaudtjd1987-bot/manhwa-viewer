@@ -2636,6 +2636,58 @@ button, .chip, .seg button, .lib-tab { touch-action: manipulation; }
 #screen-explorer:has(#lmpAtlas:not(.hidden)) #exToolbar .btn-compact{border-color:var(--studio-edge);background:#151b27;color:var(--studio-ink)}
 #lmpAtlas .lmx-other{color:#c4cdda}
 </style>
+<style id="lunera-fate-studio">
+/* LUNERA Fate Room — studio edition */
+#lmpFateDialog{--fgold:#e2c59a;--fmuted:#c1c9d4;--fline:#343e4c;width:min(calc(100vw - 20px),810px);border:1px solid #495363;border-radius:23px;background:#101721;color:#f4f5f7;box-shadow:0 26px 78px #0009}
+#lmpFateDialog::backdrop{background:#060911d9}
+#lmpFateDialog[open]{height:min(94dvh,900px)}
+#lmpFateDialog .fate-hero{min-height:157px;padding:22px clamp(18px,4vw,38px);background:linear-gradient(117deg,#101722 32%,#192635 100%);border-bottom-color:#34404c}
+#lmpFateDialog .fate-scene{display:none}
+#lmpFateDialog .fate-orbit{position:absolute;z-index:-1;width:clamp(146px,34%,278px);height:auto;right:0;top:50%;transform:translateY(-50%);color:#e2c59a;pointer-events:none}
+#lmpFateDialog .fate-hero-copy{width:80%;max-width:none}
+#lmpFateDialog .fate-eyebrow{font:600 10px/1.35 system-ui,sans-serif;letter-spacing:.22em;color:var(--fgold)}
+#lmpFateDialog h2{font-size:clamp(30px,6vw,49px);color:#f7f6f2;text-shadow:none;margin:7px 0;line-height:1.12}
+#lmpFateDialog .fate-hero-tag{color:var(--fmuted);margin:7px 0 0;font-size:13px}
+#lmpFateDialog .fate-offline{margin-top:10px;font-size:11px;color:#c4d8cc}
+#lmpFateDialog #lmpFateClose{top:10px;right:10px;background:#151f2a;border-color:#586473;box-shadow:none;color:#f5f3ed}
+#lmpFateDialog .fate-body{background:#101721;padding:0 clamp(12px,3.5vw,30px) calc(22px + env(safe-area-inset-bottom,0px))}
+#lmpFateDialog .fate-tabs{padding:10px 2px;gap:6px;margin:0 0 15px;background:#101721;border-bottom:1px solid #303a45}
+#lmpFateDialog .fate-tabs button{flex-direction:row;justify-content:center;gap:6px;font-size:clamp(12px,2.4vw,14px);font-weight:650;white-space:nowrap;padding:5px 2px;min-height:44px;border:1px solid var(--fline);border-radius:9px;background:#151e29;color:#cbd1db}
+#lmpFateDialog .fate-tabs button svg{flex:none;width:16px;height:16px;color:inherit}
+#lmpFateDialog .fate-tabs button small{display:none}
+#lmpFateDialog .fate-tabs button[aria-pressed=true]{background:#eee2cb;border:1px solid #eee2cb;color:#1e2630;box-shadow:none}
+#lmpFateDialog .fate-tabs button[aria-pressed=true] svg{color:inherit}
+#lmpFateDialog .fate-section-kicker{font:600 10px/1.4 system-ui,sans-serif;letter-spacing:.17em;color:var(--fgold);margin:0 0 6px}
+#lmpFateDialog .fate-section-kicker:before{width:17px;background:var(--fgold);opacity:.7}
+#lmpFateDialog .fate-section-title{font-size:clamp(23px,4vw,32px);color:#f5f5f3;line-height:1.25;margin:0}
+#lmpFateDialog .fate-note{font-size:13px;color:var(--fmuted);margin:7px 0 13px;line-height:1.6}
+#lmpFateDialog label{color:var(--fgold)}
+#lmpFateDialog select{background:#1b2632;border-color:#4b5967}
+#lmpFateDialog .fate-date{color:#ccd2da}
+#lmpFateDialog .fate-row,#lmpFateDialog .fate-row:first-child{background:#1a2430;border-color:#374451;border-radius:11px;color:#e6eaf0}
+#lmpFateDialog .fate-row:first-child{background:linear-gradient(110deg,#243240,#1b2733);padding:16px;border-color:#52606f}
+#lmpFateDialog .fate-row strong{color:#e3c59a}
+#lmpFateDialog .fate-number-stage{background:#1a2633;border:1px solid #52606e;border-radius:15px;padding:clamp(12px,3vw,22px);margin:0}
+#lmpFateDialog .fate-number-stage:before{display:none}
+#lmpFateDialog .fate-ticket-header{display:flex;justify-content:space-between;gap:8px;align-items:center;padding-bottom:10px;border-bottom:1px solid #465462}
+#lmpFateDialog .fate-ticket-header span{color:#e8cb9f;font-size:10px;font-weight:650;letter-spacing:.14em}
+#lmpFateDialog .fate-ticket-header strong{font:600 12px/1.2 Georgia,serif;letter-spacing:.14em;color:#f4ead8}
+#lmpFateDialog .fate-balls{width:100%;max-width:490px;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(5px,1.4vw,13px);margin:15px auto 0}
+#lmpFateDialog .fate-ball{background:#f2e6d1;color:#171f2a;border:1px solid #f2e6d1;border-radius:24%;box-shadow:none;font:700 clamp(16px,4vw,31px)/1 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+#lmpFateDialog .fate-ball.is-empty{background:#212f3c;border:1px dashed #778694;color:#ced7df}
+#lmpFateDialog .fate-action{min-height:48px;margin:12px 0 0;border:1px solid #e4c89e;border-radius:10px;background:#e4c89e;color:#18212c;font-size:15px;box-shadow:none}
+#lmpFateDialog .fate-action:before,#lmpFateDialog .fate-action:after{content:none}
+#lmpFateDialog .fate-tarot-stage{background:#1b2330;border-color:#43505d;margin-top:11px}
+#lmpFateDialog .fate-tarot-stage:after{display:none}
+#lmpFateDialog .fate-card-read{color:#e3e8ef}
+#lmpFateDialog .fate-card-zoom{min-height:44px;color:#ead0aa}
+#lmpFateDialog .fate-footer{font-size:11px;margin-top:15px;padding-top:12px;color:#b9c3d0}
+#lmpAtlas #lmpFateOpen{background:linear-gradient(112deg,#233140,#19222e);border-color:#53606d;border-radius:12px;color:#f4ede0}
+#lmpAtlas #lmpFateOpen small{color:#cad4df}
+@media(max-width:340px){#lmpFateDialog .fate-tabs button svg{display:none}#lmpFateDialog .fate-balls{grid-template-columns:repeat(3,minmax(0,1fr));max-width:205px}#lmpFateDialog .fate-hero-tag{font-size:12px}}
+@media(max-height:560px) and (orientation:landscape){#lmpFateDialog .fate-hero{min-height:80px;padding:12px 25px}#lmpFateDialog .fate-tabs{padding:6px 2px;margin-bottom:9px}}
+@media(prefers-reduced-motion:reduce){#lmpFateDialog .fate-action:active{transform:none}#lmpFateDialog .fate-ball,#lmpFateDialog .fate-card.is-front{animation:none}}
+</style>
 </head>
 <body>
 <div id="v19Splash" aria-hidden="true"><div class="mark"><b>L</b></div><small>LUNERA VIEWER</small></div>
@@ -2690,7 +2742,7 @@ button, .chip, .seg button, .lib-tab { touch-action: manipulation; }
       <div id="prefixFix" class="prefix-fix hidden"><span></span><button type="button" id="btnPrefixFix">이름 앞 날짜 빼기</button></div>
       <p class="ex-hint" id="photoHint">사진 앱에서 손가락을 밀어 여러 장을 한 번에 선택할 수 있습니다.</p>
       <div id="storageMeter" class="storage-meter"></div>
-      <div style="display:flex;align-items:center;justify-content:center;gap:8px"><img src="icons/pocket-portal-v8-180.png" width="32" height="32" alt="현재 앱 아이콘" style="border-radius:8px;flex:none"><div class="app-ver" id="appVer">LUNERA EDITION · v1.8.14</div><button type="button" class="btn-compact" id="lmpUpdateCheck" data-lmp-update-check style="min-height:44px;flex:none">업데이트 확인</button></div><p class="app-ver" style="text-align:center;margin:0" role="status" data-lmp-update-status></p>
+      <div style="display:flex;align-items:center;justify-content:center;gap:8px"><img src="icons/pocket-portal-v8-180.png" width="32" height="32" alt="현재 앱 아이콘" style="border-radius:8px;flex:none"><div class="app-ver" id="appVer">LUNERA EDITION · v1.8.15</div><button type="button" class="btn-compact" id="lmpUpdateCheck" data-lmp-update-check style="min-height:44px;flex:none">업데이트 확인</button></div><p class="app-ver" style="text-align:center;margin:0" role="status" data-lmp-update-status></p>
     </div>
     <div id="exSelectBar" class="ex-select hidden">
       <button type="button" id="btnSelectAll">전체 선택</button>
@@ -2700,7 +2752,7 @@ button, .chip, .seg button, .lib-tab { touch-action: manipulation; }
       <button type="button" id="btnCancelSelect">취소</button>
     </div>
     <div id="exScroll" class="scroll">
-      <section id="lmpAtlas" class="lmp-atlas" aria-label="루네라 미디어 스테이션"><div class="lmp-atlas-hero"><svg class="lmp-moon" viewBox="0 0 140 140" aria-hidden="true"><circle cx="70" cy="70" r="61" stroke="#a8b9df" stroke-opacity=".3" fill="none"/><circle cx="70" cy="70" r="53" stroke="#d9c48c" stroke-opacity=".6" fill="none" stroke-dasharray="1 6"/><path d="M83 20A51 51 0 1 0 119 100 43 43 0 0 1 83 20Z" fill="#e9dcb9"/><path d="M104 30v24m-12-12h24M25 19v12m-6-6h12M119 74v12m-6-6h12" stroke="#f3e6c7" stroke-width="1.5"/></svg><div><span class="lmp-kicker">THE CLOWN ARTS · ORIGINAL</span><h2>LUNERA<br>VIEWER</h2><p class="lmp-sub">POCKET EDITION</p><p class="lmp-caption">나만의 미디어 서재. 읽고, 보고, 듣고, 통역하다.</p><span class="lmp-version">v1.8.14 · POCKET EDITION</span></div></div><nav id="lmxWorkspace" class="lmx-workspace" aria-label="작업 공간"><button type="button" data-work="library" aria-pressed="true">내 서재</button><button type="button" data-work="all" aria-pressed="false">전체 도구</button></nav><section id="lmpStudioActions" class="lmp-studio-actions" aria-label="빠른 열기">
+      <section id="lmpAtlas" class="lmp-atlas" aria-label="루네라 미디어 스테이션"><div class="lmp-atlas-hero"><svg class="lmp-moon" viewBox="0 0 140 140" aria-hidden="true"><circle cx="70" cy="70" r="61" stroke="#a8b9df" stroke-opacity=".3" fill="none"/><circle cx="70" cy="70" r="53" stroke="#d9c48c" stroke-opacity=".6" fill="none" stroke-dasharray="1 6"/><path d="M83 20A51 51 0 1 0 119 100 43 43 0 0 1 83 20Z" fill="#e9dcb9"/><path d="M104 30v24m-12-12h24M25 19v12m-6-6h12M119 74v12m-6-6h12" stroke="#f3e6c7" stroke-width="1.5"/></svg><div><span class="lmp-kicker">THE CLOWN ARTS · ORIGINAL</span><h2>LUNERA<br>VIEWER</h2><p class="lmp-sub">POCKET EDITION</p><p class="lmp-caption">나만의 미디어 서재. 읽고, 보고, 듣고, 통역하다.</p><span class="lmp-version">v1.8.15 · POCKET EDITION</span></div></div><nav id="lmxWorkspace" class="lmx-workspace" aria-label="작업 공간"><button type="button" data-work="library" aria-pressed="true">내 서재</button><button type="button" data-work="all" aria-pressed="false">전체 도구</button></nav><section id="lmpStudioActions" class="lmp-studio-actions" aria-label="빠른 열기">
   <header class="lmp-studio-head"><b>빠른 열기</b><small>이 기기의 파일</small></header>
   <div class="lmp-studio-grid">
     <button type="button" data-studio-open="file"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v5h4M9 13h6M9 17h6"/></svg>파일</button>
@@ -6002,7 +6054,7 @@ function applyReaderLook() {
 }
 
 /* ========== Book page curl ========== */
-const PWA_CACHE = "lmp-pwa-v1814-studio-home";
+const PWA_CACHE = "lmp-pwa-v1815-fate-studio";
 const TURN_EFFECTS = ["curl", "slide", "none"];
 
 const flip = {
@@ -9955,7 +10007,7 @@ function updateReadProg() {
 }
 
 /* ===== v15: 시리즈·태그/검색, 시크릿 서재(PIN), 자동 넘김, 책갈피 메모 ===== */
-var APP_VER = "v1.8.14";
+var APP_VER = "v1.8.15";
 var META_KEY = "lmp-albummeta-v1", SECRET_KEY = "lmp-secret-v1", RECENT_KEY = "lmp-recent-v1";
 function v15Load(k, d) { try { const v = JSON.parse(localStorage.getItem(k) || "null"); return v && typeof v === "object" ? v : d; } catch (_) { return d; } }
 function v15Save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} }
@@ -17830,10 +17882,10 @@ document.addEventListener("visibilitychange", () => {
 });
 </script>
 <dialog id="lmpFateDialog" aria-labelledby="lmpFateTitle">
-<div class="fate-hero"><button type="button" id="lmpFateClose" aria-label="운명의 관 닫기">×</button><svg class="fate-scene" viewBox="0 0 780 290" preserveAspectRatio="xMaxYMid slice" aria-hidden="true"><defs><linearGradient id="fc-bg" x2="1" y2="1"><stop stop-color="#151121"/><stop offset="1" stop-color="#3a2a51"/></linearGradient><radialGradient id="fc-halo"><stop stop-color="#f8dcb5" stop-opacity=".55"/><stop offset=".5" stop-color="#b17cad" stop-opacity=".15"/><stop offset="1" stop-color="#342445" stop-opacity="0"/></radialGradient><linearGradient id="fc-moon" x2="1" y2="1"><stop stop-color="#fff4d8"/><stop offset=".55" stop-color="#e8c393"/><stop offset="1" stop-color="#a87e66"/></linearGradient><linearGradient id="fc-cloud" x2="0" y2="1"><stop stop-color="#a48ba7"/><stop offset="1" stop-color="#372743"/></linearGradient><linearGradient id="fc-fade"><stop stop-color="#161121"/><stop offset=".44" stop-color="#161121" stop-opacity=".82"/><stop offset="1" stop-color="#161121" stop-opacity="0"/></linearGradient><mask id="fc-crescent"><rect width="780" height="290" fill="black"/><circle cx="595" cy="125" r="70" fill="white"/><circle cx="625" cy="96" r="63" fill="black"/></mask></defs><rect width="780" height="290" fill="url(#fc-bg)"/><circle cx="590" cy="130" r="160" fill="url(#fc-halo)"/><circle cx="595" cy="125" r="70" fill="url(#fc-moon)" mask="url(#fc-crescent)"/><circle cx="595" cy="125" r="98" fill="none" stroke="#d6b28a" stroke-opacity=".42"/><ellipse cx="595" cy="125" rx="125" ry="54" transform="rotate(-35 595 125)" fill="none" stroke="#e1be94" stroke-opacity=".47"/><g fill="#fce5bc"><path d="M511 48l2 8 8 2-8 2-2 8-2-8-8-2 8-2Z"/><path d="M674 80l2 6 6 2-6 2-2 6-2-6-6-2 6-2Z"/><circle cx="462" cy="107" r="2"/><circle cx="679" cy="151" r="1.8"/><circle cx="549" cy="19" r="1.8"/><circle cx="718" cy="37" r="1.6"/><circle cx="492" cy="185" r="1.2"/></g><g fill="none" stroke="#bfa081" stroke-opacity=".5"><path d="M660-15Q752 50 754 144V265M675-15Q770 50 770 144V265M660 144h118M713 144v117M724 144v117M699 261h79" stroke-width="2"/><path d="M679 0Q736 62 739 141" stroke-width=".8"/></g><path d="M340 239Q377 202 417 224Q428 178 478 210Q498 176 539 211Q573 194 607 220Q622 174 659 204Q700 181 727 225Q765 196 780 218V290H340Z" fill="url(#fc-cloud)" opacity=".78"/><path d="M395 257Q446 225 493 243Q519 215 560 241Q598 220 639 245Q680 226 730 248L780 238V290H395Z" fill="#372a48"/><path d="M430 267h350M510 277h220M544 258h139" stroke="#f3cda1" stroke-opacity=".35" stroke-width="1.3"/><rect width="780" height="290" fill="url(#fc-fade)"/></svg><div class="fate-hero-copy"><small class="fate-eyebrow">LUNERA</small><h2 id="lmpFateTitle">운명의 관</h2><p class="fate-subtitle">HALL OF DESTINY</p><p class="fate-hero-tag">오늘의 흐름과 당신에게 닿은 메시지</p><span class="fate-offline">오프라인 컬렉션</span></div></div>
-<div class="fate-body"><nav class="fate-tabs" aria-label="운명의 관 기능"><button type="button" data-fate="daily" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3a9 9 0 1 0 7 13A8 8 0 0 1 14 3Z"/><path d="M19 3v5m-2.5-2.5h5"/></svg>띠별 운세<small>ORACLE</small></button><button type="button" data-fate="numbers" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m12 5 2 5 5 2-5 2-2 5-2-5-5-2 5-2Z"/></svg>행운번호<small>NUMBERS</small></button><button type="button" data-fate="tarot" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="m12 7 3 5-3 5-3-5Z"/></svg>타로<small>TAROT</small></button></nav>
+<div class="fate-hero"><button type="button" id="lmpFateClose" aria-label="운명의 관 닫기">×</button><svg class="fate-orbit" viewBox="0 0 240 170" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor"><circle cx="142" cy="85" r="67" opacity=".3"/><circle cx="142" cy="85" r="56" opacity=".19"/><ellipse cx="142" cy="85" rx="92" ry="33" transform="rotate(-27 142 85)" opacity=".43"/><path d="M142 9v8m0 136v8M63 85h8m142 0h8" opacity=".7"/></g><path fill="currentColor" d="M159 49a40 40 0 1 0 16 60 38 38 0 0 1-16-60Z"/><g fill="currentColor"><circle cx="69" cy="112" r="3"/><circle cx="212" cy="51" r="2.5"/><circle cx="199" cy="121" r="1.5"/></g></svg><div class="fate-hero-copy"><small class="fate-eyebrow">LUNERA</small><h2 id="lmpFateTitle">운명의 관</h2><p class="fate-hero-tag">오늘의 흐름과 당신에게 닿은 메시지</p><span class="fate-offline">오프라인 컬렉션</span></div></div>
+<div class="fate-body"><nav class="fate-tabs" aria-label="운명의 관 기능"><button type="button" data-fate="daily" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3a9 9 0 1 0 7 13A8 8 0 0 1 14 3Z"/><path d="M19 3v5m-2.5-2.5h5"/></svg>띠별 운세<small>ORACLE</small></button><button type="button" data-fate="numbers" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m12 5 2 5 5 2-5 2-2 5-2-5-5-2 5-2Z"/></svg>로또 번호<small>NUMBERS</small></button><button type="button" data-fate="tarot" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="m12 7 3 5-3 5-3-5Z"/></svg>타로<small>TAROT</small></button></nav>
 <section data-fate-panel="daily"><p class="fate-section-kicker">01 · DAILY ORACLE</p><h3 class="fate-section-title">오늘의 운세</h3><p class="fate-note">한국 시간 기준, 하루 한 번 바뀌는 상징과 조언.</p><label for="lmpFateAnimal">나의 띠</label><select id="lmpFateAnimal"></select><p class="fate-date" id="lmpFateDailyDate"></p><div class="fate-reading-grid" id="lmpFateDaily" aria-live="polite"></div></section>
-<section data-fate-panel="numbers" hidden><p class="fate-section-kicker">02 · GOLDEN NUMBERS</p><h3 class="fate-section-title">오늘의 행운번호</h3><p class="fate-note">1~45에서 중복 없이 여섯 숫자를 무작위로 추출합니다.</p><div class="fate-number-stage"><span class="fate-stage-label">THE JADE COLLECTION</span><div id="lmpFateNumbers" class="fate-balls" aria-live="polite"></div><span class="fate-stage-label">01 — 45</span></div><button type="button" id="lmpFateDraw" class="fate-action">숫자 조합 보기</button><p class="fate-note">오락용 무작위 번호이며 당첨 가능성을 높이지 않습니다.</p></section>
+<section data-fate-panel="numbers" hidden><p class="fate-section-kicker">02 · LUNERA DRAW</p><h3 class="fate-section-title">로또 번호 추첨</h3><p class="fate-note">1~45에서 중복 없이 여섯 숫자를 무작위로 추출합니다.</p><div class="fate-number-stage"><div class="fate-ticket-header"><span>LUNERA DRAW</span><strong>6 / 45</strong></div><div id="lmpFateNumbers" class="fate-balls" aria-live="polite"></div></div><button type="button" id="lmpFateDraw" class="fate-action">번호 6개 뽑기</button><p class="fate-note">오락용 무작위 번호이며 당첨 가능성을 높이지 않습니다.</p></section>
 <section data-fate-panel="tarot" hidden><p class="fate-section-kicker">03 · ARCANA SALON</p><h3 class="fate-section-title">달빛 타로 · 세 장의 카드</h3><p class="fate-note">상징 카드로 지나온 경험, 현재의 상황, 재물과 생활의 방향을 돌아보세요.</p><div class="fate-tarot-stage"><div id="lmpFateTarot" class="fate-cards" aria-live="polite"></div></div><button type="button" id="lmpFateTarotDraw" class="fate-action">카드 세 장 뽑기</button><p class="fate-note">카드 세 장을 뽑고 한 장씩 터치해 공개하세요. 카드의 의미는 자기 성찰을 위한 상징입니다.</p></section>
 <footer class="fate-footer">THE CLOWN ARTS · LUNERA<br>운세와 타로는 오락용이며 실제 미래나 금전 결과를 예측하지 않습니다.</footer></div></dialog>
 <script>(function(){const atlas=document.getElementById("lmpAtlas"),nav=document.getElementById("lmxWorkspace");if(!atlas||!nav)return;const buttons=[...nav.querySelectorAll("[data-work]")],key="lmp-pocket-workspace";function set(v){if(!buttons.some(b=>b.dataset.work===v))v="library";atlas.dataset.work=v;buttons.forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.work===v)));try{localStorage.setItem(key,v)}catch(_){}}let v="library";try{v=localStorage.getItem(key)||v}catch(_){}set(v);buttons.forEach(b=>b.addEventListener("click",()=>set(b.dataset.work)));})();</script>
