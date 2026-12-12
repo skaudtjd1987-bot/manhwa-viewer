@@ -1,6 +1,6 @@
 /* LUNERA MULTIPLAYER service worker: cache-first, versioned, engine precache with progress */
 importScripts("./vendor/model-storage.js");
-const CACHE_VERSION = "lmp-pwa-v1809-modelstore6";
+const CACHE_VERSION = "lmp-pwa-v1809-shellstore1";
 const AI_RUNTIME_CACHE="lmp-ml-runtime-v1";
 // Transformers 3.7.2 imports an unversioned jsDelivr alias. Use the exact
 // onnxruntime-common version required by its pinned onnxruntime-web build.
@@ -68,6 +68,55 @@ const ENGINE_ASSETS = [
 
 function toAbs(path) {
   return new URL(path, self.location).href;
+}
+
+// Persist one validated copy of the entry page independently of CacheStorage.
+const SHELL_DB = "lmp-offline-shell-v1";
+const shellPrefix = self.registration.scope + "|";
+const shellKey = shellPrefix + CACHE_VERSION;
+
+async function shellStore(mode, run) {
+  const db = await new Promise((resolve, reject) => {
+    const open = indexedDB.open(SHELL_DB, 1);
+    open.onupgradeneeded = () => open.result.createObjectStore("pages");
+    open.onsuccess = () => resolve(open.result);
+    open.onerror = () => reject(open.error);
+  });
+  try {
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction("pages", mode);
+      const request = run(tx.objectStore("pages"));
+      tx.oncomplete = () => resolve(request.result);
+      tx.onabort = () => reject(tx.error);
+      tx.onerror = () => reject(tx.error);
+    });
+  } finally { db.close(); }
+}
+
+async function saveShell(cache) {
+  const response = await cache.match(toAbs("./index.html"));
+  if (!response?.ok || !/^text\/html\b/i.test(response.headers.get("Content-Type") || "")) return;
+  const bytes = await response.arrayBuffer();
+  if (!bytes.byteLength) return;
+  // The cached body has already been decoded; don't retain transfer headers.
+  const headers = [...response.headers].filter(([name]) => !["content-length", "content-encoding", "transfer-encoding"].includes(name));
+  await shellStore("readwrite", store => store.put({bytes, headers}, shellKey));
+}
+
+async function readShellBackup() {
+  try {
+    const saved = await shellStore("readonly", store => store.get(shellKey));
+    if (!saved?.bytes?.byteLength) return null;
+    const headers = new Headers(saved.headers);
+    headers.set("X-Lunera-Shell", "indexeddb");
+    return new Response(saved.bytes, { status: 200, headers });
+  } catch (_) { return null; }
+}
+
+async function trimShellBackups() {
+  const keys = await shellStore("readonly", store => store.getAllKeys());
+  await Promise.all(keys.filter(key => typeof key === "string" && key.startsWith(shellPrefix) && key !== shellKey)
+    .map(key => shellStore("readwrite", store => store.delete(key))));
 }
 
 async function broadcast(data) {
@@ -150,6 +199,7 @@ self.addEventListener("install", (event) => {
       bytesLoaded += got;
     }
 
+    await saveShell(cache).catch(error => console.warn("Shell backup unavailable", error));
     await broadcast({ type: "precache-complete", cache: CACHE_VERSION, bytesLoaded });
     await self.skipWaiting();
   })());
@@ -160,6 +210,7 @@ self.addEventListener("activate", (event) => {
     const keys = await caches.keys();
     const keepCache = (k) => k === CACHE_VERSION || k === BGM_CACHE || ML_CACHE_PREFIXES.some((p) => k === p || k.startsWith(p));
     await Promise.all(keys.filter((k) => k.startsWith("lmp-pwa-") && !keepCache(k)).map((k) => caches.delete(k)));
+    await trimShellBackups().catch(() => {});
     await self.clients.claim();
     await broadcast({ type: "sw-activated", cache: CACHE_VERSION });
   })());
@@ -250,28 +301,38 @@ self.addEventListener("fetch", (event) => {
   if (/\/bgm\/[^/]+\.(mp3|jpg)$/i.test(url.pathname)) { event.respondWith(bgmResponse(event)); return; }
 
   event.respondWith((async () => {
-    const cache = await caches.open(CACHE_VERSION);
-    const cached = await cache.match(event.request, { ignoreSearch: true });
-    if (cached) return cached;
+    const navigation = event.request.mode === "navigate";
+    const cache = await caches.open(CACHE_VERSION).catch(() => null);
+    const cached = await cache?.match(event.request, { ignoreSearch: true }).catch(() => null);
+    if (!navigation && cached) return cached;
 
-    // Navigation fallback to the app shell
-    if (event.request.mode === "navigate") {
-      const shell = await cache.match(toAbs("./index.html")) || await cache.match(toAbs("./"));
-      if (shell) return shell;
+    if (navigation) {
+      const shell = cached || await cache?.match(toAbs("./index.html")).catch(() => null)
+        || await cache?.match(toAbs("./")).catch(() => null);
+      if (shell) {
+        // Read the cached navigation body here so a broken on-disk entry
+        // can still use the independent backup instead of failing mid-load.
+        try {
+          const bytes = await shell.arrayBuffer();
+          if (bytes.byteLength) {
+            const headers = new Headers(shell.headers);
+            for (const key of ["content-length", "content-encoding", "transfer-encoding"]) headers.delete(key);
+            return new Response(bytes, {status: shell.status, statusText: shell.statusText, headers});
+          }
+        } catch (_) {}
+      }
+      const backup = await readShellBackup();
+      if (backup) return backup;
     }
 
     if(Date.now()<aiOfflineUntil)return new Response("Offline test: local asset not cached",{status:503});
     try {
       const res = await fetch(event.request);
       if (res && res.ok && url.origin === self.location.origin) {
-        try { await cache.put(event.request, res.clone()); } catch (_) {}
+        try { await cache?.put(event.request, res.clone()); } catch (_) {}
       }
       return res;
     } catch (err) {
-      if (event.request.mode === "navigate") {
-        const shell = await cache.match(toAbs("./index.html")) || await cache.match(toAbs("./"));
-        if (shell) return shell;
-      }
       throw err;
     }
   })());

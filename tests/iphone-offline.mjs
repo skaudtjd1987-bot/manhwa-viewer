@@ -14,8 +14,10 @@ const browser = { chromium, webkit }[browserName];
 assert.ok(browser, "Choose chromium or webkit");
 // Playwright 1.56 has no iPhone 16 Pro Max preset.
 const {defaultBrowserType: _unused, ...iphone} = devices["iPhone 15 Pro Max"];
-const full = !process.argv.includes("--ocr-only");
-const packs = full ? ["ocr-eng", "mt-ja-en", "mt-en-ko"] : ["ocr-eng"];
+const shellOnly = process.argv.includes("--shell-only");
+const dropShellCache = process.argv.includes("--drop-shell-cache");
+const full = !shellOnly && !process.argv.includes("--ocr-only");
+const packs = shellOnly ? [] : full ? ["ocr-eng", "mt-ja-en", "mt-en-ko"] : ["ocr-eng"];
 const profile = await mkdtemp(join(tmpdir(), "lunera-iphone-"));
 const mime = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".json": "application/json", ".wasm": "application/wasm", ".webmanifest": "application/manifest+json", ".webp": "image/webp", ".png": "image/png", ".woff2": "font/woff2" };
 const server = createServer(async (req, res) => {
@@ -47,7 +49,13 @@ async function launch(offline) {
   });
   const page = context.pages()[0] || await context.newPage();
   context.on("requestfailed", req => console.error("Fetch failed", new URL(req.url()).pathname, req.failure()?.errorText));
-  await page.goto(url, { waitUntil: "domcontentloaded", timeout: 90000 });
+  const navigation = await page.goto(url, { waitUntil: "domcontentloaded", timeout: 90000 });
+  assert.ok(navigation?.ok(), "entry page returns a usable HTTP response");
+  if (offline) {
+    const source = navigation.headers()["x-lunera-shell"];
+    if (dropShellCache) assert.equal(source, "indexeddb", "entry page came from the independent backup");
+    console.log("Cold entry source:", source || "CacheStorage");
+  }
   await page.waitForFunction(() => window.__viewer?.dl && !!navigator.serviceWorker.controller, undefined, { timeout: 120000 });
   return page;
 }
@@ -74,6 +82,22 @@ try {
     assert.equal(status.state, "done", id + " " + JSON.stringify(status));
   }
   await page.evaluate(() => mgPut({ key: "regression/saved-page", bubbles: [{ text: "원본 대사" }] }));
+  if (dropShellCache) {
+    // Keep the browser profile and other assets, but remove the two CacheStorage entry URLs.
+    // A restart with the HTTP server down must recover from the separate persisted copy.
+    const removed = await page.evaluate(async () => {
+      let count = 0;
+      for (const key of await caches.keys()) {
+        if (!key.startsWith("lmp-pwa-")) continue;
+        const cache = await caches.open(key);
+        for (const path of ["./", "./index.html"]) {
+          if (await cache.delete(new URL(path, location.href), { ignoreSearch: true })) count++;
+        }
+      }
+      return count;
+    });
+    assert.equal(removed, 2, "both cached navigation URLs were removed before restart");
+  }
   await context.close(); context = null;
   await new Promise(r => server.close(r));
   const start = performance.now();
@@ -86,29 +110,33 @@ try {
   if (browserName === "webkit") await lmpAssertProxyBlocks(page);
   assert.equal(await page.evaluate(async () => (await mgGet("regression/saved-page")).bubbles[0].text), "원본 대사");
   for (const id of packs) assert.equal(await page.evaluate(async id => (await window.__viewer.dl.status(id)).state, id), "done");
-  const ocr = await page.evaluate(async () => {
-    const canvas = document.createElement("canvas");
-    canvas.width = 1000; canvas.height = 300;
-    const x = canvas.getContext("2d");
-    x.fillStyle = "white"; x.fillRect(0, 0, 1000, 300);
-    x.fillStyle = "black"; x.font = "44px sans-serif";
-    x.fillText("HELLO WORLD", 60, 100); x.fillText("GOOD MORNING", 60, 205);
-    const image = await new Promise(r => canvas.toBlob(r, "image/png"));
-    try {
-      const result = await mgAsk({ type: "ocr", image, width: 1000, height: 300, langs: "eng" });
-      return result.bubbles.map(b => b.text).join(" ");
-    } finally { await mgReleaseOCR(); }
-  });
-  assert.match(ocr, /HELLO\s+WORLD/i); assert.match(ocr, /GOOD\s+MORNING/i);
-  if (full) {
-    const ko = await page.evaluate(async () => {
-      if (await lmpMangaRoute("ja") !== "pivot") throw Error("iPhone pivot unavailable");
-      return lmpMangaPivot(["こんにちは。ありがとう。", "今日はいい天気です。"], "ja");
+  if (shellOnly) {
+    console.log("PASS", browserName, "offline shell");
+  } else {
+    const ocr = await page.evaluate(async () => {
+      const canvas = document.createElement("canvas");
+      canvas.width = 1000; canvas.height = 300;
+      const x = canvas.getContext("2d");
+      x.fillStyle = "white"; x.fillRect(0, 0, 1000, 300);
+      x.fillStyle = "black"; x.font = "44px sans-serif";
+      x.fillText("HELLO WORLD", 60, 100); x.fillText("GOOD MORNING", 60, 205);
+      const image = await new Promise(r => canvas.toBlob(r, "image/png"));
+      try {
+        const result = await mgAsk({ type: "ocr", image, width: 1000, height: 300, langs: "eng" });
+        return result.bubbles.map(b => b.text).join(" ");
+      } finally { await mgReleaseOCR(); }
     });
-    assert.equal(ko.length, 2); assert.match(ko[0], /안녕|감사|고마/); assert.match(ko[1], /날씨|날|오늘/);
-    console.log("Offline Korean", ko);
+    assert.match(ocr, /HELLO\s+WORLD/i); assert.match(ocr, /GOOD\s+MORNING/i);
+    if (full) {
+      const ko = await page.evaluate(async () => {
+        if (await lmpMangaRoute("ja") !== "pivot") throw Error("iPhone pivot unavailable");
+        return lmpMangaPivot(["こんにちは。ありがとう。", "今日はいい天気です。"], "ja");
+      });
+      assert.equal(ko.length, 2); assert.match(ko[0], /안녕|감사|고마/); assert.match(ko[1], /날씨|날|오늘/);
+      console.log("Offline Korean", ko);
+    }
+    console.log("PASS", browserName, ocr);
   }
-  console.log("PASS", browserName, ocr);
 } finally {
   await context?.close();
   if (server.listening) await new Promise(r => server.close(r));
