@@ -2596,6 +2596,46 @@ button, .chip, .seg button, .lib-tab { touch-action: manipulation; }
 #bgmMini.show button { touch-action: manipulation; }
 </style>
 <style>#lmpAtlas .lmp-atlas-hero{background:#10141e!important;border:1px solid #ffffff16!important;box-shadow:none!important;border-radius:22px!important}#lmpAtlas .lmp-atlas-hero:after{box-shadow:none!important}#lmpAtlas .lmp-atlas-hero h2{color:#f3f5fa!important;font-weight:750!important;letter-spacing:-.055em;line-height:1.02}#lmpAtlas .lmp-kicker,#lmpAtlas .lmp-sub,#lmpAtlas .lmp-version{color:#a595ff!important}#lmpAtlas .lmp-station,#lmpAtlas .lmp-quick,#lmpAtlas .lmp-install{background:#151a24!important;border:1px solid #ffffff16!important;box-shadow:none!important}#lmpAtlas .lmx-workspace button{background:#141923;color:#b2bac9;border:1px solid #ffffff16;border-radius:12px}#lmpAtlas .lmx-workspace button[aria-pressed=true]{background:#a595ff;color:#0b1117;border-color:transparent}#lmpAtlas .lmx-other{color:#a595ff}#bgmSheet .bgm-hero{background:#131722!important;border-color:#ffffff16!important;box-shadow:none!important}#bgmSheet #bgmSleepV5{min-height:44px;width:100%;border:1px solid #ffffff20;border-radius:12px;margin:8px 0;color:#a595ff;font-weight:650;background:#151a24}#lmpTimeJump,#lmpVideoSleep{color:#a595ff}</style>
+<style>
+/* LUNERA Studio Home. Explorer-only; media surfaces and playback untouched. */
+#screen-explorer{--studio-ink:#f4eee1;--studio-muted:#b6bfce;--studio-gold:#dfc28d;--studio-edge:#30394a;--studio-surface:#151b27}
+#lmpAtlas .lmp-atlas-hero{min-height:154px;padding:23px 20px;background:linear-gradient(112deg,#101621 25%,#1d2a42 75%,#28364e)!important;border:1px solid #39465d!important;border-radius:22px!important;overflow:hidden}
+#lmpAtlas .lmp-atlas-hero:after{right:8%;width:clamp(96px,29vw,188px);background:radial-gradient(circle at 44% 50%,#111724 0 55%,transparent 57%),radial-gradient(circle at 50% 50%,transparent 0 56%,#d9b980 57% 57.7%,#d9b98044 58% 61%,transparent 63%);border:1px solid #d9b98032;border-radius:50%;opacity:1}
+#lmpAtlas .lmp-atlas-hero>div{max-width:75%}
+#lmpAtlas .lmp-atlas-hero h2{font-family:Georgia,"Times New Roman",serif;font-size:clamp(27px,7.8vw,49px);font-weight:500!important;letter-spacing:-.035em!important;color:var(--studio-ink)!important;line-height:.97}
+#lmpAtlas .lmp-kicker,#lmpAtlas .lmp-sub,#lmpAtlas .lmp-version{color:var(--studio-gold)!important}
+#lmpAtlas .lmp-kicker{font-size:10px;letter-spacing:.16em}
+#lmpAtlas .lmp-caption{font-size:12px;color:var(--studio-muted);margin:8px 0}
+#lmpAtlas .lmx-workspace{margin:12px 0 10px}
+#lmpAtlas .lmx-workspace button{min-height:43px;border-color:var(--studio-edge)}
+#lmpAtlas .lmx-workspace button[aria-pressed="true"]{background:#27344a;color:var(--studio-ink);border-color:#8e7753}
+#lmpAtlas .lmp-station,#lmpAtlas .lmp-quick,#lmpAtlas .lmp-install,#lmpAtlas #lmpLanguageHome{background:var(--studio-surface)!important;border:1px solid var(--studio-edge)!important;box-shadow:none!important;color:var(--studio-ink)!important}
+#lmpAtlas .lmp-station svg,#lmpAtlas #lmpShareApp svg:first-child{stroke:var(--studio-gold)}
+.lmp-studio-actions{padding:12px 0 6px}
+.lmp-studio-head,.lmp-media-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:0 0 8px}
+.lmp-studio-head b,.lmp-media-top b{font-size:13px;color:var(--studio-ink)}
+.lmp-studio-head small,.lmp-media-top small{font-size:11px;color:var(--studio-muted)}
+.lmp-studio-grid,.lmp-media-chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.lmp-studio-grid button,.lmp-media-chips button{min-width:0;min-height:44px;border:1px solid var(--studio-edge);border-radius:12px;background:var(--studio-surface);color:var(--studio-ink);font:inherit;font-size:12px;font-weight:650;padding:5px 2px;white-space:nowrap;touch-action:manipulation}
+.lmp-studio-grid button{min-height:56px;display:grid;place-content:center;justify-items:center;gap:4px}
+.lmp-studio-grid button:first-child{background:#dfc28d;color:#161b23;border-color:#dfc28d}
+.lmp-studio-grid svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+.lmp-media-tools{max-width:1100px;margin:12px auto 4px;padding:0 calc(14px + var(--safe-r,0px)) 0 calc(14px + var(--safe-l,0px))}
+.lmp-media-chips button[aria-pressed="true"]{background:#dfc28d;color:#161b23;border-color:#dfc28d}
+.lmp-studio-grid button:focus-visible,.lmp-media-chips button:focus-visible{outline:2px solid #d8e7ff;outline-offset:2px}
+#lmpMediaTools[hidden]{display:none}
+@media(min-width:700px){
+  #lmpAtlas .lmp-atlas-hero{min-height:174px;padding:24px 30px}
+  .lmp-studio-grid{gap:10px}
+  .lmp-studio-grid button{min-height:54px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:13px}
+  .lmp-media-chips{max-width:540px;gap:8px}
+}
+/* The new home tray replaces duplicate photo buttons on home only. */
+#screen-explorer:has(#lmpAtlas:not(.hidden)) #fabPhotos,
+#screen-explorer:has(#lmpAtlas:not(.hidden)) #btnAddPhotos{display:none}
+#screen-explorer:has(#lmpAtlas:not(.hidden)) #exToolbar .btn-compact{border-color:var(--studio-edge);background:#151b27;color:var(--studio-ink)}
+#lmpAtlas .lmx-other{color:#c4cdda}
+</style>
 </head>
 <body>
 <div id="v19Splash" aria-hidden="true"><div class="mark"><b>L</b></div><small>LUNERA VIEWER</small></div>
@@ -2650,7 +2690,7 @@ button, .chip, .seg button, .lib-tab { touch-action: manipulation; }
       <div id="prefixFix" class="prefix-fix hidden"><span></span><button type="button" id="btnPrefixFix">이름 앞 날짜 빼기</button></div>
       <p class="ex-hint" id="photoHint">사진 앱에서 손가락을 밀어 여러 장을 한 번에 선택할 수 있습니다.</p>
       <div id="storageMeter" class="storage-meter"></div>
-      <div style="display:flex;align-items:center;justify-content:center;gap:8px"><img src="icons/pocket-portal-v8-180.png" width="32" height="32" alt="현재 앱 아이콘" style="border-radius:8px;flex:none"><div class="app-ver" id="appVer">LUNERA EDITION · v1.8.13</div><button type="button" class="btn-compact" id="lmpUpdateCheck" data-lmp-update-check style="min-height:44px;flex:none">업데이트 확인</button></div><p class="app-ver" style="text-align:center;margin:0" role="status" data-lmp-update-status></p>
+      <div style="display:flex;align-items:center;justify-content:center;gap:8px"><img src="icons/pocket-portal-v8-180.png" width="32" height="32" alt="현재 앱 아이콘" style="border-radius:8px;flex:none"><div class="app-ver" id="appVer">LUNERA EDITION · v1.8.14</div><button type="button" class="btn-compact" id="lmpUpdateCheck" data-lmp-update-check style="min-height:44px;flex:none">업데이트 확인</button></div><p class="app-ver" style="text-align:center;margin:0" role="status" data-lmp-update-status></p>
     </div>
     <div id="exSelectBar" class="ex-select hidden">
       <button type="button" id="btnSelectAll">전체 선택</button>
@@ -2660,7 +2700,16 @@ button, .chip, .seg button, .lib-tab { touch-action: manipulation; }
       <button type="button" id="btnCancelSelect">취소</button>
     </div>
     <div id="exScroll" class="scroll">
-      <section id="lmpAtlas" class="lmp-atlas" aria-label="루네라 미디어 스테이션"><div class="lmp-atlas-hero"><svg class="lmp-moon" viewBox="0 0 140 140" aria-hidden="true"><circle cx="70" cy="70" r="61" stroke="#a8b9df" stroke-opacity=".3" fill="none"/><circle cx="70" cy="70" r="53" stroke="#d9c48c" stroke-opacity=".6" fill="none" stroke-dasharray="1 6"/><path d="M83 20A51 51 0 1 0 119 100 43 43 0 0 1 83 20Z" fill="#e9dcb9"/><path d="M104 30v24m-12-12h24M25 19v12m-6-6h12M119 74v12m-6-6h12" stroke="#f3e6c7" stroke-width="1.5"/></svg><div><span class="lmp-kicker">THE CLOWN ARTS · ORIGINAL</span><h2>LUNERA<br>VIEWER</h2><p class="lmp-sub">POCKET EDITION</p><p class="lmp-caption">나만의 미디어 서재. 읽고, 보고, 듣고, 통역하다.</p><span class="lmp-version">v1.8.13 · POCKET EDITION</span></div></div><nav id="lmxWorkspace" class="lmx-workspace" aria-label="작업 공간"><button type="button" data-work="library" aria-pressed="true">내 서재</button><button type="button" data-work="all" aria-pressed="false">전체 도구</button></nav><button type="button" id="lmpLanguageHome" class="lmp-language-home" style="display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;margin:10px 0;padding:14px;border:1px solid var(--border);border-radius:14px;text-align:left;background:var(--surface);color:inherit"><span><b style="display:block">LUNERA TRANSLATE</b><small style="display:block;margin-top:4px">오프라인 언어팩 다운로드 · 설치 상태</small></span><span aria-hidden="true">↓</span></button><nav class="lmp-stations" aria-label="미디어 바로가기"><button type="button" class="lmp-station" data-station="comic"><svg viewBox="0 0 24 24"><path d="M12 5v15M3 4c4-1 6 0 9 2 3-2 5-3 9-2v15c-4-1-6 0-9 2-3-2-5-3-9-2Z"/></svg><b>COMIC STUDIO</b><small>만화 · 사진 · 압축파일</small></button><button type="button" class="lmp-station" data-station="cinema"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m10 8 6 4-6 4Z"/></svg><b>CINEMA</b><small>영상 · 선행 통역 자막</small></button><button type="button" class="lmp-station" data-station="music"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M12 3v3M21 12h-3"/></svg><b>LUNERA MUSIC</b><small>루네라 음원 · 플레이리스트</small></button><button type="button" class="lmp-station" data-station="ai"><svg viewBox="0 0 24 24"><path d="M3 12h2l2-6 3 12 3-14 3 16 3-8h2"/></svg><b>AI INTERPRETER</b><small>언어 모델 · OCR · 자막</small></button></nav><section class="lmp-quick"><header><b>HALL OF DESTINY</b><small>인터넷 불필요</small></header><div class="lmp-quick-grid"><button type="button" id="lmpFateOpen">운명의 관<small>띠별 운세 · 행운번호 · 타로</small></button></div></section><button type="button" id="lmpInstallBtn" class="lmp-install"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M12 7v10M7 12h10"/></svg><span><b>홈 화면에 추가</b><small>루네라를 독립 앱처럼 열기</small></span><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button><style>#lmpAtlas[data-work="library"] #lmpSharePanel #lmpShareApp{display:flex}#lmpShareStatus:empty{display:none}</style>
+      <section id="lmpAtlas" class="lmp-atlas" aria-label="루네라 미디어 스테이션"><div class="lmp-atlas-hero"><svg class="lmp-moon" viewBox="0 0 140 140" aria-hidden="true"><circle cx="70" cy="70" r="61" stroke="#a8b9df" stroke-opacity=".3" fill="none"/><circle cx="70" cy="70" r="53" stroke="#d9c48c" stroke-opacity=".6" fill="none" stroke-dasharray="1 6"/><path d="M83 20A51 51 0 1 0 119 100 43 43 0 0 1 83 20Z" fill="#e9dcb9"/><path d="M104 30v24m-12-12h24M25 19v12m-6-6h12M119 74v12m-6-6h12" stroke="#f3e6c7" stroke-width="1.5"/></svg><div><span class="lmp-kicker">THE CLOWN ARTS · ORIGINAL</span><h2>LUNERA<br>VIEWER</h2><p class="lmp-sub">POCKET EDITION</p><p class="lmp-caption">나만의 미디어 서재. 읽고, 보고, 듣고, 통역하다.</p><span class="lmp-version">v1.8.14 · POCKET EDITION</span></div></div><nav id="lmxWorkspace" class="lmx-workspace" aria-label="작업 공간"><button type="button" data-work="library" aria-pressed="true">내 서재</button><button type="button" data-work="all" aria-pressed="false">전체 도구</button></nav><section id="lmpStudioActions" class="lmp-studio-actions" aria-label="빠른 열기">
+  <header class="lmp-studio-head"><b>빠른 열기</b><small>이 기기의 파일</small></header>
+  <div class="lmp-studio-grid">
+    <button type="button" data-studio-open="file"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v5h4M9 13h6M9 17h6"/></svg>파일</button>
+    <button type="button" data-studio-open="photo"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 16 5-5 4 4 3-3 6 5"/><circle cx="15.5" cy="9" r="1"/></svg>사진</button>
+    <button type="button" data-studio-open="video"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9 5 3-5 3z"/></svg>영상</button>
+    <button type="button" data-studio-open="folder"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h7l2 2h9v10H3z"/></svg>폴더</button>
+  </div>
+</section>
+<button type="button" id="lmpLanguageHome" class="lmp-language-home" style="display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;margin:10px 0;padding:14px;border:1px solid var(--border);border-radius:14px;text-align:left;background:var(--surface);color:inherit"><span><b style="display:block">LUNERA TRANSLATE</b><small style="display:block;margin-top:4px">오프라인 언어팩 다운로드 · 설치 상태</small></span><span aria-hidden="true">↓</span></button><nav class="lmp-stations" aria-label="미디어 바로가기"><button type="button" class="lmp-station" data-station="comic"><svg viewBox="0 0 24 24"><path d="M12 5v15M3 4c4-1 6 0 9 2 3-2 5-3 9-2v15c-4-1-6 0-9 2-3-2-5-3-9-2Z"/></svg><b>COMIC STUDIO</b><small>만화 · 사진 · 압축파일</small></button><button type="button" class="lmp-station" data-station="cinema"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m10 8 6 4-6 4Z"/></svg><b>CINEMA</b><small>영상 · 선행 통역 자막</small></button><button type="button" class="lmp-station" data-station="music"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M12 3v3M21 12h-3"/></svg><b>LUNERA MUSIC</b><small>루네라 음원 · 플레이리스트</small></button><button type="button" class="lmp-station" data-station="ai"><svg viewBox="0 0 24 24"><path d="M3 12h2l2-6 3 12 3-14 3 16 3-8h2"/></svg><b>AI INTERPRETER</b><small>언어 모델 · OCR · 자막</small></button></nav><section class="lmp-quick"><header><b>HALL OF DESTINY</b><small>인터넷 불필요</small></header><div class="lmp-quick-grid"><button type="button" id="lmpFateOpen">운명의 관<small>띠별 운세 · 행운번호 · 타로</small></button></div></section><button type="button" id="lmpInstallBtn" class="lmp-install"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M12 7v10M7 12h10"/></svg><span><b>홈 화면에 추가</b><small>루네라를 독립 앱처럼 열기</small></span><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button><style>#lmpAtlas[data-work="library"] #lmpSharePanel #lmpShareApp{display:flex}#lmpShareStatus:empty{display:none}</style>
 <section id="lmpSharePanel" class="lmp-share" aria-label="앱 링크 공유">
   <button type="button" id="lmpShareApp" class="lmp-install">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m-4 4 4-4 4 4M5 12v8h14v-8"/></svg>
@@ -2736,7 +2785,16 @@ button, .chip, .seg button, .lib-tab { touch-action: manipulation; }
       </div>
       <div id="heroCard" class="hero hidden"></div>
       <div id="musicShelf" class="mshelf hidden"></div>
-      <div id="grid" class="grid hidden"></div>
+      <div class="lmp-media-tools" id="lmpMediaTools" hidden aria-label="파일 종류 필터">
+  <header class="lmp-media-top"><b>파일 종류</b><small id="lmpMediaCount" role="status"></small></header>
+  <div class="lmp-media-chips" role="group" aria-label="보기 형식">
+    <button type="button" data-media-kind="all" aria-pressed="true">전체</button>
+    <button type="button" data-media-kind="reading" aria-pressed="false">사진·만화</button>
+    <button type="button" data-media-kind="video" aria-pressed="false">영상</button>
+    <button type="button" data-media-kind="dir" aria-pressed="false">폴더</button>
+  </div>
+</div>
+<div id="grid" class="grid hidden"></div>
     </div>
   </section>
 
@@ -4795,7 +4853,7 @@ function updateSelectBar() {
   const n = explorerUI.selected.size;
   const el = $("selectCount");
   if (el) el.textContent = n ? n + "개 선택" : "항목 선택";
-  const all = childrenOf(cwd);
+  const all = lmpMediaKind && lmpMediaKind !== "all" ? lmpMediaVisible : childrenOf(cwd);
   const btn = $("btnSelectAll");
   if (btn) btn.textContent = (all.length && n === all.length) ? "선택 해제" : "전체 선택";
 }
@@ -4950,6 +5008,24 @@ function videosIn(node) {
 }
 
 /* ========== Explorer render ========== */
+var lmpMediaScope, lmpMediaKind = "all", lmpMediaVisible = [];
+function lmpMediaView(lv) {
+  if (lmpMediaScope !== cwd) { lmpMediaScope = cwd; lmpMediaKind = "all"; }
+  const kind = lmpMediaKind || "all";
+  const matches = n => kind === "all" || (kind === "reading" ? n.kind === "image" || n.kind === "zip" : n.kind === kind);
+  const total = lv.items.length, items = kind === "all" ? lv.items : lv.items.filter(matches);
+  lmpMediaVisible = items;
+  const panel = $("lmpMediaTools"), count = $("lmpMediaCount");
+  if (panel) {
+    panel.hidden = (!total && kind === "all") || explorerUI.selecting;
+    panel.querySelectorAll("[data-media-kind]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.mediaKind === kind)));
+  }
+  if (count) count.textContent = kind === "all" ? total + "개" : items.length + " / " + total + "개";
+  if (kind === "all") return lv;
+  const groups = lv.groups?.map(g => ({...g, items:g.items.filter(matches)})).filter(g => g.items.length);
+  return {...lv, items, groups, filtered:true, emptyMsg:items.length ? lv.emptyMsg : "이 위치에 해당 형식의 파일이 없어요."};
+}
+
 function renderExplorer() {
   const empty = $("emptyState");
   const grid = $("grid");
@@ -4961,7 +5037,7 @@ function renderExplorer() {
   if($("lmpAtlas"))$("lmpAtlas").classList.toggle("hidden",!atHome||explorerUI.selecting);
   if ($("photoHint")) $("photoHint").classList.toggle("hidden", !(atHome && childrenOf(cwd).length === 0));
   if ($("screen-explorer")) $("screen-explorer").classList.toggle("has-library", childrenOf(homeNode).length > 0);
-  const lv = libViewItems(items, atHome);
+  const lv = lmpMediaView(libViewItems(items, atHome));
   items = lv.items;
 
   back.classList.toggle("hidden", atHome);
@@ -5018,7 +5094,11 @@ function renderExplorer() {
     empty.classList.add("hidden");
     if (folderEmpty) folderEmpty.classList.remove("show");
     grid.classList.remove("hidden");
-    grid.innerHTML = '<p class="lib-empty">' + lv.emptyMsg + '</p>';
+    const msg = document.createElement("p");
+    msg.className = "lib-empty";
+    msg.textContent = (lv.emptyMsg || "항목이 없어요.").replace(/<br\s*\/?>/g, "\n");
+    msg.style.whiteSpace = "pre-line";
+    grid.replaceChildren(msg);
     return;
   }
   if (!items.length) {
@@ -5922,7 +6002,7 @@ function applyReaderLook() {
 }
 
 /* ========== Book page curl ========== */
-const PWA_CACHE = "lmp-pwa-v1813-app-share";
+const PWA_CACHE = "lmp-pwa-v1814-studio-home";
 const TURN_EFFECTS = ["curl", "slide", "none"];
 
 const flip = {
@@ -9875,7 +9955,7 @@ function updateReadProg() {
 }
 
 /* ===== v15: 시리즈·태그/검색, 시크릿 서재(PIN), 자동 넘김, 책갈피 메모 ===== */
-var APP_VER = "v1.8.13";
+var APP_VER = "v1.8.14";
 var META_KEY = "lmp-albummeta-v1", SECRET_KEY = "lmp-secret-v1", RECENT_KEY = "lmp-recent-v1";
 function v15Load(k, d) { try { const v = JSON.parse(localStorage.getItem(k) || "null"); return v && typeof v === "object" ? v : d; } catch (_) { return d; } }
 function v15Save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} }
@@ -11152,7 +11232,9 @@ $("btnOpenPhotosEmpty") && $("btnOpenPhotosEmpty").addEventListener("click", cli
 $("btnNewFolder") && $("btnNewFolder").addEventListener("click", () => promptNewFolder());
 $("btnSelectMode") && $("btnSelectMode").addEventListener("click", () => enterSelectMode());
 $("btnSelectAll") && $("btnSelectAll").addEventListener("click", () => {
-  const all = childrenOf(cwd);
+  const all = lmpMediaKind && lmpMediaKind !== "all"
+    ? lmpMediaVisible
+    : childrenOf(cwd);
   if (explorerUI.selected.size === all.length) explorerUI.selected.clear();
   else all.forEach((n) => explorerUI.selected.add(n.id));
   renderExplorer();
@@ -17798,6 +17880,22 @@ document.addEventListener("visibilitychange", () => {
     } finally {
       sharing = false;
     }
+  });
+})();
+</script>
+<script>
+(() => {
+  const pickers = {file:()=>$("filePickAll").click(), photo:()=>quickPickPhotos(),
+    video:()=>$("lmpVideoPick").click(), folder:()=>quickPickFolder()};
+  $("lmpStudioActions").addEventListener("click", e => {
+    const b = e.target.closest("button[data-studio-open]");
+    if (b) pickers[b.dataset.studioOpen]?.();
+  });
+  $("lmpMediaTools").addEventListener("click", e => {
+    const b = e.target.closest("button[data-media-kind]");
+    if (!b || explorerUI.selecting || b.dataset.mediaKind === lmpMediaKind) return;
+    lmpMediaKind = b.dataset.mediaKind;
+    renderExplorer();
   });
 })();
 </script>
