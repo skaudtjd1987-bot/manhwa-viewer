@@ -66,7 +66,7 @@ const ENGINE_ASSETS = [
 ];
 
 function toAbs(path) {
-  return new URL(path, self.location).href;
+  return new URL(path, self.registration.scope).href;
 }
 
 // Persist one validated copy of the entry page independently of CacheStorage.
@@ -339,15 +339,11 @@ self.addEventListener("fetch", (event) => {
     }
 
     if(Date.now()<aiOfflineUntil)return new Response("Offline test: local asset not cached",{status:503});
-    try {
-      const res = await fetch(event.request);
-      if (res && res.ok && url.origin === self.location.origin) {
-        try { await cache?.put(event.request, res.clone()); } catch (_) {}
-      }
-      return res;
-    } catch (err) {
-      throw err;
+    const res = await fetch(event.request);
+    if (res.ok && url.origin === self.location.origin) {
+      try { await cache?.put(event.request, res.clone()); } catch (_) {}
     }
+    return res;
   })());
 });
 
