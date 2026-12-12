@@ -2757,7 +2757,7 @@ button, .chip, .seg button, .lib-tab { touch-action: manipulation; }
       <div id="prefixFix" class="prefix-fix hidden"><span></span><button type="button" id="btnPrefixFix">이름 앞 날짜 빼기</button></div>
       <p class="ex-hint" id="photoHint">사진 앱에서 손가락을 밀어 여러 장을 한 번에 선택할 수 있습니다.</p>
       <div id="storageMeter" class="storage-meter"></div>
-      <div style="display:flex;align-items:center;justify-content:center;gap:8px"><img src="icons/pocket-portal-v8-180.png" width="32" height="32" alt="현재 앱 아이콘" style="border-radius:8px;flex:none"><div class="app-ver" id="appVer">LUNERA EDITION · v1.8.17</div><button type="button" class="btn-compact" id="lmpUpdateCheck" data-lmp-update-check style="min-height:44px;flex:none">업데이트 확인</button></div><p class="app-ver" style="text-align:center;margin:0" role="status" data-lmp-update-status></p>
+      <div style="display:flex;align-items:center;justify-content:center;gap:8px"><img src="icons/pocket-portal-v8-180.png" width="32" height="32" alt="현재 앱 아이콘" style="border-radius:8px;flex:none"><div class="app-ver" id="appVer">LUNERA EDITION · v1.8.18</div><button type="button" class="btn-compact" id="lmpUpdateCheck" data-lmp-update-check style="min-height:44px;flex:none">업데이트 확인</button></div><p class="app-ver" style="text-align:center;margin:0" role="status" data-lmp-update-status></p>
     </div>
     <div id="exSelectBar" class="ex-select hidden">
       <button type="button" id="btnSelectAll">전체 선택</button>
@@ -2767,7 +2767,7 @@ button, .chip, .seg button, .lib-tab { touch-action: manipulation; }
       <button type="button" id="btnCancelSelect">취소</button>
     </div>
     <div id="exScroll" class="scroll">
-      <section id="lmpAtlas" class="lmp-atlas" aria-label="루네라 미디어 스테이션"><div class="lmp-atlas-hero"><svg class="lmp-moon" viewBox="0 0 140 140" aria-hidden="true"><circle cx="70" cy="70" r="61" stroke="#a8b9df" stroke-opacity=".3" fill="none"/><circle cx="70" cy="70" r="53" stroke="#d9c48c" stroke-opacity=".6" fill="none" stroke-dasharray="1 6"/><path d="M83 20A51 51 0 1 0 119 100 43 43 0 0 1 83 20Z" fill="#e9dcb9"/><path d="M104 30v24m-12-12h24M25 19v12m-6-6h12M119 74v12m-6-6h12" stroke="#f3e6c7" stroke-width="1.5"/></svg><div><span class="lmp-kicker">THE CLOWN ARTS · ORIGINAL</span><h2>LUNERA<br>VIEWER</h2><p class="lmp-sub">POCKET EDITION</p><p class="lmp-caption">나만의 미디어 서재. 읽고, 보고, 듣고, 통역하다.</p><span class="lmp-version">v1.8.17 · POCKET EDITION</span></div></div><nav id="lmxWorkspace" class="lmx-workspace" aria-label="작업 공간"><button type="button" data-work="library" aria-pressed="true">내 서재</button><button type="button" data-work="all" aria-pressed="false">전체 도구</button></nav><section id="lmpStudioActions" class="lmp-studio-actions" aria-label="빠른 열기">
+      <section id="lmpAtlas" class="lmp-atlas" aria-label="루네라 미디어 스테이션"><div class="lmp-atlas-hero"><svg class="lmp-moon" viewBox="0 0 140 140" aria-hidden="true"><circle cx="70" cy="70" r="61" stroke="#a8b9df" stroke-opacity=".3" fill="none"/><circle cx="70" cy="70" r="53" stroke="#d9c48c" stroke-opacity=".6" fill="none" stroke-dasharray="1 6"/><path d="M83 20A51 51 0 1 0 119 100 43 43 0 0 1 83 20Z" fill="#e9dcb9"/><path d="M104 30v24m-12-12h24M25 19v12m-6-6h12M119 74v12m-6-6h12" stroke="#f3e6c7" stroke-width="1.5"/></svg><div><span class="lmp-kicker">THE CLOWN ARTS · ORIGINAL</span><h2>LUNERA<br>VIEWER</h2><p class="lmp-sub">POCKET EDITION</p><p class="lmp-caption">나만의 미디어 서재. 읽고, 보고, 듣고, 통역하다.</p><span class="lmp-version">v1.8.18 · POCKET EDITION</span></div></div><nav id="lmxWorkspace" class="lmx-workspace" aria-label="작업 공간"><button type="button" data-work="library" aria-pressed="true">내 서재</button><button type="button" data-work="all" aria-pressed="false">전체 도구</button></nav><section id="lmpStudioActions" class="lmp-studio-actions" aria-label="빠른 열기">
   <header class="lmp-studio-head"><b>빠른 열기</b><small>이 기기의 파일</small></header>
   <div class="lmp-studio-grid">
     <button type="button" data-studio-open="file"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v5h4M9 13h6M9 17h6"/></svg>파일</button>
@@ -5772,6 +5772,7 @@ async function makeImg(i) {
   const url = await getPageUrl(i);
   const img = document.createElement("img");
   img.alt = reader.pages[i] ? reader.pages[i].name : "";
+  img.dataset.readerPage = String(i);
   img.draggable = false;
   img.src = url;
   await new Promise((res) => {
@@ -6164,7 +6165,7 @@ function applyReaderLook() {
 }
 
 /* ========== Book page curl ========== */
-const PWA_CACHE = "lmp-pwa-v1817-resume-studio";
+const PWA_CACHE = "lmp-pwa-v1818-geometry-studio";
 const TURN_EFFECTS = ["curl", "slide", "none"];
 
 const flip = {
@@ -10120,7 +10121,7 @@ function updateReadProg() {
 }
 
 /* ===== v15: 시리즈·태그/검색, 시크릿 서재(PIN), 자동 넘김, 책갈피 메모 ===== */
-var APP_VER = "v1.8.17";
+var APP_VER = "v1.8.18";
 var META_KEY = "lmp-albummeta-v1", SECRET_KEY = "lmp-secret-v1", RECENT_KEY = "lmp-recent-v1";
 function v15Load(k, d) { try { const v = JSON.parse(localStorage.getItem(k) || "null"); return v && typeof v === "object" ? v : d; } catch (_) { return d; } }
 function v15Save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} }
@@ -15783,35 +15784,46 @@ async function mgTranslateAlbum(opts) {
   toast(ok+"쪽 번역 저장 · "+empty+"쪽 글자 없음 · "+(n-ok-empty)+"쪽 미완료",2400);
   return ok;
 }
-function mgEnsureOv() {
-  const host = document.querySelector("#viewCur .slot") || $("viewCur");
-  if (!host) return null;
-  host.style.position = host.style.position || "relative";
-  let ov = host.querySelector("#mangaOv");
-  if (!ov) {
-    ov = document.createElement("div");
-    ov.id = "mangaOv";
+function mgCurrentImage() {
+  // The first slot can be the *other* page in a right-to-left spread.
+  return $("viewCur").querySelector('.slot img[data-reader-page="'+reader.index+'"]');
+}
+function mgEnsureOv(img) {
+  const host=img?.closest(".slot");
+  if(!host)return null;
+  const prior=$("mangaOv");
+  if(prior?.parentElement!==host)prior?.remove();
+  host.style.position=host.style.position||"relative";
+  let ov=host.querySelector("#mangaOv");
+  if(!ov){
+    ov=document.createElement("div");
+    ov.id="mangaOv";
     host.appendChild(ov);
-    ov.addEventListener("pointerdown", mgPointerDown);
+    ov.addEventListener("pointerdown",mgPointerDown);
   }
   return ov;
 }
-function mgImgRect() {
-  const host = document.querySelector("#viewCur .slot") || $("viewCur");
-  const img = host && host.querySelector("img, canvas");
-  if (!host || !img) return null;
-  const hr = host.getBoundingClientRect(), ir = img.getBoundingClientRect();
-  return { x: ir.left - hr.left, y: ir.top - hr.top, w: ir.width, h: ir.height, img };
+function mgImgRect(img=mgCurrentImage()) {
+  if(!img?.naturalWidth||!img.naturalHeight||!img.offsetWidth||!img.offsetHeight)return null;
+  // Use untransformed coordinates inside the slot. The reader applies zoom
+  // to the image and its overlay together, exactly once.
+  const box={x:img.offsetLeft,y:img.offsetTop,w:img.offsetWidth,h:img.offsetHeight};
+  const slot=img.closest(".slot");
+  const align=slot?.classList.contains("spine-end")?"end":slot?.classList.contains("spine-start")?"start":"center";
+  const rect=reader.fit==="cover"?coverRectOf(img,box):contentRectOf(img,box,align);
+  return {...rect,img};
 }
 function mgPaint() {
-  const ov = mgEnsureOv(); if (!ov) return;
-  const rec = manga.rec;
+  const rec = manga.rec, img=mgCurrentImage();
+  if(!img){$("mangaOv")?.remove();$("mangaSplit")?.classList.add("hidden");return;}
+  const ov=mgEnsureOv(img);
+  if(!ov)return;
   ov.className = "mode-" + (manga.mode || "tr");
   ov.innerHTML = "";
   const split = $("mangaSplit");
-  if (split) split.classList.toggle("hidden", manga.mode !== "split");
-  if (!rec || !rec.bubbles) return;
-  const r = mgImgRect(); if (!r) return;
+  if (split) split.classList.toggle("hidden", manga.mode !== "split" || !rec?.bubbles || rec.key!==mgKey());
+  if (!rec?.bubbles || rec.key!==mgKey()) return;
+  const r=mgImgRect(img); if(!r)return;
   ov.style.left = r.x + "px"; ov.style.top = r.y + "px"; ov.style.width = r.w + "px"; ov.style.height = r.h + "px";
   rec.bubbles.forEach((b, i) => {
     if(!safeBubble(b)||(rec.tgt==="ko"&&!validKo(b.tr)))return;

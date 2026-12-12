@@ -70,6 +70,57 @@ async function lmpAssertProxyBlocks(page) {
   });
   assert.equal(unreachable, true, "WebKit external network is blocked, not just slow");
 }
+async function openBubbleFixture(page) {
+  return page.evaluate(async () => {
+    const canvas=document.createElement("canvas");
+    canvas.width=400;canvas.height=620;
+    const ctx=canvas.getContext("2d");
+    ctx.fillStyle="#f9f4e6";ctx.fillRect(0,0,400,620);
+    const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/png"));
+    const nodes=[0,1].map(i=>({id:"bubble-fixture-"+i,name:"page-"+i+".png",kind:"image",file:blob}));
+    const folder={id:"bubble-fixture",name:"Bubble fixture",kind:"folder",children:nodes};
+    if(!await mgGet("bubble-fixture::bubble-fixture-0"))await mgPut({
+      key:"bubble-fixture::bubble-fixture-0",index:0,src:"ja",tgt:"ko",
+      bubbles:[
+        {x:.15,y:.20,w:.32,h:.15,text:"元の文章",tr:"수정하기 전 대사"},
+        {x:.52,y:.43,w:.30,h:.15,text:"待ってください",tr:"그대로 남을 대사"},
+      ],
+    });
+    await openReader(nodes,0,folder,{fresh:true});
+  });
+}
+async function checkBubbleGeometry(page) {
+  const layouts = await page.evaluate(async()=>{
+    const cases=[],coverAlone=reader.coverAlone;
+    const check=(name)=>{
+      const bubble=document.querySelector("#mangaOv .mg-b");
+      const img=bubble.closest(".slot").querySelector("img");
+      const box=img.getBoundingClientRect(), actual=bubble.getBoundingClientRect();
+      const fitted=Math.min(box.width/img.naturalWidth,box.height/img.naturalHeight);
+      const fill=getComputedStyle(img).objectFit==="fill";
+      const w=fill?box.width:img.naturalWidth*fitted,h=fill?box.height:img.naturalHeight*fitted;
+      const pos=Number.parseFloat(getComputedStyle(img).objectPosition)/100;
+      const x=box.left+(box.width-w)*pos,y=box.top+(box.height-h)/2;
+      cases.push({name,slot:img.parentElement.className,page:img.dataset.readerPage,dx:Math.abs(actual.left-(x+.15*w)),dy:Math.abs(actual.top-(y+.20*h)),dw:Math.abs(actual.width-.32*w),dh:Math.abs(actual.height-.15*h)});
+    };
+    reader.spreadMode="single";reader.fit="contain";
+    await renderReaderViews();check("letterboxed");
+    reader.zoom=1.65;applyZoom();mgPaint();check("zoom");
+    reader.fit="cover";await renderReaderViews();check("stretch");
+    reader.fit="contain";reader.spreadMode="spread";reader.rtl=true;reader.coverAlone=false;
+    await renderReaderViews();check("right-to-left");
+    reader.spreadMode="single";reader.rtl=false;reader.coverAlone=coverAlone;
+    await renderReaderViews();
+    return cases;
+  });
+  assert.equal(layouts.length,4);
+  for(const row of layouts){
+    assert.equal(row.page,"0",JSON.stringify(row));
+    assert.ok([row.dx,row.dy,row.dw,row.dh].every(n=>n<2),JSON.stringify(row));
+  }
+  assert.match(layouts.at(-1).slot,/spine-start/);
+  console.log("PASS",browserName,"bubble positioning in letterbox, zoom, stretch, RTL spread");
+}
 try {
   let page = await launch(false);
   assert.match(await page.evaluate(async () => (await (await fetch("manifest.webmanifest")).json()).name), /LUNERA VIEWER/);
@@ -146,6 +197,9 @@ try {
     assert.deepEqual(await page.evaluate(() => window.__shareCapture), {
       title: "LUNERA VIEWER", url: "https://skaudtjd1987-bot.github.io/theclownart-studio/lunera-multiplayer/"
     });
+    await openBubbleFixture(page);
+    await page.waitForSelector("#mangaOv .mg-b");
+    await checkBubbleGeometry(page);
     console.log("PASS", browserName, "offline shell, home, update handshake, Fate draw, share");
   } else {
     const ocr = await page.evaluate(async () => {
