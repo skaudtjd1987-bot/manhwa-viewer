@@ -2757,7 +2757,7 @@ button, .chip, .seg button, .lib-tab { touch-action: manipulation; }
       <div id="prefixFix" class="prefix-fix hidden"><span></span><button type="button" id="btnPrefixFix">이름 앞 날짜 빼기</button></div>
       <p class="ex-hint" id="photoHint">사진 앱에서 손가락을 밀어 여러 장을 한 번에 선택할 수 있습니다.</p>
       <div id="storageMeter" class="storage-meter"></div>
-      <div style="display:flex;align-items:center;justify-content:center;gap:8px"><img src="icons/pocket-portal-v8-180.png" width="32" height="32" alt="현재 앱 아이콘" style="border-radius:8px;flex:none"><div class="app-ver" id="appVer">LUNERA EDITION · v1.8.18</div><button type="button" class="btn-compact" id="lmpUpdateCheck" data-lmp-update-check style="min-height:44px;flex:none">업데이트 확인</button></div><p class="app-ver" style="text-align:center;margin:0" role="status" data-lmp-update-status></p>
+      <div style="display:flex;align-items:center;justify-content:center;gap:8px"><img src="icons/pocket-portal-v8-180.png" width="32" height="32" alt="현재 앱 아이콘" style="border-radius:8px;flex:none"><div class="app-ver" id="appVer">LUNERA EDITION · v1.8.19</div><button type="button" class="btn-compact" id="lmpUpdateCheck" data-lmp-update-check style="min-height:44px;flex:none">업데이트 확인</button></div><p class="app-ver" style="text-align:center;margin:0" role="status" data-lmp-update-status></p>
     </div>
     <div id="exSelectBar" class="ex-select hidden">
       <button type="button" id="btnSelectAll">전체 선택</button>
@@ -2767,7 +2767,7 @@ button, .chip, .seg button, .lib-tab { touch-action: manipulation; }
       <button type="button" id="btnCancelSelect">취소</button>
     </div>
     <div id="exScroll" class="scroll">
-      <section id="lmpAtlas" class="lmp-atlas" aria-label="루네라 미디어 스테이션"><div class="lmp-atlas-hero"><svg class="lmp-moon" viewBox="0 0 140 140" aria-hidden="true"><circle cx="70" cy="70" r="61" stroke="#a8b9df" stroke-opacity=".3" fill="none"/><circle cx="70" cy="70" r="53" stroke="#d9c48c" stroke-opacity=".6" fill="none" stroke-dasharray="1 6"/><path d="M83 20A51 51 0 1 0 119 100 43 43 0 0 1 83 20Z" fill="#e9dcb9"/><path d="M104 30v24m-12-12h24M25 19v12m-6-6h12M119 74v12m-6-6h12" stroke="#f3e6c7" stroke-width="1.5"/></svg><div><span class="lmp-kicker">THE CLOWN ARTS · ORIGINAL</span><h2>LUNERA<br>VIEWER</h2><p class="lmp-sub">POCKET EDITION</p><p class="lmp-caption">나만의 미디어 서재. 읽고, 보고, 듣고, 통역하다.</p><span class="lmp-version">v1.8.18 · POCKET EDITION</span></div></div><nav id="lmxWorkspace" class="lmx-workspace" aria-label="작업 공간"><button type="button" data-work="library" aria-pressed="true">내 서재</button><button type="button" data-work="all" aria-pressed="false">전체 도구</button></nav><section id="lmpStudioActions" class="lmp-studio-actions" aria-label="빠른 열기">
+      <section id="lmpAtlas" class="lmp-atlas" aria-label="루네라 미디어 스테이션"><div class="lmp-atlas-hero"><svg class="lmp-moon" viewBox="0 0 140 140" aria-hidden="true"><circle cx="70" cy="70" r="61" stroke="#a8b9df" stroke-opacity=".3" fill="none"/><circle cx="70" cy="70" r="53" stroke="#d9c48c" stroke-opacity=".6" fill="none" stroke-dasharray="1 6"/><path d="M83 20A51 51 0 1 0 119 100 43 43 0 0 1 83 20Z" fill="#e9dcb9"/><path d="M104 30v24m-12-12h24M25 19v12m-6-6h12M119 74v12m-6-6h12" stroke="#f3e6c7" stroke-width="1.5"/></svg><div><span class="lmp-kicker">THE CLOWN ARTS · ORIGINAL</span><h2>LUNERA<br>VIEWER</h2><p class="lmp-sub">POCKET EDITION</p><p class="lmp-caption">나만의 미디어 서재. 읽고, 보고, 듣고, 통역하다.</p><span class="lmp-version">v1.8.19 · POCKET EDITION</span></div></div><nav id="lmxWorkspace" class="lmx-workspace" aria-label="작업 공간"><button type="button" data-work="library" aria-pressed="true">내 서재</button><button type="button" data-work="all" aria-pressed="false">전체 도구</button></nav><section id="lmpStudioActions" class="lmp-studio-actions" aria-label="빠른 열기">
   <header class="lmp-studio-head"><b>빠른 열기</b><small>이 기기의 파일</small></header>
   <div class="lmp-studio-grid">
     <button type="button" data-studio-open="file"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v5h4M9 13h6M9 17h6"/></svg>파일</button>
@@ -6165,7 +6165,7 @@ function applyReaderLook() {
 }
 
 /* ========== Book page curl ========== */
-const PWA_CACHE = "lmp-pwa-v1818-geometry-studio";
+const PWA_CACHE = "lmp-pwa-v1819-vertical-dialogue-studio";
 const TURN_EFFECTS = ["curl", "slide", "none"];
 
 const flip = {
@@ -10121,7 +10121,7 @@ function updateReadProg() {
 }
 
 /* ===== v15: 시리즈·태그/검색, 시크릿 서재(PIN), 자동 넘김, 책갈피 메모 ===== */
-var APP_VER = "v1.8.18";
+var APP_VER = "v1.8.19";
 var META_KEY = "lmp-albummeta-v1", SECRET_KEY = "lmp-secret-v1", RECENT_KEY = "lmp-recent-v1";
 function v15Load(k, d) { try { const v = JSON.parse(localStorage.getItem(k) || "null"); return v && typeof v === "object" ? v : d; } catch (_) { return d; } }
 function v15Save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} }
@@ -15673,6 +15673,16 @@ function mgPair(src, tgt) {
 const MANGA_SFX={"ドン":"쿵","ドーン":"쾅","ドカン":"쾅","バン":"탕","バーン":"쾅","ガーン":"충격","ガチャ":"철컥","カチャ":"찰칵","パチパチ":"짝짝","ドキドキ":"두근두근","ワクワク":"두근두근","キラキラ":"반짝반짝","ゴゴゴ":"쿠구구","ゴロゴロ":"데굴데굴","ザザッ":"사사삭","ザザー":"쏴아","ザーザー":"쏴아쏴아","ピカッ":"번쩍","パッ":"팟","バッ":"홱","サッ":"슥","スッ":"슥","ガタガタ":"덜덜","ブルブル":"부들부들","シーン":"고요","ニコニコ":"방긋방긋","ニヤニヤ":"히죽히죽","チラッ":"힐끗","ジーッ":"지그시","バタバタ":"허둥지둥","ペコペコ":"꾸벅꾸벅","モグモグ":"우물우물","ゴクゴク":"꿀꺽꿀꺽","クスクス":"킥킥","ゲラゲラ":"깔깔","ワンワン":"멍멍","ニャー":"야옹","ポタポタ":"똑똑","ポツポツ":"톡톡","ピンポン":"딩동","ブーン":"부웅","キーン":"끼이잉","ズキズキ":"욱신욱신","ヒュッ":"휙","ビクッ":"움찔","カチカチ":"딸깍딸깍","カシャ":"찰칵","カシャッ":"찰칵","カチッ":"딸깍","ガクッ":"털썩","ハッ":"흠칫","あっ":"앗","えっ":"엥","わっ":"와앗","ピッ":"삑","ピー":"삐","シーッ":"쉿","シッ":"쉿","フー":"후","ハアハア":"헉헉"};
 function mangaSfx(text){const t=String(text||"").normalize("NFKC").replace(/[\s!！?？、。…・]+/g,"").replace(/[\u3041-\u3096]/g,c=>String.fromCharCode(c.charCodeAt(0)+96));return MANGA_SFX[t]||MANGA_SFX[String(text||"").trim()]||"";}
 
+// The small pivot model can turn Japanese volitional "return home" into an
+// offer to escort somebody. Preserve the speech act for this narrow pattern.
+function mangaJaVolitional(text){
+  const source=String(text||"").normalize("NFKC").replace(/\s+/g,"").replace(/[。.!！]+$/u,"");
+  const match=/^(早く|そろそろ|もう|一緒に|みんなで)?(家|うち)[にへ]帰ろう(?:よ|ね)?$/u.exec(source);
+  if(!match)return "";
+  const lead=({"早く":"빨리 ","そろそろ":"슬슬 ","もう":"이제 ","一緒に":"같이 ","みんなで":"다 같이 "})[match[1]]||"";
+  return lead+"집에 돌아가자";
+}
+
 function safeBubble(b){return b&&[b.x,b.y,b.w,b.h].every(Number.isFinite)&&b.x>=0&&b.y>=0&&b.w>0&&b.h>0&&b.x+b.w<=1.001&&b.y+b.h<=1.001&&(b.kind==="effect"||b.kind==="display"?b.w<=.85&&b.h<=.38&&b.w*b.h<=.12&&String(b.text||"").length<=45:b.w<=.42&&b.h<=.25&&b.w*b.h<=.065);}
 function validKo(t){t=String(t||"");const n=(t.match(/[가-힣]/g)||[]).length,l=(t.match(/[\p{L}]/gu)||[]).length;return n>0&&n>=l*.55&&!/<unk>|�/i.test(t);}
 function sourceMangaOK(t,src){t=String(t||"").replace(/\s/g,"");if(t.length<2||t.length>140||/<unk>|�/.test(t))return false;if(src==="ja"){const n=(t.match(/[\u3040-\u30ff\u3400-\u9fff]/g)||[]).length;return n>=2&&n>=t.length*.65;}return true;}
@@ -15722,7 +15732,7 @@ async function mgTranslatePage(opts) {
     lmpMangaStatus("1/3 · 페이지 글자를 인식하는 중…");
     capOnProgress({ phase: "ocr", pct: 4, detail: "페이지 글자를 읽는 중" });
     let bubbles;
-    const draftKey=key+"::ocr-v1.3.14",draft=await mgGet(draftKey);
+    const draftKey=key+((!opts.src||opts.src==="auto"||opts.src==="ja")?"::ocr-v1.3.15-vertical":"::ocr-v1.3.14"),draft=await mgGet(draftKey);
     if(opts.bubbles)bubbles=opts.bubbles;
     else if(!opts.reocr&&draft?.bubbles?.length&&draft.requestSrc===(opts.src||"auto"))bubbles=draft.bubbles;
     else {
@@ -17176,7 +17186,7 @@ function lmpLiveOwnCues(cues,start,end,duration){
     if(!eligible.length)throw Error("읽을 수 있는 원문 말풍선이 없습니다");
     const prev=checkpoint?.key&&!checkpoint.reset?await mgGet(checkpoint.key):null;
     const {saved}=mangaPendingTexts(eligible,prev?.src===detected?prev.entries:[],validKo);
-    if(detected==="ja")for(const b of eligible){const tr=mangaSfx(b.text);if(tr&&!saved.has(String(b.text)))saved.set(String(b.text),tr);}
+    if(detected==="ja")for(const b of eligible){const tr=mangaSfx(b.text)||mangaJaVolitional(b.text);if(tr&&!saved.has(String(b.text)))saved.set(String(b.text),tr);}
     const pending=[...new Set(eligible.map(b=>String(b.text)))].filter(t=>!saved.has(t));
     const persist=async()=>{if(checkpoint?.key)await mgPut({key:checkpoint.key,src:detected,entries:[...saved]});};
     if(checkpoint?.reset||saved.size)await persist();

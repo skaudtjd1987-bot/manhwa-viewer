@@ -38,12 +38,15 @@ async function getWorker(langs) {
 
 function clusterWords(words,W,H,vertical=false){
   const cjk=/[\u3040-\u30ff\u3400-\u9fff]/g;
-  const usable=words.filter(o=>{if(mangaSfx(o.text))return false;const t=String(o.text||"").trim(), b=o.bbox||{},w=b.x1-b.x0,h=b.y1-b.y0;return t&&o.confidence>=25&&w>3&&h>3&&w<W*.4&&h<H*.23&&(!vertical||(t.match(cjk)||[]).length>=Math.max(1,Math.ceil(t.replace(/\s/g,"").length*.45)));});
+  const usable=words.filter(o=>{if(mangaSfx(o.text))return false;const t=String(o.text||"").trim(), b=o.bbox||{},w=b.x1-b.x0,h=b.y1-b.y0;return t&&o.confidence>=25&&w>3&&(h>3||(vertical&&o.confidence>=65&&h>=2&&/^[\u3400-\u9fff]$/.test(t)))&&w<W*.4&&h<H*.23&&(!vertical||(t.match(cjk)||[]).length>=Math.max(1,Math.ceil(t.replace(/\s/g,"").length*.45)));});
   const rect=g=>({x0:Math.min(...g.map(o=>o.bbox.x0)),y0:Math.min(...g.map(o=>o.bbox.y0)),x1:Math.max(...g.map(o=>o.bbox.x1)),y1:Math.max(...g.map(o=>o.bbox.y1))});
   const median=a=>{a=a.slice().sort((x,y)=>x-y);return a[Math.floor(a.length/2)]||12;};
   const char=median(usable.map(o=>vertical?o.bbox.x1-o.bbox.x0:o.bbox.y1-o.bbox.y0));
-  const maxW=W*.36,maxH=H*.22, gap=Math.max(5,Math.min(char*1.15,W*.023));
-  usable.sort((a,b)=>vertical?b.bbox.x0-a.bbox.x0||a.bbox.y0-b.bbox.y0:a.bbox.y0-b.bbox.y0||a.bbox.x0-b.bbox.x0);
+  const maxW=W*.36,maxH=H*.22, gap=Math.max(5,Math.min(char*1.15,W*.023)),columnGap=Math.max(gap,Math.min(char*1.4,H*.035));
+  const columns=new Map();
+  if(vertical)for(const o of usable){if(!o.lineId)continue;if(!columns.has(o.lineId))columns.set(o.lineId,[]);columns.get(o.lineId).push(o.bbox.x1);}
+  const columnRight=new Map([...columns].map(([id,edges])=>[id,median(edges)]));
+  usable.sort((a,b)=>vertical?(a.lineId&&a.lineId===b.lineId?a.order-b.order:(columnRight.get(b.lineId)??b.bbox.x1)-(columnRight.get(a.lineId)??a.bbox.x1)||a.bbox.y0-b.bbox.y0):a.bbox.y0-b.bbox.y0||a.bbox.x0-b.bbox.x0);
   const groups=[];
   for(const o of usable){
     const b=o.bbox;let best=null,bestD=Infinity;
@@ -52,14 +55,22 @@ function clusterWords(words,W,H,vertical=false){
       if(u.x1-u.x0>maxW||u.y1-u.y0>maxH||(u.x1-u.x0)*(u.y1-u.y0)>W*H*.055)continue;
       const dx=Math.max(0,a.x0-b.x1,b.x0-a.x1),dy=Math.max(0,a.y0-b.y1,b.y0-a.y1);
       const xov=Math.min(a.x1,b.x1)-Math.max(a.x0,b.x0),yov=Math.min(a.y1,b.y1)-Math.max(a.y0,b.y0);
-      const aligned=vertical?((xov>0&&dy<gap)||(yov>Math.min(a.y1-a.y0,b.y1-b.y0)*.35&&dx<gap)):((yov>0&&dx<gap)||(xov>Math.min(a.x1-a.x0,b.x1-b.x0)*.4&&dy<gap));
+      const aligned=vertical?((xov>0&&dy<(o.lineId && g.some(p=>p.lineId===o.lineId)?columnGap:gap))||(yov>Math.min(a.y1-a.y0,b.y1-b.y0)*.35&&dx<gap)):((yov>0&&dx<gap)||(xov>Math.min(a.x1-a.x0,b.x1-b.x0)*.4&&dy<gap));
       if(aligned&&dx+dy<bestD){best=g;bestD=dx+dy;}
     }
     if(best)best.push(o);else groups.push([o]);
   }
   return groups.map(g=>{
     const a=rect(g),pad=Math.max(2,Math.min(char*.25,10));
-    if(vertical)g.sort((a,b)=>Math.abs(a.bbox.x0-b.bbox.x0)>char*.55?b.bbox.x0-a.bbox.x0:a.bbox.y0-b.bbox.y0);
+    if(vertical && g.every(o=>o.lineId)){
+      // Tesseract emits vertical columns as distinct TSV lines. Sort columns
+      // as units, then read each one top to bottom. Pairwise x/y tolerances
+      // can cycle (A before B before C before A), scrambling valid Japanese.
+      const columns=new Map();
+      for(const o of g){if(!columns.has(o.lineId))columns.set(o.lineId,[]);columns.get(o.lineId).push(o);}
+      const right=column=>median(column.map(o=>o.bbox.x1));
+      g=[...columns.values()].sort((a,b)=>right(b)-right(a)).flatMap(column=>column.sort((a,b)=>a.order-b.order));
+    }else if(vertical)g.sort((a,b)=>b.bbox.x0-a.bbox.x0||a.bbox.y0-b.bbox.y0);
     else g.sort((a,b)=>Math.abs(a.bbox.y0-b.bbox.y0)>char*.55?a.bbox.y0-b.bbox.y0:a.bbox.x0-b.bbox.x0);
     const x=Math.max(0,a.x0-pad)/W,y=Math.max(0,a.y0-pad)/H;
     return {x,y,w:Math.min(1-x,(a.x1+pad)/W-x),h:Math.min(1-y,(a.y1+pad)/H-y),text:g.map(o=>String(o.text).trim()).join(vertical?"":" "),dir:vertical?"v":"h",confidence:g.reduce((s,o)=>s+o.confidence,0)/g.length};
@@ -84,8 +95,9 @@ function parseTsv(tsv){
     if(c.length<12||Number(c[0])!==5)continue;
     const [x,y,w,h,conf]=c.slice(6,11).map(Number),text=c.slice(11).join("\t").trim();
     if(!text||![x,y,w,h,conf].every(Number.isFinite)||w<=0||h<=0)continue;
-    const wd={text,confidence:conf,bbox:{x0:x,y0:y,x1:x+w,y1:y+h}};
-    words.push(wd);const k=c.slice(1,5).join(":");
+    const k=c.slice(1,5).join(":");
+    const wd={text,confidence:conf,lineId:k,order:words.length,bbox:{x0:x,y0:y,x1:x+w,y1:y+h}};
+    words.push(wd);
     if(!lines.has(k))lines.set(k,[]);lines.get(k).push(wd);
   }
   return {words,lines:[...lines.values()].map(a=>({text:a.map(w=>w.text).join(" "),bbox:{x0:Math.min(...a.map(w=>w.bbox.x0)),y0:Math.min(...a.map(w=>w.bbox.y0)),x1:Math.max(...a.map(w=>w.bbox.x1)),y1:Math.max(...a.map(w=>w.bbox.y1))}}))};
@@ -150,7 +162,7 @@ async function recognize(image, langs, width, height) {
     const out=await pass(w,img,ww,hh,psm,v); completed++; return out;
   }
   const w=await getWorker(langs||"eng");
-  for (const psm of vertical?[3,11,5]:[11,3]) {
+  for (const psm of vertical?[5,3,11]:[11,3]) {
     try{consider(await tryPass(w,image,W,H,psm,vertical));}catch(e){if(cancelled)throw e;lastError=e;}
     if(bestScore>=24 && best.length>=4)break;
   }

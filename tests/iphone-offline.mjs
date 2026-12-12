@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createReadStream } from "node:fs";
-import { mkdtemp, rm, stat } from "node:fs/promises";
+import { mkdtemp, readFile, rm, stat } from "node:fs/promises";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { extname, join, resolve, sep } from "node:path";
@@ -16,8 +16,9 @@ assert.ok(browser, "Choose chromium or webkit");
 const {defaultBrowserType: _unused, ...iphone} = devices["iPhone 15 Pro Max"];
 const shellOnly = process.argv.includes("--shell-only");
 const dropShellCache = process.argv.includes("--drop-shell-cache");
-const full = !shellOnly && !process.argv.includes("--ocr-only");
-const packs = shellOnly ? [] : full ? ["ocr-eng", "mt-ja-en", "mt-en-ko"] : ["ocr-eng"];
+const quality = process.argv.includes("--manga-quality");
+const full = !shellOnly && !quality && !process.argv.includes("--ocr-only");
+const packs = shellOnly ? [] : quality ? ["ocr-jpn", "mt-ja-en", "mt-en-ko"] : full ? ["ocr-eng", "mt-ja-en", "mt-en-ko"] : ["ocr-eng"];
 const profile = await mkdtemp(join(tmpdir(), "lunera-iphone-"));
 const mime = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".json": "application/json", ".wasm": "application/wasm", ".webmanifest": "application/manifest+json", ".webp": "image/webp", ".png": "image/png", ".woff2": "font/woff2" };
 const server = createServer(async (req, res) => {
@@ -201,6 +202,38 @@ try {
     await page.waitForSelector("#mangaOv .mg-b");
     await checkBubbleGeometry(page);
     console.log("PASS", browserName, "offline shell, home, update handshake, Fate draw, share");
+  } else if (quality) {
+    const png=await readFile(join(root,"tests/fixtures/vertical-bubbles.png"));
+    const rows=await page.evaluate(async png=>{
+      try {
+        const image=new Blob([new Uint8Array(png)],{type:"image/png"});
+        return (await mgAsk({type:"ocr",image,width:900,height:1460,langs:"jpn_vert"})).bubbles;
+      } finally { await mgReleaseOCR(); }
+    },[...png]);
+    const fixture=[
+      [0.74,0.10,"これが本ですか"],[0.40,0.08,"ここで待って"],
+      [0.73,0.35,"今日は休みです"],[0.40,0.35,"もう一度読んで"],
+      [0.74,0.62,"早く家に帰ろう"],[0.40,0.62,"まだ誰もいません"],
+    ];
+    const matched=fixture.map(([x,y,jp])=>{
+      const found=rows.find(b=>Math.abs(b.x+b.w/2-x)<.07 && Math.abs(b.y+b.h/2-y)<.07 &&
+        b.text.normalize("NFKC").replace(/[^\p{L}\p{N}]/gu,"")===jp);
+      return {jp,found:!!found};
+    });
+    console.log("Japanese vertical OCR", JSON.stringify(rows.map(b=>[b.text,b.confidence,b.x,b.y])));
+    assert.equal(matched.filter(r=>r.found).length,6,JSON.stringify(matched));
+    const semantic=await page.evaluate(async rows=>{
+      if(await lmpMangaRoute("ja")!=="pivot")throw Error("iPhone pivot unavailable");
+      const selected=["ここで待って","早く家に帰ろう"].map(jp=>rows.find(b=>b.text===jp));
+      const results=await mgTranslateBubbles(selected,"ja","ko");
+      const checks=["もう家へ帰ろう。","一緒にうちに帰ろう","家まで送っていく","家に帰ろうか？"].map(mangaJaVolitional);
+      return {translated:results.map(b=>b.tr),checks};
+    },rows);
+    const ko=semantic.translated;
+    console.log("Offline vertical dialogue: wait here / let's hurry home",ko);
+    assert.match(ko[0],/기다/);assert.match(ko[0],/여기|이곳/);
+    assert.match(ko[1],/빨리/);assert.match(ko[1],/집에 돌아가자/);
+    assert.deepEqual(semantic.checks,["이제 집에 돌아가자","같이 집에 돌아가자","",""]);
   } else {
     const ocr = await page.evaluate(async () => {
       const canvas = document.createElement("canvas");

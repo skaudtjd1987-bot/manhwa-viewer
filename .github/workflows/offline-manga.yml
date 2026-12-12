@@ -1,7 +1,7 @@
 name: VIEWER offline cold restart
 on:
   push:
-    branches: [lunera-viewer-engine-20261204, lunera-viewer-release, lunera-viewer-offline-dot, lunera-viewer-placement-dot]
+    branches: [lunera-viewer-engine-20261204, lunera-viewer-release, lunera-viewer-offline-dot, lunera-viewer-placement-dot, lunera-viewer-vertical-placement-dot]
     paths:
       - 'tests/iphone-offline.mjs'
       - 'tests/iphone-offline-storage.mjs'
@@ -10,6 +10,7 @@ on:
       - 'index.html'
       - 'sw.js'
       - '.github/workflows/offline-manga.yml'
+      - 'tests/fixtures/vertical-bubbles.png'
       - 'vendor/cap-worker.js'
       - 'vendor/ocr-worker.js'
   workflow_dispatch:
@@ -36,3 +37,5 @@ jobs:
       - run: node tests/iphone-offline-storage.mjs
       - run: node tests/iphone-offline.mjs --shell-only --drop-shell-cache
       - run: node tests/iphone-offline.mjs
+      - if: github.ref_name == 'lunera-viewer-vertical-placement-dot'
+        run: node tests/iphone-offline.mjs --manga-quality
