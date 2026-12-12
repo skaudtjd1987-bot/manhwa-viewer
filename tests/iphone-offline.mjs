@@ -272,13 +272,18 @@ try {
     });
     console.log("Japanese vertical OCR", JSON.stringify(rows.map(b=>[b.text,b.confidence,b.x,b.y])));
     assert.equal(matched.filter(r=>r.found).length,6,JSON.stringify(matched));
-    const ko=await page.evaluate(async()=>{
+    const semantic=await page.evaluate(async rows=>{
       if(await lmpMangaRoute("ja")!=="pivot")throw Error("iPhone pivot unavailable");
-      return lmpMangaPivot(["ここで待って","早く家に帰ろう"],"ja");
-    });
-    console.log("Japanese dialogue, expected meanings: wait here / let’s go home",ko);
+      const selected=["ここで待って","早く家に帰ろう"].map(jp=>rows.find(b=>b.text===jp));
+      const results=await mgTranslateBubbles(selected,"ja","ko");
+      const checks=["もう家へ帰ろう。","一緒にうちに帰ろう","家まで送っていく","家に帰ろうか？"].map(mangaJaVolitional);
+      return {translated:results.map(b=>b.tr),checks};
+    },rows);
+    const ko=semantic.translated;
+    console.log("Offline vertical dialogue: wait here / let's hurry home",ko);
     assert.match(ko[0],/기다/);assert.match(ko[0],/여기|이곳/);
-    assert.match(ko[1],/집/);assert.match(ko[1],/돌아|가자|가야|가는/);
+    assert.match(ko[1],/빨리/);assert.match(ko[1],/집에 돌아가자/);
+    assert.deepEqual(semantic.checks,["이제 집에 돌아가자","같이 집에 돌아가자","",""]);
   } else {
     const ocrStarted=performance.now();
     const ocr = await page.evaluate(async () => {
