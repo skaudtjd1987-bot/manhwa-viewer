@@ -91,7 +91,7 @@ async function openBubbleFixture(page) {
 }
 async function checkBubbleGeometry(page) {
   const layouts = await page.evaluate(async()=>{
-    const cases=[];
+    const cases=[],coverAlone=reader.coverAlone;
     const check=(name)=>{
       const bubble=document.querySelector("#mangaOv .mg-b");
       const img=bubble.closest(".slot").querySelector("img");
@@ -107,9 +107,9 @@ async function checkBubbleGeometry(page) {
     await renderReaderViews();check("letterboxed");
     reader.zoom=1.65;applyZoom();mgPaint();check("zoom");
     reader.fit="cover";await renderReaderViews();check("stretch");
-    reader.fit="contain";reader.spreadMode="spread";reader.rtl=true;
+    reader.fit="contain";reader.spreadMode="spread";reader.rtl=true;reader.coverAlone=false;
     await renderReaderViews();check("right-to-left");
-    reader.spreadMode="single";reader.rtl=false;
+    reader.spreadMode="single";reader.rtl=false;reader.coverAlone=coverAlone;
     await renderReaderViews();
     return cases;
   });
@@ -233,6 +233,7 @@ try {
     assert.deepEqual(await page.evaluate(()=>window.__bubbleCalls),[["X"],["ドーン"]]);
     await page.locator("#mangaOv .mg-b").first().tap();
     await editor.getByLabel("현재 번역").fill("직접 고친 대사");
+    await page.evaluate(()=>renderReaderViews()); // same page; loading a fresh record must not discard an edit
     await editor.getByRole("button",{name:"직접 고친 내용 저장"}).tap();
     await editor.waitFor({state:"detached"});
     await matchBubbleEdit(page,"직접 고친 대사");
@@ -281,9 +282,14 @@ try {
       const editor=await runBubbleEdit(page,"今日はいい天気です。");
       const reportedFailure=editor.getByRole("status").filter({hasText:"기존 번역은 그대로예요"});
       const result=await Promise.race([
-        editor.waitFor({state:"detached",timeout:540000}).then(()=>"saved"),
-        reportedFailure.waitFor({timeout:540000}).then(()=>reportedFailure.textContent()),
-      ]);
+        editor.waitFor({state:"detached",timeout:390000}).then(()=>"saved"),
+        reportedFailure.waitFor({timeout:390000}).then(()=>reportedFailure.textContent()),
+      ]).catch(async e=>{
+        console.error(await page.evaluate(()=>lmpTraceText()).catch(()=>"<no live page>"));
+        console.error(await editor.getByRole("status").textContent({timeout:1500}).catch(()=>"<no editor status>"));
+        throw e;
+      });
+      if(result!=="saved")console.error(await page.evaluate(()=>lmpTraceText()));
       assert.equal(result,"saved","the real translation must succeed: "+result);
       const actual=await page.evaluate(async()=>(await mgGet(mgKey())).bubbles[0].tr);
       assert.match(actual,/날씨|날|오늘/);

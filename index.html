@@ -15954,8 +15954,9 @@ async function mgCommitSingleBubble(base,i,original,bubble) {
 }
 function mgOpenBubbleEditor(i) {
   $("mgPop")?.remove();
-  const base=manga.rec,original=base?.bubbles?.[i],pages=reader.pages,index=reader.index;
+  const base=manga.rec,original=base?.bubbles?.[i],index=reader.index,page=reader.pages[index];
   if(!original||base.key!==mgKey())return;
+  const onPage=()=>reader.index===index&&reader.pages[index]===page&&mgKey()===base.key;
   showSheet("말풍선 한 칸 고치기",null,{custom:true,build(sheet){
     sheet.classList.add("mg-bubble-editor");
     const info=document.createElement("p");info.className="note";
@@ -15977,12 +15978,13 @@ function mgOpenBubbleEditor(i) {
       const candidate={...original,text:src.input.value.trim(),tr:tr.input.value.trim()};
       if(!candidate.text||!safeBubble(candidate)){status.textContent="원문을 비워두거나 글자 제한을 넘길 수 없어요.";return;}
       if(!translate&&(!candidate.tr||(base.tgt==="ko"&&!validKo(candidate.tr)))){status.textContent="저장할 한국어 번역을 입력해 주세요.";return;}
-      if(reader.pages!==pages||reader.index!==index||mgKey()!==base.key||manga.rec!==base){status.textContent="페이지가 바뀌었어요. 말풍선을 다시 선택해 주세요.";return;}
+      if(!onPage()){status.textContent="페이지가 바뀌었어요. 말풍선을 다시 선택해 주세요.";return;}
       const release=()=>{
         if(translate){mgReleaseMT();capHideProg();try{localStorage.removeItem("lmp-manga-inflight");}catch(_){}}
         manga.busy=false;
       };
       manga.busy=true;
+      lmpTrace("BUBBLE_EDIT_START",translate?"translate":"manual");
       retry.disabled=save.disabled=src.input.disabled=tr.input.disabled=true;
       status.textContent=translate?"이 말풍선만 번역 중… 기존 번역은 그대로 유지돼요.":"이 말풍선만 저장 중…";
       try{
@@ -15993,12 +15995,13 @@ function mgOpenBubbleEditor(i) {
           candidate.tr=result.tr;
         }
         if(!sheet.isConnected)return;
-        if(reader.pages!==pages||reader.index!==index||mgKey()!==base.key||manga.rec!==base)throw Error("페이지가 바뀌었어요. 말풍선을 다시 선택해 주세요");
+        if(!onPage())throw Error("페이지가 바뀌었어요. 말풍선을 다시 선택해 주세요");
         const saved=await mgCommitSingleBubble(base,i,original,candidate);
-        if(reader.pages===pages&&reader.index===index&&mgKey()===base.key&&manga.rec===base){manga.rec=saved;mgPaint();}
+        lmpTrace("BUBBLE_EDIT_SAVED");
+        if(onPage()&&Number(manga.rec?.updatedAt||0)<=saved.updatedAt){manga.rec=saved;mgPaint();}
         if(sheet.isConnected)closeSheet();
         toast("말풍선 한 칸을 저장했어요",1500);
-      }catch(e){status.textContent=(e.message||"처리하지 못했어요")+" · 기존 번역은 그대로예요.";}
+      }catch(e){lmpTrace("BUBBLE_EDIT_FAILED",e.name||"Error");status.textContent=(e.message||"처리하지 못했어요")+" · 기존 번역은 그대로예요.";}
       finally{
         release();
         retry.disabled=save.disabled=src.input.disabled=tr.input.disabled=false;
