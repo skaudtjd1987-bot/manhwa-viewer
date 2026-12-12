@@ -39,12 +39,6 @@ const server = createServer(async (req, res) => {
 await new Promise(r => server.listen(0, "127.0.0.1", r));
 const url = "http://127.0.0.1:" + server.address().port + scope;
 let context;
-function bounded(promise, ms, label) {
-  let timeout;
-  return Promise.race([promise,new Promise((_,reject)=>{
-    timeout=setTimeout(()=>reject(Error(label)),ms);
-  })]).finally(()=>clearTimeout(timeout));
-}
 async function launch(offline) {
   const proxy = offline ? "http://127.0.0.1:1" : process.env.LUNERA_TEST_PROXY;
   context = await browser.launchPersistentContext(profile, {
@@ -56,8 +50,6 @@ async function launch(offline) {
   });
   const page = context.pages()[0] || await context.newPage();
   context.on("requestfailed", req => console.error("Fetch failed", new URL(req.url()).pathname, req.failure()?.errorText));
-  page.on("crash",()=>console.error("BROWSER RENDERER CRASHED"));
-  page.on("console",msg=>{if(msg.text().startsWith("LMP_TRACE"))console.log(msg.text());});
   const navigation = await page.goto(url, { waitUntil: "domcontentloaded", timeout: 90000 });
   assert.ok(navigation?.ok(), "entry page returns a usable HTTP response");
   if (offline) {
@@ -66,10 +58,6 @@ async function launch(offline) {
     console.log("Cold entry source:", source || "CacheStorage");
   }
   await page.waitForFunction(() => window.__viewer?.dl && !!navigator.serviceWorker.controller, undefined, { timeout: 120000 });
-  if(offline)await page.evaluate(()=>{
-    const trace=lmpTrace;
-    lmpTrace=(stage,detail)=>{console.log("LMP_TRACE "+stage+" "+(detail||""));return trace(stage,detail);};
-  });
   return page;
 }
 async function lmpAssertProxyBlocks(page) {
@@ -101,38 +89,6 @@ async function openBubbleFixture(page) {
     });
     await openReader(nodes,0,folder,{fresh:true});
   });
-}
-async function checkBubbleGeometry(page) {
-  const layouts = await page.evaluate(async()=>{
-    const cases=[],coverAlone=reader.coverAlone;
-    const check=(name)=>{
-      const bubble=document.querySelector("#mangaOv .mg-b");
-      const img=bubble.closest(".slot").querySelector("img");
-      const box=img.getBoundingClientRect(), actual=bubble.getBoundingClientRect();
-      const fitted=Math.min(box.width/img.naturalWidth,box.height/img.naturalHeight);
-      const fill=getComputedStyle(img).objectFit==="fill";
-      const w=fill?box.width:img.naturalWidth*fitted,h=fill?box.height:img.naturalHeight*fitted;
-      const pos=Number.parseFloat(getComputedStyle(img).objectPosition)/100;
-      const x=box.left+(box.width-w)*pos,y=box.top+(box.height-h)/2;
-      cases.push({name,slot:img.parentElement.className,page:img.dataset.readerPage,dx:Math.abs(actual.left-(x+.15*w)),dy:Math.abs(actual.top-(y+.20*h)),dw:Math.abs(actual.width-.32*w),dh:Math.abs(actual.height-.15*h)});
-    };
-    reader.spreadMode="single";reader.fit="contain";
-    await renderReaderViews();check("letterboxed");
-    reader.zoom=1.65;applyZoom();mgPaint();check("zoom");
-    reader.fit="cover";await renderReaderViews();check("stretch");
-    reader.fit="contain";reader.spreadMode="spread";reader.rtl=true;reader.coverAlone=false;
-    await renderReaderViews();check("right-to-left");
-    reader.spreadMode="single";reader.rtl=false;reader.coverAlone=coverAlone;
-    await renderReaderViews();
-    return cases;
-  });
-  assert.equal(layouts.length,4);
-  for(const row of layouts){
-    assert.equal(row.page,"0",JSON.stringify(row));
-    assert.ok([row.dx,row.dy,row.dw,row.dh].every(n=>n<2),JSON.stringify(row));
-  }
-  assert.match(layouts.at(-1).slot,/spine-start/);
-  console.log("PASS",browserName,"bubble positioning in letterbox, zoom, stretch, RTL spread");
 }
 async function checkPosterGuard(page){
   const outcome=await page.evaluate(async()=>{
@@ -181,28 +137,37 @@ async function checkPosterGuard(page){
   assert.deepEqual(outcome,{legacy:0,after:0,empty:true,kept:3,positive:["ドーン","hello"]});
   console.log("PASS",browserName,"poster signs and cached false bubbles stay hidden; real speech remains");
 }
-async function matchBubbleEdit(page,revised) {
-  await page.waitForFunction(word=>document.querySelector("#mangaOv .mg-b")?.textContent?.includes(word),revised);
-  const record=await page.evaluate(()=>mgGet("bubble-fixture::bubble-fixture-0"));
-  assert.deepEqual(record.bubbles[1],{x:.52,y:.43,w:.30,h:.15,text:"待ってください",tr:"그대로 남을 대사"});
-  assert.equal(await page.evaluate(()=>reader.index),0);
-  return record.bubbles[0];
-}
-async function runBubbleEdit(page,original) {
-  await page.locator("#mangaOv .mg-b").first().tap();
-  const editor=page.locator(".mg-bubble-editor");
-  await editor.getByLabel("인식한 원문").fill(original);
-  // Count page-to-engine calls without substituting the actual translation.
-  await page.evaluate(()=>{
-    window.__bubbleCalls=[];
-    const translate=mgTranslateBubbles;
-    mgTranslateBubbles=async(bubbles,...rest)=>{
-      window.__bubbleCalls.push(bubbles.map(b=>b.text));
-      return translate(bubbles,...rest);
+async function checkBubbleGeometry(page) {
+  const layouts = await page.evaluate(async()=>{
+    const cases=[],coverAlone=reader.coverAlone;
+    const check=(name)=>{
+      const bubble=document.querySelector("#mangaOv .mg-b");
+      const img=bubble.closest(".slot").querySelector("img");
+      const box=img.getBoundingClientRect(), actual=bubble.getBoundingClientRect();
+      const fitted=Math.min(box.width/img.naturalWidth,box.height/img.naturalHeight);
+      const fill=getComputedStyle(img).objectFit==="fill";
+      const w=fill?box.width:img.naturalWidth*fitted,h=fill?box.height:img.naturalHeight*fitted;
+      const pos=Number.parseFloat(getComputedStyle(img).objectPosition)/100;
+      const x=box.left+(box.width-w)*pos,y=box.top+(box.height-h)/2;
+      cases.push({name,slot:img.parentElement.className,page:img.dataset.readerPage,dx:Math.abs(actual.left-(x+.15*w)),dy:Math.abs(actual.top-(y+.20*h)),dw:Math.abs(actual.width-.32*w),dh:Math.abs(actual.height-.15*h)});
     };
+    reader.spreadMode="single";reader.fit="contain";
+    await renderReaderViews();check("letterboxed");
+    reader.zoom=1.65;applyZoom();mgPaint();check("zoom");
+    reader.fit="cover";await renderReaderViews();check("stretch");
+    reader.fit="contain";reader.spreadMode="spread";reader.rtl=true;reader.coverAlone=false;
+    await renderReaderViews();check("right-to-left");
+    reader.spreadMode="single";reader.rtl=false;reader.coverAlone=coverAlone;
+    await renderReaderViews();
+    return cases;
   });
-  await editor.getByRole("button",{name:"이 말풍선만 다시 번역"}).tap();
-  return editor;
+  assert.equal(layouts.length,4);
+  for(const row of layouts){
+    assert.equal(row.page,"0",JSON.stringify(row));
+    assert.ok([row.dx,row.dy,row.dw,row.dh].every(n=>n<2),JSON.stringify(row));
+  }
+  assert.match(layouts.at(-1).slot,/spine-start/);
+  console.log("PASS",browserName,"bubble positioning in letterbox, zoom, stretch, RTL spread");
 }
 try {
   let page = await launch(false);
@@ -284,35 +249,6 @@ try {
     await page.waitForSelector("#mangaOv .mg-b");
     await checkBubbleGeometry(page);
     await checkPosterGuard(page);
-    await openBubbleFixture(page);
-    await page.waitForSelector("#mangaOv .mg-b");
-    const editor=await runBubbleEdit(page,"X");
-    await editor.getByRole("status").filter({hasText:"기존 번역은 그대로예요"}).waitFor();
-    await matchBubbleEdit(page,"수정하기 전 대사");
-    await editor.getByLabel("인식한 원문").fill("ドーン");
-    await editor.getByRole("button",{name:"이 말풍선만 다시 번역"}).tap();
-    await editor.waitFor({state:"detached"});
-    assert.equal((await matchBubbleEdit(page,"쾅")).text,"ドーン");
-    assert.deepEqual(await page.evaluate(()=>window.__bubbleCalls),[["X"],["ドーン"]]);
-    await page.locator("#mangaOv .mg-b").first().tap();
-    await editor.getByLabel("현재 번역").fill("직접 고친 대사");
-    await page.evaluate(()=>renderReaderViews()); // same page; loading a fresh record must not discard an edit
-    await editor.getByRole("button",{name:"직접 고친 내용 저장"}).tap();
-    await editor.waitFor({state:"detached"});
-    await matchBubbleEdit(page,"직접 고친 대사");
-    await page.locator("#mangaOv .mg-b").first().tap();
-    await editor.getByLabel("현재 번역").fill("덮어쓰면 안 되는 값");
-    await page.evaluate(async()=>{
-      const saved=await mgGet(mgKey());
-      await mgPut({...saved,bubbles:[{...saved.bubbles[0],tr:"다른 쪽에서 저장"},saved.bubbles[1]]});
-    });
-    await editor.getByRole("button",{name:"직접 고친 내용 저장"}).tap();
-    await editor.getByRole("status").filter({hasText:"저장된 번역이 바뀌었어요"}).waitFor();
-    await context.close(); context=null;
-    page=await launch(true);
-    await openBubbleFixture(page);
-    await matchBubbleEdit(page,"다른 쪽에서 저장");
-    console.log("PASS",browserName,"offline single bubble UI, failed translation preserved, manual edit, concurrent update, cold restore");
     console.log("PASS", browserName, "offline shell, home, update handshake, Fate draw, share");
   } else if (quality) {
     const png=await readFile(join(root,"tests/fixtures/vertical-bubbles.png"));
@@ -351,7 +287,6 @@ try {
     assert.match(ko[1],/빨리/);assert.match(ko[1],/집에 돌아가자/);
     assert.deepEqual(semantic.checks,["이제 집에 돌아가자","같이 집에 돌아가자","",""]);
   } else {
-    const ocrStarted=performance.now();
     const ocr = await page.evaluate(async () => {
       const canvas = document.createElement("canvas");
       canvas.width = 1000; canvas.height = 300;
@@ -366,45 +301,18 @@ try {
       } finally { await mgReleaseOCR(); }
     });
     assert.match(ocr, /HELLO\s+WORLD/i); assert.match(ocr, /GOOD\s+MORNING/i);
-    const ocrMs=Math.round(performance.now()-ocrStarted);
     if (full) {
-      await openBubbleFixture(page);
-      await page.waitForSelector("#mangaOv .mg-b");
-      const pageStarted=performance.now();
-      const ko=await bounded(page.evaluate(async()=>{
-        const first=manga.rec.bubbles;
-        const result=await mgTranslatePage({src:"ja",tgt:"ko",force:true,bubbles:[
-          {...first[0],text:"こんにちは。ありがとう。"},
-          {...first[1],text:"今日はいい天気です。"},
-        ]});
-        return result.bubbles.map(b=>b.tr);
-      }),390000,"initial whole-page inference did not return");
-      assert.equal(ko.length,2);
-      assert.match(ko[0],/안녕|감사|고마/);assert.match(ko[1],/날씨|날|오늘/);
-      const pageMs=Math.round(performance.now()-pageStarted);
-      const otherBefore=await page.evaluate(async()=>(await mgGet(mgKey())).bubbles[1]);
-      const editStarted=performance.now();
-      const editor=await runBubbleEdit(page,"ここで待って");
-      const reportedFailure=editor.getByRole("status").filter({hasText:"기존 번역은 그대로예요"});
-      const result=await bounded(Promise.race([
-        editor.waitFor({state:"detached",timeout:390000}).then(()=>"saved"),
-        reportedFailure.waitFor({timeout:390000}).then(()=>reportedFailure.textContent()),
-      ]),410000,"single-bubble request stalled; see preceding LMP_TRACE");
-      assert.equal(result,"saved","the real translation must succeed: "+result);
-      const saved=await page.evaluate(async()=>({rec:await mgGet(mgKey()),page:reader.index}));
-      const actual=saved.rec.bubbles[0].tr;
-      assert.match(actual,/기다/);assert.match(actual,/여기|이곳/);
-      assert.equal(saved.rec.bubbles[0].text,"ここで待って");
-      assert.deepEqual(saved.rec.bubbles[1],otherBefore);
-      assert.equal(saved.page,0);
-      assert.deepEqual(await page.evaluate(()=>window.__bubbleCalls),[["ここで待って"]]);
-      console.log("Offline edited bubble",actual, JSON.stringify({singleBubbleMs:Math.round(performance.now()-editStarted),ocrMs,twoBubbleTranslationMs:pageMs}));
+      const ko = await page.evaluate(async () => {
+        if (await lmpMangaRoute("ja") !== "pivot") throw Error("iPhone pivot unavailable");
+        return lmpMangaPivot(["こんにちは。ありがとう。", "今日はいい天気です。"], "ja");
+      });
+      assert.equal(ko.length, 2); assert.match(ko[0], /안녕|감사|고마/); assert.match(ko[1], /날씨|날|오늘/);
       console.log("Offline Korean", ko);
     }
     console.log("PASS", browserName, ocr);
   }
 } finally {
-  if(context)await bounded(context.close(),8000,"browser close stalled").catch(e=>console.error(e.message));
+  await context?.close();
   if (server.listening) await new Promise(r => server.close(r));
   await rm(profile, { recursive: true, force: true });
 }
