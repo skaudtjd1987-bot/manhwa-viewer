@@ -89,6 +89,38 @@ async function openBubbleFixture(page) {
     await openReader(nodes,0,folder,{fresh:true});
   });
 }
+async function checkBubbleGeometry(page) {
+  const layouts = await page.evaluate(async()=>{
+    const cases=[];
+    const check=(name)=>{
+      const bubble=document.querySelector("#mangaOv .mg-b");
+      const img=bubble.closest(".slot").querySelector("img");
+      const box=img.getBoundingClientRect(), actual=bubble.getBoundingClientRect();
+      const fitted=Math.min(box.width/img.naturalWidth,box.height/img.naturalHeight);
+      const fill=getComputedStyle(img).objectFit==="fill";
+      const w=fill?box.width:img.naturalWidth*fitted,h=fill?box.height:img.naturalHeight*fitted;
+      const pos=Number.parseFloat(getComputedStyle(img).objectPosition)/100;
+      const x=box.left+(box.width-w)*pos,y=box.top+(box.height-h)/2;
+      cases.push({name,slot:img.parentElement.className,page:img.dataset.readerPage,dx:Math.abs(actual.left-(x+.15*w)),dy:Math.abs(actual.top-(y+.20*h)),dw:Math.abs(actual.width-.32*w),dh:Math.abs(actual.height-.15*h)});
+    };
+    reader.spreadMode="single";reader.fit="contain";
+    await renderReaderViews();check("letterboxed");
+    reader.zoom=1.65;applyZoom();mgPaint();check("zoom");
+    reader.fit="cover";await renderReaderViews();check("stretch");
+    reader.fit="contain";reader.spreadMode="spread";reader.rtl=true;
+    await renderReaderViews();check("right-to-left");
+    reader.spreadMode="single";reader.rtl=false;
+    await renderReaderViews();
+    return cases;
+  });
+  assert.equal(layouts.length,4);
+  for(const row of layouts){
+    assert.equal(row.page,"0",JSON.stringify(row));
+    assert.ok([row.dx,row.dy,row.dw,row.dh].every(n=>n<2),JSON.stringify(row));
+  }
+  assert.match(layouts.at(-1).slot,/spine-start/);
+  console.log("PASS",browserName,"bubble positioning in letterbox, zoom, stretch, RTL spread");
+}
 async function matchBubbleEdit(page,revised) {
   await page.waitForFunction(word=>document.querySelector("#mangaOv .mg-b")?.textContent?.includes(word),revised);
   const record=await page.evaluate(()=>mgGet("bubble-fixture::bubble-fixture-0"));
@@ -190,6 +222,7 @@ try {
     });
     await openBubbleFixture(page);
     await page.waitForSelector("#mangaOv .mg-b");
+    await checkBubbleGeometry(page);
     const editor=await runBubbleEdit(page,"X");
     await editor.getByRole("status").filter({hasText:"기존 번역은 그대로예요"}).waitFor();
     await matchBubbleEdit(page,"수정하기 전 대사");
@@ -246,7 +279,12 @@ try {
       await page.waitForSelector("#mangaOv .mg-b");
       const editStarted=performance.now();
       const editor=await runBubbleEdit(page,"今日はいい天気です。");
-      await editor.waitFor({state:"detached",timeout:540000});
+      const reportedFailure=editor.getByRole("status").filter({hasText:"기존 번역은 그대로예요"});
+      const result=await Promise.race([
+        editor.waitFor({state:"detached",timeout:540000}).then(()=>"saved"),
+        reportedFailure.waitFor({timeout:540000}).then(()=>reportedFailure.textContent()),
+      ]);
+      assert.equal(result,"saved","the real translation must succeed: "+result);
       const actual=await page.evaluate(async()=>(await mgGet(mgKey())).bubbles[0].tr);
       assert.match(actual,/날씨|날|오늘/);
       assert.equal((await matchBubbleEdit(page,actual)).text,"今日はいい天気です。");
