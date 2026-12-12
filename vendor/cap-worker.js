@@ -579,7 +579,20 @@ self.onmessage = async (ev) => {
     if(m.type==="mangaDirect"){cancelled=false;const texts=await translateMangaDirect(m.texts||[],m.src||"ja");self.postMessage({type:"texts",texts});return;}
     if (m.type === "translateTexts") {
       cancelled = false;
-      const texts = await translateTexts(m.texts || [], resolvePair(m.pair || m.kind), m.offline!==false || self.navigator?.onLine===false);
+      const pair=resolvePair(m.pair||m.kind);
+      let texts;
+      try {
+        texts=await translateTexts(m.texts||[],pair,m.offline!==false||self.navigator?.onLine===false);
+      } finally {
+        if(m.releaseAfter && mt[pair]){
+          // Wait for native ONNX sessions to close before the app terminates
+          // this worker and creates the next pivot stage. Video is unchanged.
+          const pipeline=mt[pair];delete mt[pair];
+          prog("mt",96,"번역 ONNX 세션 정리 시작");
+          await pipeline.dispose?.();
+          prog("mt",99,"번역 ONNX 세션 정리 완료");
+        }
+      }
       self.postMessage({ type: "texts", kind: m.kind || m.pair, texts });
       return;
     }
