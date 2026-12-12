@@ -6173,7 +6173,7 @@ function applyReaderLook() {
 }
 
 /* ========== Book page curl ========== */
-const PWA_CACHE = "lmp-pwa-v1820-bubble-release-studio";
+const PWA_CACHE = "lmp-pwa-v1820-bubble-disk-studio";
 const TURN_EFFECTS = ["curl", "slide", "none"];
 
 const flip = {
@@ -14157,7 +14157,7 @@ function lmpSerialWorker(getWorker,resetWorker,finalTypes,progress,chunk,timeout
    function arm(){clearTimeout(timer);timer=setTimeout(()=>finish(Error("AI 엔진 응답 시간 초과 · 모델과 연결 상태를 확인하세요"),null,true),timeoutMs);}
    function err(e){finish(Error(e.message||"AI 엔진 로드 또는 메시지 오류 · 모델 준비를 확인하세요"),null,true);}
    let lastTrace=0,lastPhase="";
-   function on(e){const d=e.data||{};if(d.type==="progress"){arm();const phase=String(d.phase||"");const safeDetail=/^(mt|ocr|model|asr)$/.test(phase)?String(d.detail||"").replace(/https?:\/\/[^\s]+/g,"[URL]").slice(0,100):"";if(Date.now()-lastTrace>1500||phase!==lastPhase||/토큰|추론|세션|디코더|인코더/.test(safeDetail)){lmpTrace("WORKER_PROGRESS",traceId+" "+phase+" "+Math.round(Number(d.pct)||0)+"% "+safeDetail);lastTrace=Date.now();lastPhase=phase;}if(progress)progress(d);return;}if(d.type==="chunk"){arm();if(chunk)chunk(d);return;}
+   function on(e){const d=e.data||{};if(d.type==="progress"){arm();const phase=String(d.phase||"");const safeDetail=/^(mt|ocr|model|asr)$/.test(phase)?String(d.detail||"").replace(/https?:\/\/[^\s]+/g,"[URL]").slice(0,100):"";if(Date.now()-lastTrace>1500||phase!==lastPhase||/토큰|추론|세션|디코더|인코더|기기 파일 직접 읽기/.test(safeDetail)){lmpTrace("WORKER_PROGRESS",traceId+" "+phase+" "+Math.round(Number(d.pct)||0)+"% "+safeDetail);lastTrace=Date.now();lastPhase=phase;}if(progress)progress(d);return;}if(d.type==="chunk"){arm();if(chunk)chunk(d);return;}
     if(d.type==="cancelled"){finish(Error("cancelled"));return;}
     if(d.type==="error"){finish(Error(d.message||"AI 엔진 오류"));return;}
     if(finalTypes.includes(d.type))finish(null,d);

@@ -14,8 +14,36 @@ async function lmpModelFileHandle(url,create=false){
  const root=await navigator.storage.getDirectory(),dir=await root.getDirectoryHandle("lmp-model-files-v1",{create});
  return {dir,key,handle:await dir.getFileHandle(key,{create})};
 }
+let lmpMangaDiskRead=false;
+// On repeated offline translation, read the saved file directly in this
+// worker instead of handing WebKit a lazy, file-backed Blob response.
+async function lmpReadMangaFile(handle){
+ if(typeof handle.createSyncAccessHandle!=="function")return null;
+ let file;
+ const close=()=>{const current=file;file=null;try{current?.close();}catch(_){}};
+ try{
+  file=await handle.createSyncAccessHandle();
+  const size=file.getSize(),probe=new Uint8Array(1);
+  if(size<1||file.read(probe,{at:0})!==1||probe[0]!==8){close();return null;}
+  let offset=0;
+  const stream=new ReadableStream({
+   pull(controller){
+    try{
+     const bytes=new Uint8Array(Math.min(size-offset,1024*1024));
+     const count=file.read(bytes,{at:offset});
+     if(count!==bytes.length)throw Error("저장 모델 읽기 중단");
+     offset+=count;controller.enqueue(bytes);
+     if(offset===size){close();controller.close();}
+    }catch(e){close();controller.error(e);}
+   },
+   cancel(){close();}
+  },{highWaterMark:0});
+  prog("mt",1,"번역 ONNX 기기 파일 직접 읽기");
+  return new Response(stream,{headers:{"Content-Type":"application/octet-stream","Content-Length":String(size)}});
+ }catch(_){close();return null;}
+}
 async function lmpReadModelFile(url){
- try{const h=await lmpModelFileHandle(url);if(!h)return null;const f=await h.handle.getFile();if(!f.size||new Uint8Array(await f.slice(0,1).arrayBuffer())[0]!==8)return null;return new Response(f,{headers:{"Content-Type":"application/octet-stream","Content-Length":String(f.size)}});}catch(_){return null;}
+ try{const h=await lmpModelFileHandle(url);if(!h)return null;if(lmpMangaDiskRead){const direct=await lmpReadMangaFile(h.handle);if(direct)return direct;}const f=await h.handle.getFile();if(!f.size||new Uint8Array(await f.slice(0,1).arrayBuffer())[0]!==8)return null;return new Response(f,{headers:{"Content-Type":"application/octet-stream","Content-Length":String(f.size)}});}catch(_){return null;}
 }
 const lmpModelCache = {
   async match(key){
@@ -582,8 +610,10 @@ self.onmessage = async (ev) => {
       const pair=resolvePair(m.pair||m.kind);
       let texts;
       try {
+        lmpMangaDiskRead=!!m.releaseAfter;
         texts=await translateTexts(m.texts||[],pair,m.offline!==false||self.navigator?.onLine===false);
       } finally {
+        lmpMangaDiskRead=false;
         if(m.releaseAfter && mt[pair]){
           // Wait for native ONNX sessions to close before the app terminates
           // this worker and creates the next pivot stage. Video is unchanged.
