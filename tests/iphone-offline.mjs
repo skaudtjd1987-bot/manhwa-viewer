@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createReadStream } from "node:fs";
-import { mkdtemp, rm, stat } from "node:fs/promises";
+import { mkdtemp, readFile, rm, stat } from "node:fs/promises";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { extname, join, resolve, sep } from "node:path";
@@ -16,8 +16,9 @@ assert.ok(browser, "Choose chromium or webkit");
 const {defaultBrowserType: _unused, ...iphone} = devices["iPhone 15 Pro Max"];
 const shellOnly = process.argv.includes("--shell-only");
 const dropShellCache = process.argv.includes("--drop-shell-cache");
-const full = !shellOnly && !process.argv.includes("--ocr-only");
-const packs = shellOnly ? [] : full ? ["ocr-eng", "mt-ja-en", "mt-en-ko"] : ["ocr-eng"];
+const quality = process.argv.includes("--manga-quality");
+const full = !shellOnly && !quality && !process.argv.includes("--ocr-only");
+const packs = shellOnly ? [] : quality ? ["ocr-jpn", "mt-ja-en", "mt-en-ko"] : full ? ["ocr-eng", "mt-ja-en", "mt-en-ko"] : ["ocr-eng"];
 const profile = await mkdtemp(join(tmpdir(), "lunera-iphone-"));
 const mime = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".json": "application/json", ".wasm": "application/wasm", ".webmanifest": "application/manifest+json", ".webp": "image/webp", ".png": "image/png", ".woff2": "font/woff2" };
 const server = createServer(async (req, res) => {
@@ -251,6 +252,33 @@ try {
     await matchBubbleEdit(page,"다른 쪽에서 저장");
     console.log("PASS",browserName,"offline single bubble UI, failed translation preserved, manual edit, concurrent update, cold restore");
     console.log("PASS", browserName, "offline shell, home, update handshake, Fate draw, share");
+  } else if (quality) {
+    const png=await readFile(join(root,"tests/fixtures/vertical-bubbles.png"));
+    const rows=await page.evaluate(async png=>{
+      try {
+        const image=new Blob([new Uint8Array(png)],{type:"image/png"});
+        return (await mgAsk({type:"ocr",image,width:900,height:1460,langs:"jpn_vert"})).bubbles;
+      } finally { await mgReleaseOCR(); }
+    },[...png]);
+    const fixture=[
+      [0.74,0.10,"これが本ですか"],[0.40,0.08,"ここで待って"],
+      [0.73,0.35,"今日は休みです"],[0.40,0.35,"もう一度読んで"],
+      [0.74,0.62,"早く家に帰ろう"],[0.40,0.62,"まだ誰もいません"],
+    ];
+    const matched=fixture.map(([x,y,jp])=>{
+      const found=rows.find(b=>Math.abs(b.x+b.w/2-x)<.07 && Math.abs(b.y+b.h/2-y)<.07 &&
+        b.text.normalize("NFKC").replace(/[^\p{L}\p{N}]/gu,"")===jp);
+      return {jp,found:!!found};
+    });
+    console.log("Japanese vertical OCR", JSON.stringify(rows.map(b=>[b.text,b.confidence,b.x,b.y])));
+    assert.equal(matched.filter(r=>r.found).length,6,JSON.stringify(matched));
+    const ko=await page.evaluate(async()=>{
+      if(await lmpMangaRoute("ja")!=="pivot")throw Error("iPhone pivot unavailable");
+      return lmpMangaPivot(["ここで待って","早く家に帰ろう"],"ja");
+    });
+    console.log("Japanese dialogue, expected meanings: wait here / let’s go home",ko);
+    assert.match(ko[0],/기다/);assert.match(ko[0],/여기|이곳/);
+    assert.match(ko[1],/집/);assert.match(ko[1],/돌아|가자|가야|가는/);
   } else {
     const ocrStarted=performance.now();
     const ocr = await page.evaluate(async () => {
