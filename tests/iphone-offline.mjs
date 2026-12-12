@@ -70,6 +70,48 @@ async function lmpAssertProxyBlocks(page) {
   });
   assert.equal(unreachable, true, "WebKit external network is blocked, not just slow");
 }
+async function openBubbleFixture(page) {
+  return page.evaluate(async () => {
+    const canvas=document.createElement("canvas");
+    canvas.width=400;canvas.height=620;
+    const ctx=canvas.getContext("2d");
+    ctx.fillStyle="#f9f4e6";ctx.fillRect(0,0,400,620);
+    const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/png"));
+    const nodes=[0,1].map(i=>({id:"bubble-fixture-"+i,name:"page-"+i+".png",kind:"image",file:blob}));
+    const folder={id:"bubble-fixture",name:"Bubble fixture",kind:"folder",children:nodes};
+    if(!await mgGet("bubble-fixture::bubble-fixture-0"))await mgPut({
+      key:"bubble-fixture::bubble-fixture-0",index:0,src:"ja",tgt:"ko",
+      bubbles:[
+        {x:.15,y:.20,w:.32,h:.15,text:"元の文章",tr:"수정하기 전 대사"},
+        {x:.52,y:.43,w:.30,h:.15,text:"待ってください",tr:"그대로 남을 대사"},
+      ],
+    });
+    await openReader(nodes,0,folder,{fresh:true});
+  });
+}
+async function matchBubbleEdit(page,revised) {
+  await page.waitForFunction(word=>document.querySelector("#mangaOv .mg-b")?.textContent?.includes(word),revised);
+  const record=await page.evaluate(()=>mgGet("bubble-fixture::bubble-fixture-0"));
+  assert.deepEqual(record.bubbles[1],{x:.52,y:.43,w:.30,h:.15,text:"待ってください",tr:"그대로 남을 대사"});
+  assert.equal(await page.evaluate(()=>reader.index),0);
+  return record.bubbles[0];
+}
+async function runBubbleEdit(page,original) {
+  await page.locator("#mangaOv .mg-b").first().tap();
+  const editor=page.locator(".mg-bubble-editor");
+  await editor.getByLabel("인식한 원문").fill(original);
+  // Count page-to-engine calls without substituting the actual translation.
+  await page.evaluate(()=>{
+    window.__bubbleCalls=[];
+    const translate=mgTranslateBubbles;
+    mgTranslateBubbles=async(bubbles,...rest)=>{
+      window.__bubbleCalls.push(bubbles.map(b=>b.text));
+      return translate(bubbles,...rest);
+    };
+  });
+  await editor.getByRole("button",{name:"이 말풍선만 다시 번역"}).tap();
+  return editor;
+}
 try {
   let page = await launch(false);
   assert.match(await page.evaluate(async () => (await (await fetch("manifest.webmanifest")).json()).name), /LUNERA VIEWER/);
@@ -146,8 +188,37 @@ try {
     assert.deepEqual(await page.evaluate(() => window.__shareCapture), {
       title: "LUNERA VIEWER", url: "https://skaudtjd1987-bot.github.io/theclownart-studio/lunera-multiplayer/"
     });
+    await openBubbleFixture(page);
+    await page.waitForSelector("#mangaOv .mg-b");
+    const editor=await runBubbleEdit(page,"X");
+    await editor.getByRole("status").filter({hasText:"기존 번역은 그대로예요"}).waitFor();
+    await matchBubbleEdit(page,"수정하기 전 대사");
+    await editor.getByLabel("인식한 원문").fill("ドーン");
+    await editor.getByRole("button",{name:"이 말풍선만 다시 번역"}).tap();
+    await editor.waitFor({state:"detached"});
+    assert.equal((await matchBubbleEdit(page,"쾅")).text,"ドーン");
+    assert.deepEqual(await page.evaluate(()=>window.__bubbleCalls),[["X"],["ドーン"]]);
+    await page.locator("#mangaOv .mg-b").first().tap();
+    await editor.getByLabel("현재 번역").fill("직접 고친 대사");
+    await editor.getByRole("button",{name:"직접 고친 내용 저장"}).tap();
+    await editor.waitFor({state:"detached"});
+    await matchBubbleEdit(page,"직접 고친 대사");
+    await page.locator("#mangaOv .mg-b").first().tap();
+    await editor.getByLabel("현재 번역").fill("덮어쓰면 안 되는 값");
+    await page.evaluate(async()=>{
+      const saved=await mgGet(mgKey());
+      await mgPut({...saved,bubbles:[{...saved.bubbles[0],tr:"다른 쪽에서 저장"},saved.bubbles[1]]});
+    });
+    await editor.getByRole("button",{name:"직접 고친 내용 저장"}).tap();
+    await editor.getByRole("status").filter({hasText:"저장된 번역이 바뀌었어요"}).waitFor();
+    await context.close(); context=null;
+    page=await launch(true);
+    await openBubbleFixture(page);
+    await matchBubbleEdit(page,"다른 쪽에서 저장");
+    console.log("PASS",browserName,"offline single bubble UI, failed translation preserved, manual edit, concurrent update, cold restore");
     console.log("PASS", browserName, "offline shell, home, update handshake, Fate draw, share");
   } else {
+    const ocrStarted=performance.now();
     const ocr = await page.evaluate(async () => {
       const canvas = document.createElement("canvas");
       canvas.width = 1000; canvas.height = 300;
@@ -162,12 +233,25 @@ try {
       } finally { await mgReleaseOCR(); }
     });
     assert.match(ocr, /HELLO\s+WORLD/i); assert.match(ocr, /GOOD\s+MORNING/i);
+    const ocrMs=Math.round(performance.now()-ocrStarted);
     if (full) {
+      const pageStarted=performance.now();
       const ko = await page.evaluate(async () => {
         if (await lmpMangaRoute("ja") !== "pivot") throw Error("iPhone pivot unavailable");
         return lmpMangaPivot(["こんにちは。ありがとう。", "今日はいい天気です。"], "ja");
       });
       assert.equal(ko.length, 2); assert.match(ko[0], /안녕|감사|고마/); assert.match(ko[1], /날씨|날|오늘/);
+      const pageMs=Math.round(performance.now()-pageStarted);
+      await openBubbleFixture(page);
+      await page.waitForSelector("#mangaOv .mg-b");
+      const editStarted=performance.now();
+      const editor=await runBubbleEdit(page,"今日はいい天気です。");
+      await editor.waitFor({state:"detached",timeout:540000});
+      const actual=await page.evaluate(async()=>(await mgGet(mgKey())).bubbles[0].tr);
+      assert.match(actual,/날씨|날|오늘/);
+      assert.equal((await matchBubbleEdit(page,actual)).text,"今日はいい天気です。");
+      assert.deepEqual(await page.evaluate(()=>window.__bubbleCalls),[["今日はいい天気です。"]]);
+      console.log("Offline edited bubble",actual, JSON.stringify({singleBubbleMs:Math.round(performance.now()-editStarted),ocrMs,twoBubbleTranslationMs:pageMs}));
       console.log("Offline Korean", ko);
     }
     console.log("PASS", browserName, ocr);

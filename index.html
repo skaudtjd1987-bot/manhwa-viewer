@@ -2117,7 +2117,7 @@ body.v19-focus #bgmNp { opacity: 0; }
   display: flex; align-items: center;
 }
 #mgPop {
-  position: absolute; z-index: 8; min-width: 160px; max-width: 80%;
+  position: absolute; z-index: 8; min-width: 160px; max-width: 80%; pointer-events:none;
   padding: 12px 14px; border-radius: 14px;
   background: rgba(12,10,12,.94); color: var(--ivory);
   border: .5px solid var(--hair); box-shadow: 0 12px 32px rgba(0,0,0,.45);
@@ -2125,6 +2125,14 @@ body.v19-focus #bgmNp { opacity: 0; }
 }
 #mgPop.hidden { display: none; }
 #mgPop b { display: block; font-size: 11px; color: var(--text2); margin-bottom: 2px; }
+.mg-bubble-editor label { display:grid; gap:6px; margin:12px 0; color:#f2e7d3; font-weight:700; }
+.mg-bubble-editor textarea { width:100%; min-height:62px; resize:vertical; padding:10px 12px; border:1px solid #7e88a2; border-radius:12px; color:#f7f4ed; background:#141b2d; font:inherit; font-size:16px; }
+.mg-bubble-editor .mg-acts { display:flex; flex-wrap:wrap; gap:8px; }
+.mg-bubble-editor button,.mg-bubble-row { min-height:44px; }
+.mg-bubble-editor .mg-bubble-status { min-height:1.5em; }
+.mg-bubble-row { display:flex; width:100%; align-items:center; justify-content:space-between; gap:12px; margin:6px 0; padding:8px 12px; text-align:left; }
+.mg-bubble-row strong { overflow-wrap:anywhere; }
+.mg-bubble-row span { white-space:nowrap; }
 #btnMangaTr { min-width: 44px; height: 44px; min-height: 44px; }
 #btnMangaTr.on { color: var(--accent); }
 
@@ -2757,7 +2765,7 @@ button, .chip, .seg button, .lib-tab { touch-action: manipulation; }
       <div id="prefixFix" class="prefix-fix hidden"><span></span><button type="button" id="btnPrefixFix">이름 앞 날짜 빼기</button></div>
       <p class="ex-hint" id="photoHint">사진 앱에서 손가락을 밀어 여러 장을 한 번에 선택할 수 있습니다.</p>
       <div id="storageMeter" class="storage-meter"></div>
-      <div style="display:flex;align-items:center;justify-content:center;gap:8px"><img src="icons/pocket-portal-v8-180.png" width="32" height="32" alt="현재 앱 아이콘" style="border-radius:8px;flex:none"><div class="app-ver" id="appVer">LUNERA EDITION · v1.8.17</div><button type="button" class="btn-compact" id="lmpUpdateCheck" data-lmp-update-check style="min-height:44px;flex:none">업데이트 확인</button></div><p class="app-ver" style="text-align:center;margin:0" role="status" data-lmp-update-status></p>
+      <div style="display:flex;align-items:center;justify-content:center;gap:8px"><img src="icons/pocket-portal-v8-180.png" width="32" height="32" alt="현재 앱 아이콘" style="border-radius:8px;flex:none"><div class="app-ver" id="appVer">LUNERA EDITION · v1.8.18</div><button type="button" class="btn-compact" id="lmpUpdateCheck" data-lmp-update-check style="min-height:44px;flex:none">업데이트 확인</button></div><p class="app-ver" style="text-align:center;margin:0" role="status" data-lmp-update-status></p>
     </div>
     <div id="exSelectBar" class="ex-select hidden">
       <button type="button" id="btnSelectAll">전체 선택</button>
@@ -2767,7 +2775,7 @@ button, .chip, .seg button, .lib-tab { touch-action: manipulation; }
       <button type="button" id="btnCancelSelect">취소</button>
     </div>
     <div id="exScroll" class="scroll">
-      <section id="lmpAtlas" class="lmp-atlas" aria-label="루네라 미디어 스테이션"><div class="lmp-atlas-hero"><svg class="lmp-moon" viewBox="0 0 140 140" aria-hidden="true"><circle cx="70" cy="70" r="61" stroke="#a8b9df" stroke-opacity=".3" fill="none"/><circle cx="70" cy="70" r="53" stroke="#d9c48c" stroke-opacity=".6" fill="none" stroke-dasharray="1 6"/><path d="M83 20A51 51 0 1 0 119 100 43 43 0 0 1 83 20Z" fill="#e9dcb9"/><path d="M104 30v24m-12-12h24M25 19v12m-6-6h12M119 74v12m-6-6h12" stroke="#f3e6c7" stroke-width="1.5"/></svg><div><span class="lmp-kicker">THE CLOWN ARTS · ORIGINAL</span><h2>LUNERA<br>VIEWER</h2><p class="lmp-sub">POCKET EDITION</p><p class="lmp-caption">나만의 미디어 서재. 읽고, 보고, 듣고, 통역하다.</p><span class="lmp-version">v1.8.17 · POCKET EDITION</span></div></div><nav id="lmxWorkspace" class="lmx-workspace" aria-label="작업 공간"><button type="button" data-work="library" aria-pressed="true">내 서재</button><button type="button" data-work="all" aria-pressed="false">전체 도구</button></nav><section id="lmpStudioActions" class="lmp-studio-actions" aria-label="빠른 열기">
+      <section id="lmpAtlas" class="lmp-atlas" aria-label="루네라 미디어 스테이션"><div class="lmp-atlas-hero"><svg class="lmp-moon" viewBox="0 0 140 140" aria-hidden="true"><circle cx="70" cy="70" r="61" stroke="#a8b9df" stroke-opacity=".3" fill="none"/><circle cx="70" cy="70" r="53" stroke="#d9c48c" stroke-opacity=".6" fill="none" stroke-dasharray="1 6"/><path d="M83 20A51 51 0 1 0 119 100 43 43 0 0 1 83 20Z" fill="#e9dcb9"/><path d="M104 30v24m-12-12h24M25 19v12m-6-6h12M119 74v12m-6-6h12" stroke="#f3e6c7" stroke-width="1.5"/></svg><div><span class="lmp-kicker">THE CLOWN ARTS · ORIGINAL</span><h2>LUNERA<br>VIEWER</h2><p class="lmp-sub">POCKET EDITION</p><p class="lmp-caption">나만의 미디어 서재. 읽고, 보고, 듣고, 통역하다.</p><span class="lmp-version">v1.8.18 · POCKET EDITION</span></div></div><nav id="lmxWorkspace" class="lmx-workspace" aria-label="작업 공간"><button type="button" data-work="library" aria-pressed="true">내 서재</button><button type="button" data-work="all" aria-pressed="false">전체 도구</button></nav><section id="lmpStudioActions" class="lmp-studio-actions" aria-label="빠른 열기">
   <header class="lmp-studio-head"><b>빠른 열기</b><small>이 기기의 파일</small></header>
   <div class="lmp-studio-grid">
     <button type="button" data-studio-open="file"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v5h4M9 13h6M9 17h6"/></svg>파일</button>
@@ -6164,7 +6172,7 @@ function applyReaderLook() {
 }
 
 /* ========== Book page curl ========== */
-const PWA_CACHE = "lmp-pwa-v1817-resume-studio";
+const PWA_CACHE = "lmp-pwa-v1818-bubble-studio";
 const TURN_EFFECTS = ["curl", "slide", "none"];
 
 const flip = {
@@ -10120,7 +10128,7 @@ function updateReadProg() {
 }
 
 /* ===== v15: 시리즈·태그/검색, 시크릿 서재(PIN), 자동 넘김, 책갈피 메모 ===== */
-var APP_VER = "v1.8.17";
+var APP_VER = "v1.8.18";
 var META_KEY = "lmp-albummeta-v1", SECRET_KEY = "lmp-secret-v1", RECENT_KEY = "lmp-recent-v1";
 function v15Load(k, d) { try { const v = JSON.parse(localStorage.getItem(k) || "null"); return v && typeof v === "object" ? v : d; } catch (_) { return d; } }
 function v15Save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} }
@@ -15826,7 +15834,11 @@ function mgPaint() {
     el.style.height=(display?Math.min(b.h,.045):b.h)*100+"%";
     const text = manga.mode === "orig" ? (b.text || "") : (b.tr || b.text || "");
     el.textContent = manga.mode === "orig" ? "" : text;
-    el.setAttribute("aria-label",display?"효과음·큰 글자 번역":"글자 번역");
+    el.setAttribute("aria-label",(display?"효과음·큰 글자 고치기: ":"말풍선 고치기: ")+text);
+    el.addEventListener("click",e=>{
+      if(e.detail&&el.dataset.mgSkipClick){delete el.dataset.mgSkipClick;return;}
+      mgOpenBubbleEditor(i);
+    });
     const side = Math.max(24, Math.min(r.w * b.w, r.h * b.h));
     el.style.fontSize=(display?Math.max(9,Math.min(20,r.w*b.w/Math.max(2,text.length)*1.1)):Math.max(8,Math.min(28,side/Math.max(4,Math.sqrt((text||"").length)*1.8))))+"px";
     ov.appendChild(el);
@@ -15868,37 +15880,120 @@ function mgPaintSplit() {
   });
   R.appendChild(c);
 }
-var _mgPress = 0, _mgLong = false;
 function mgPointerDown(e) {
-  const t = e.target.closest && e.target.closest(".mg-b");
-  if (!t) return;
-  _mgLong = false;
-  const i = +t.dataset.i;
-  const tm = setTimeout(() => { _mgLong = true; mgShowPop(i, t); }, 420);
-  const up = () => {
+  const t=e.target.closest?.(".mg-b");
+  if(!t||!e.isPrimary||e.button!==0)return;
+  const i=Number(t.dataset.i),id=e.pointerId,x=e.clientX,y=e.clientY;
+  let long=false;
+  const tm=setTimeout(()=>{
+    if(t.isConnected){long=true;mgShowPop(i,t);}
+  },420);
+  const finish=(ev)=>{
+    if(ev.pointerId!==id)return;
     clearTimeout(tm);
-    window.removeEventListener("pointerup", up);
-    window.removeEventListener("pointercancel", up);
+    window.removeEventListener("pointerup",finish);
+    window.removeEventListener("pointercancel",finish);
+    window.removeEventListener("pointermove",move);
+    if(long||ev.type==="pointercancel"||Math.hypot(ev.clientX-x,ev.clientY-y)>12)t.dataset.mgSkipClick="1";
   };
-  window.addEventListener("pointerup", up);
-  window.addEventListener("pointercancel", up);
+  const move=ev=>{if(ev.pointerId===id&&Math.hypot(ev.clientX-x,ev.clientY-y)>12)finish(ev);};
+  delete t.dataset.mgSkipClick;
+  window.addEventListener("pointerup",finish);
+  window.addEventListener("pointercancel",finish);
+  window.addEventListener("pointermove",move);
 }
 function mgShowPop(i, anchor) {
-  const b = manga.rec && manga.rec.bubbles && manga.rec.bubbles[i];
-  if (!b) return;
-  let pop = $("mgPop");
-  if (!pop) { pop = document.createElement("div"); pop.id = "mgPop"; ($("stage") || document.body).appendChild(pop); }
-  pop.innerHTML = "<b>원문</b><div></div><b>번역</b><div></div>";
-  const divs = pop.querySelectorAll("div");
-  divs[0].textContent = b.text || "";
-  divs[1].textContent = b.tr || "";
-  pop.classList.remove("hidden");
-  const r = (anchor || $("stage")).getBoundingClientRect();
-  const st = ($("stage") || document.body).getBoundingClientRect();
-  pop.style.left = Math.max(8, r.left - st.left) + "px";
-  pop.style.top = Math.min(st.height - 80, r.bottom - st.top + 6) + "px";
-  const hide = (ev) => { if (pop.contains(ev.target)) return; pop.classList.add("hidden"); document.removeEventListener("pointerdown", hide, true); };
-  setTimeout(() => document.addEventListener("pointerdown", hide, true), 0);
+  const b=manga.rec?.bubbles?.[i];
+  if(!b)return;
+  $("mgPop")?.remove();
+  const pop=document.createElement("div");pop.id="mgPop";
+  pop.innerHTML="<b>원문</b><div></div><b>번역</b><div></div>";
+  const divs=pop.querySelectorAll("div");
+  divs[0].textContent=b.text||"";
+  divs[1].textContent=b.tr||"";
+  const stage=$("stage");stage.appendChild(pop);
+  const r=anchor.getBoundingClientRect(),st=stage.getBoundingClientRect();
+  pop.style.left=Math.max(8,Math.min(st.width-pop.offsetWidth-8,r.left-st.left))+"px";
+  pop.style.top=Math.max(8,Math.min(st.height-pop.offsetHeight-8,r.bottom-st.top+6))+"px";
+  document.addEventListener("pointerdown",()=>pop.remove(),{once:true,capture:true});
+}
+async function mgCommitSingleBubble(base,i,original,bubble) {
+  const db=await mgDb();
+  try{
+    return await new Promise((resolve,reject)=>{
+      let next,reason;
+      const tx=db.transaction(MG_STORE,"readwrite"),store=tx.objectStore(MG_STORE);
+      const request=store.get(base.key);
+      request.onsuccess=()=>{
+        const latest=request.result;
+        if(!latest||latest.updatedAt!==base.updatedAt||latest.src!==base.src||latest.tgt!==base.tgt||
+           JSON.stringify(latest.bubbles?.[i])!==JSON.stringify(original)){
+          reason=Error("저장된 번역이 바뀌었어요. 이 창을 닫고 페이지를 다시 열어 주세요.");
+          tx.abort();return;
+        }
+        const bubbles=latest.bubbles.slice();bubbles[i]=bubble;
+        next={...latest,bubbles,updatedAt:Math.max(Date.now(),Number(latest.updatedAt||0)+1)};
+        store.put(next);
+      };
+      tx.oncomplete=()=>resolve(next);
+      tx.onabort=()=>reject(reason||tx.error||Error("번역을 저장하지 못했어요"));
+    });
+  }finally{db.close();}
+}
+function mgOpenBubbleEditor(i) {
+  $("mgPop")?.remove();
+  const base=manga.rec,original=base?.bubbles?.[i],pages=reader.pages,index=reader.index;
+  if(!original||base.key!==mgKey())return;
+  showSheet("말풍선 한 칸 고치기",null,{custom:true,build(sheet){
+    sheet.classList.add("mg-bubble-editor");
+    const info=document.createElement("p");info.className="note";
+    info.textContent="인식이 틀렸다면 원문을 고치고 이 말풍선만 다시 번역하세요. 다른 말풍선은 바뀌지 않아요.";
+    const field=(label,value)=>{
+      const wrap=document.createElement("label"),input=document.createElement("textarea");
+      wrap.textContent=label;input.rows=2;input.value=value||"";wrap.append(input);return {wrap,input};
+    };
+    const src=field("인식한 원문",original.text),tr=field("현재 번역",original.tr);
+    src.input.maxLength=Math.max(String(original.text||"").length,original.kind==="effect"||original.kind==="display"?45:140);
+    const actions=document.createElement("div");actions.className="mg-acts";
+    const retry=document.createElement("button"),save=document.createElement("button");
+    retry.type=save.type="button";retry.className="primary";
+    retry.textContent="이 말풍선만 다시 번역";save.textContent="직접 고친 내용 저장";
+    const status=document.createElement("p");status.className="note mg-bubble-status";status.setAttribute("role","status");
+    actions.append(retry,save);sheet.append(info,src.wrap,tr.wrap,actions,status);
+    const run=async(translate)=>{
+      if(manga.busy){status.textContent="다른 만화 번역이 끝난 뒤 다시 시도해 주세요.";return;}
+      const candidate={...original,text:src.input.value.trim(),tr:tr.input.value.trim()};
+      if(!candidate.text||!safeBubble(candidate)){status.textContent="원문을 비워두거나 글자 제한을 넘길 수 없어요.";return;}
+      if(!translate&&(!candidate.tr||(base.tgt==="ko"&&!validKo(candidate.tr)))){status.textContent="저장할 한국어 번역을 입력해 주세요.";return;}
+      if(reader.pages!==pages||reader.index!==index||mgKey()!==base.key||manga.rec!==base){status.textContent="페이지가 바뀌었어요. 말풍선을 다시 선택해 주세요.";return;}
+      const release=()=>{
+        if(translate){mgReleaseMT();capHideProg();try{localStorage.removeItem("lmp-manga-inflight");}catch(_){}}
+        manga.busy=false;
+      };
+      manga.busy=true;
+      retry.disabled=save.disabled=src.input.disabled=tr.input.disabled=true;
+      status.textContent=translate?"이 말풍선만 번역 중… 기존 번역은 그대로 유지돼요.":"이 말풍선만 저장 중…";
+      try{
+        if(translate){
+          try{localStorage.setItem("lmp-manga-inflight","말풍선 재번역");}catch(_){}
+          const result=(await mgTranslateBubbles([candidate],base.src,base.tgt))[0];
+          if(!result?.tr||(base.tgt==="ko"&&!validKo(result.tr)))throw Error("유효한 한국어 번역을 만들지 못했어요");
+          candidate.tr=result.tr;
+        }
+        if(!sheet.isConnected)return;
+        if(reader.pages!==pages||reader.index!==index||mgKey()!==base.key||manga.rec!==base)throw Error("페이지가 바뀌었어요. 말풍선을 다시 선택해 주세요");
+        const saved=await mgCommitSingleBubble(base,i,original,candidate);
+        if(reader.pages===pages&&reader.index===index&&mgKey()===base.key&&manga.rec===base){manga.rec=saved;mgPaint();}
+        if(sheet.isConnected)closeSheet();
+        toast("말풍선 한 칸을 저장했어요",1500);
+      }catch(e){status.textContent=(e.message||"처리하지 못했어요")+" · 기존 번역은 그대로예요.";}
+      finally{
+        release();
+        retry.disabled=save.disabled=src.input.disabled=tr.input.disabled=false;
+      }
+    };
+    retry.onclick=()=>run(true);save.onclick=()=>run(false);
+  }});
 }
 function mgSetMode(mode) {
   manga.mode = mode;
@@ -15916,7 +16011,7 @@ function mgOpenSheet() {
   showSheet("만화 번역", null, { custom: true, build(body) {
     body.classList.add("mg-sheet");
     body.innerHTML = "<h3>이 페이지 · 앨범 번역</h3>"
-      + "<p class=\"note\">글자 인식과 번역은 이 기기 안에서만 이뤄져요. 손글씨·효과 글자·세로 쓰기·후리가나는 자주 틀릴 수 있어요. 말풍선을 길게 누르면 원문과 번역을 같이 보고, 아래에서 고칠 수 있어요. 거친 말과 사투리는 순화하지 않아요.</p>"
+      + "<p class=\"note\">글자 인식과 번역은 이 기기 안에서만 이뤄져요. 손글씨·효과 글자·세로 쓰기·후리가나는 자주 틀릴 수 있어요. 말풍선을 누르면 한 칸만 다시 번역할 수 있고, 길게 누르면 원문과 번역을 같이 볼 수 있어요. 거친 말과 사투리는 순화하지 않아요.</p>"
       + "<div class=\"cap-seg\" id=\"mgSrc\">"
       + "<button type=\"button\" data-s=\"auto\">언어 자동</button>"
       + "<button type=\"button\" data-s=\"ja\" class=\"on\">일본어</button>"
@@ -15999,14 +16094,18 @@ function mgRenderFix(body) {
   const box = (body || document).querySelector("#mgFix"); if (!box) return;
   const rec = manga.rec;
   if (!validMangaRecord(rec)) { box.innerHTML = "<p class='note'>아직 이 페이지에서 인식한 글자가 없어요.</p>"; return; }
-  box.innerHTML = "<h3>대사·효과음·글자 고치기</h3>" + rec.bubbles.map((b, i) => "<div class=\"ed-row\" data-i=\"" + i + "\">"
-    + "<textarea data-f=\"text\" data-i=\"" + i + "\" placeholder=\"원문\">" + String(b.text || "").replace(/</g, "&lt;") + "</textarea>"
-    + "<textarea data-f=\"tr\" data-i=\"" + i + "\" placeholder=\"번역\">" + String(b.tr || "").replace(/</g, "&lt;") + "</textarea></div>").join("")
-    + "<div class=\"mg-acts\"><button type=\"button\" id=\"btnMgSave\">저장</button></div>";
-  box.querySelectorAll("textarea").forEach((t) => t.addEventListener("input", () => { mgEditBubble(+t.dataset.i, t.dataset.f, t.value); }));
-  const sv = box.querySelector("#btnMgSave"); if (sv) sv.addEventListener("click", async () => { await mgSave(); toast("말풍선을 저장했어요", 1200); });
+  const title=document.createElement("h3");title.textContent="대사·효과음·글자 고치기";
+  box.replaceChildren(title);
+  rec.bubbles.forEach((b,i)=>{
+    const button=document.createElement("button");button.type="button";
+    button.className="mg-bubble-row";
+    const text=document.createElement("strong");text.textContent=b.tr||b.text||"";
+    const hint=document.createElement("span");hint.textContent="고치기";
+    button.append(text,hint);button.onclick=()=>mgOpenBubbleEditor(i);box.append(button);
+  });
 }
 async function mgLoadCurrent() {
+  $("mgPop")?.remove();
   const key = mgKey();
   const rec=key?await mgGet(key):null;
   if(mgKey()===key){manga.rec=validMangaRecord(rec)?rec:null;mgPaint();}
