@@ -15756,10 +15756,12 @@ function mgDialoguePixels(data,W,H,rows){
     }
     for(const [id,count] of votes){
       const c=components[id];
-      // OCR pads the glyph box; allow small spill past the balloon edge.
-      const mx=Math.max(2,Math.min(9,w*.14)),my=Math.max(2,Math.min(9,h*.14));
-      if(count<33||c.n<1.25*w*h||c.w<1.12*w||c.h<1.10*h||
-        c.x0>x+mx||c.y0>y+my||c.x1<x+w-mx-1||c.y1<y+h-my-1)continue;
+      // Vertical OCR trims and pads asymmetrically. Use pixel coverage
+      // rather than requiring each padded edge to sit inside the outline.
+      const ox=Math.min(c.x1+1,x+w)-Math.max(c.x0,x);
+      const oy=Math.min(c.y1+1,y+h)-Math.max(c.y0,y);
+      if(count<37||c.n<1.20*w*h||c.w<1.05*w||c.h<1.06*h||
+        ox<.78*w||oy<.78*h||ox*oy<.79*w*h)continue;
       // White lettering, badges and rectangular signs aren't dialogue.
       // A balloon has clipped/rounded corners rather than a solid rectangle.
       const dx=Math.max(1,Math.floor(c.w*.035)),dy=Math.max(1,Math.floor(c.h*.035));

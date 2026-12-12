@@ -332,7 +332,7 @@ try {
         b.text.normalize("NFKC").replace(/[^\p{L}\p{N}]/gu,"")===jp);
       return {jp,found:!!found};
     });
-    console.log("Japanese vertical OCR", JSON.stringify(rows.map(b=>[b.text,b.confidence,b.x,b.y])));
+    console.log("Japanese vertical OCR", JSON.stringify(rows.map(b=>[b.text,b.confidence,b.x,b.y,b.w,b.h,b.kind])));
     assert.equal(matched.filter(r=>r.found).length,6,JSON.stringify(matched));
     const semantic=await page.evaluate(async ({rows,png})=>{
       if(await lmpMangaRoute("ja")!=="pivot")throw Error("iPhone pivot unavailable");
