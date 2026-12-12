@@ -2765,7 +2765,7 @@ button, .chip, .seg button, .lib-tab { touch-action: manipulation; }
       <div id="prefixFix" class="prefix-fix hidden"><span></span><button type="button" id="btnPrefixFix">이름 앞 날짜 빼기</button></div>
       <p class="ex-hint" id="photoHint">사진 앱에서 손가락을 밀어 여러 장을 한 번에 선택할 수 있습니다.</p>
       <div id="storageMeter" class="storage-meter"></div>
-      <div style="display:flex;align-items:center;justify-content:center;gap:8px"><img src="icons/pocket-portal-v8-180.png" width="32" height="32" alt="현재 앱 아이콘" style="border-radius:8px;flex:none"><div class="app-ver" id="appVer">LUNERA EDITION · v1.8.20</div><button type="button" class="btn-compact" id="lmpUpdateCheck" data-lmp-update-check style="min-height:44px;flex:none">업데이트 확인</button></div><p class="app-ver" style="text-align:center;margin:0" role="status" data-lmp-update-status></p>
+      <div style="display:flex;align-items:center;justify-content:center;gap:8px"><img src="icons/pocket-portal-v8-180.png" width="32" height="32" alt="현재 앱 아이콘" style="border-radius:8px;flex:none"><div class="app-ver" id="appVer">LUNERA EDITION · v1.8.21</div><button type="button" class="btn-compact" id="lmpUpdateCheck" data-lmp-update-check style="min-height:44px;flex:none">업데이트 확인</button></div><p class="app-ver" style="text-align:center;margin:0" role="status" data-lmp-update-status></p>
     </div>
     <div id="exSelectBar" class="ex-select hidden">
       <button type="button" id="btnSelectAll">전체 선택</button>
@@ -2775,7 +2775,7 @@ button, .chip, .seg button, .lib-tab { touch-action: manipulation; }
       <button type="button" id="btnCancelSelect">취소</button>
     </div>
     <div id="exScroll" class="scroll">
-      <section id="lmpAtlas" class="lmp-atlas" aria-label="루네라 미디어 스테이션"><div class="lmp-atlas-hero"><svg class="lmp-moon" viewBox="0 0 140 140" aria-hidden="true"><circle cx="70" cy="70" r="61" stroke="#a8b9df" stroke-opacity=".3" fill="none"/><circle cx="70" cy="70" r="53" stroke="#d9c48c" stroke-opacity=".6" fill="none" stroke-dasharray="1 6"/><path d="M83 20A51 51 0 1 0 119 100 43 43 0 0 1 83 20Z" fill="#e9dcb9"/><path d="M104 30v24m-12-12h24M25 19v12m-6-6h12M119 74v12m-6-6h12" stroke="#f3e6c7" stroke-width="1.5"/></svg><div><span class="lmp-kicker">THE CLOWN ARTS · ORIGINAL</span><h2>LUNERA<br>VIEWER</h2><p class="lmp-sub">POCKET EDITION</p><p class="lmp-caption">나만의 미디어 서재. 읽고, 보고, 듣고, 통역하다.</p><span class="lmp-version">v1.8.20 · POCKET EDITION</span></div></div><nav id="lmxWorkspace" class="lmx-workspace" aria-label="작업 공간"><button type="button" data-work="library" aria-pressed="true">내 서재</button><button type="button" data-work="all" aria-pressed="false">전체 도구</button></nav><section id="lmpStudioActions" class="lmp-studio-actions" aria-label="빠른 열기">
+      <section id="lmpAtlas" class="lmp-atlas" aria-label="루네라 미디어 스테이션"><div class="lmp-atlas-hero"><svg class="lmp-moon" viewBox="0 0 140 140" aria-hidden="true"><circle cx="70" cy="70" r="61" stroke="#a8b9df" stroke-opacity=".3" fill="none"/><circle cx="70" cy="70" r="53" stroke="#d9c48c" stroke-opacity=".6" fill="none" stroke-dasharray="1 6"/><path d="M83 20A51 51 0 1 0 119 100 43 43 0 0 1 83 20Z" fill="#e9dcb9"/><path d="M104 30v24m-12-12h24M25 19v12m-6-6h12M119 74v12m-6-6h12" stroke="#f3e6c7" stroke-width="1.5"/></svg><div><span class="lmp-kicker">THE CLOWN ARTS · ORIGINAL</span><h2>LUNERA<br>VIEWER</h2><p class="lmp-sub">POCKET EDITION</p><p class="lmp-caption">나만의 미디어 서재. 읽고, 보고, 듣고, 통역하다.</p><span class="lmp-version">v1.8.21 · POCKET EDITION</span></div></div><nav id="lmxWorkspace" class="lmx-workspace" aria-label="작업 공간"><button type="button" data-work="library" aria-pressed="true">내 서재</button><button type="button" data-work="all" aria-pressed="false">전체 도구</button></nav><section id="lmpStudioActions" class="lmp-studio-actions" aria-label="빠른 열기">
   <header class="lmp-studio-head"><b>빠른 열기</b><small>이 기기의 파일</small></header>
   <div class="lmp-studio-grid">
     <button type="button" data-studio-open="file"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v5h4M9 13h6M9 17h6"/></svg>파일</button>
@@ -6173,7 +6173,7 @@ function applyReaderLook() {
 }
 
 /* ========== Book page curl ========== */
-const PWA_CACHE = "lmp-pwa-v1820-bubble-disk-studio";
+const PWA_CACHE = "lmp-pwa-v1821-dialogue-source-studio";
 const TURN_EFFECTS = ["curl", "slide", "none"];
 
 const flip = {
@@ -10129,7 +10129,7 @@ function updateReadProg() {
 }
 
 /* ===== v15: 시리즈·태그/검색, 시크릿 서재(PIN), 자동 넘김, 책갈피 메모 ===== */
-var APP_VER = "v1.8.20";
+var APP_VER = "v1.8.21";
 var META_KEY = "lmp-albummeta-v1", SECRET_KEY = "lmp-secret-v1", RECENT_KEY = "lmp-recent-v1";
 function v15Load(k, d) { try { const v = JSON.parse(localStorage.getItem(k) || "null"); return v && typeof v === "object" ? v : d; } catch (_) { return d; } }
 function v15Save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} }
@@ -15721,6 +15721,88 @@ function mgDetectSrc(bubbles) {
   if (/[\u3400-\u9fff]/.test(t)) return "zh";
   return "en";
 }
+// OCR finds glyphs, not speech bubbles. Classify the source pixels before
+// sending text to translation or showing an overlay on a cached page.
+function mgDialoguePixels(data,W,H,rows){
+  const labels=new Int32Array(W*H),queue=new Int32Array(W*H),components=[null];
+  for(let i=0;i<labels.length;i++){
+    const p=i*4,r=data[p],g=data[p+1],b=data[p+2];
+    if(data[p+3]>=225&&r*.213+g*.715+b*.072>=182&&Math.max(r,g,b)-Math.min(r,g,b)<=50)labels[i]=-1;
+  }
+  const push=(i,id,n)=>{if(labels[i]===-1){labels[i]=id;queue[n++]=i;}return n;};
+  for(let i=0;i<labels.length;i++){
+    if(labels[i]!==-1)continue;
+    const id=components.length;
+    let n=push(i,id,0),x0=W,y0=H,x1=0,y1=0;
+    for(let j=0;j<n;j++){
+      const pos=queue[j],x=pos%W,y=(pos/W)|0;
+      x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y);
+      if(x>0)n=push(pos-1,id,n);if(x+1<W)n=push(pos+1,id,n);
+      if(y>0)n=push(pos-W,id,n);if(y+1<H)n=push(pos+W,id,n);
+    }
+    const w=x1-x0+1,h=y1-y0+1;
+    components.push({x0,y0,x1,y1,w,h,n,plausible:x0>0&&y0>0&&x1<W-1&&y1<H-1&&w>=10&&h>=10&&n>=.54*w*h&&w*h<=W*H*.145});
+  }
+  const matches=new Set();
+  for(const b of rows){
+    if(b.kind==="display"||b.kind==="effect")continue;
+    const x=b.x*W,y=b.y*H,w=b.w*W,h=b.h*H;
+    if(w<4||h<4)continue;
+    const votes=new Map();
+    for(let j=0;j<9;j++)for(let i=0;i<9;i++){
+      const px=Math.min(W-1,Math.floor(x+w*(i+.5)/9)),py=Math.min(H-1,Math.floor(y+h*(j+.5)/9));
+      const id=labels[py*W+px],c=components[id];
+      if(c?.plausible)votes.set(id,(votes.get(id)||0)+1);
+    }
+    for(const [id,count] of votes){
+      const c=components[id];
+      const mx=Math.max(1,Math.min(3,w*.05)),my=Math.max(1,Math.min(3,h*.05));
+      if(count<33||c.n<1.25*w*h||c.w<1.12*w||c.h<1.10*h||
+        c.x0>x-mx||c.y0>y-my||c.x1<x+w+mx-1||c.y1<y+h+my-1)continue;
+      // White lettering, badges and rectangular signs aren't dialogue.
+      // A balloon has clipped/rounded corners rather than a solid rectangle.
+      const dx=Math.max(1,Math.floor(c.w*.035)),dy=Math.max(1,Math.floor(c.h*.035));
+      const corners=[[c.x0+dx,c.y0+dy],[c.x1-dx,c.y0+dy],[c.x0+dx,c.y1-dy],[c.x1-dx,c.y1-dy]];
+      if(corners.filter(([px,py])=>labels[py*W+px]!==id).length<2)continue;
+      matches.add(b);break;
+    }
+  }
+  return matches;
+}
+
+function mgDialogueFromImage(image,rows){
+  const canvas=document.createElement("canvas");
+  try{
+    const w=image.naturalWidth||image.width,h=image.naturalHeight||image.height;
+    if(!w||!h)return [];
+    const scale=Math.min(1,800/Math.max(w,h));
+    canvas.width=Math.max(1,Math.round(w*scale));canvas.height=Math.max(1,Math.round(h*scale));
+    const ctx=canvas.getContext("2d",{willReadFrequently:true});
+    ctx.drawImage(image,0,0,canvas.width,canvas.height);
+    const valid=(rows||[]).filter(safeBubble);
+    const matched=mgDialoguePixels(ctx.getImageData(0,0,canvas.width,canvas.height).data,canvas.width,canvas.height,valid);
+    return matched.size?valid.filter(b=>matched.has(b)||b.kind==="effect"||b.kind==="display"):[];
+  }catch(_){return [];}
+  finally{canvas.width=1;canvas.height=1;}
+}
+const mgDialogueLegacy=new WeakMap(),mgDialogueWaiting=new WeakSet();
+function mgVisibleBubbles(rec,img){
+  const rows=rec?.bubbles||[];
+  if(!rows.length)return [];
+  if(rec.dialoguePolicy==="image-v1"||rec.dialoguePolicy==="manual")return rows;
+  if(!img?.naturalWidth){
+    if(img&&!mgDialogueWaiting.has(img)){
+      mgDialogueWaiting.add(img);
+      img.addEventListener("load",()=>{mgDialogueWaiting.delete(img);mgPaint();},{once:true});
+    }
+    return [];
+  }
+  const url=img.currentSrc||img.src,prev=mgDialogueLegacy.get(img);
+  if(prev?.rows===rows&&prev.url===url)return prev.visible;
+  const visible=mgDialogueFromImage(img,rows);
+  mgDialogueLegacy.set(img,{url,rows,visible});
+  return visible;
+}
 async function mgTranslatePage(opts) {
   opts = opts || {};
   const index = opts.index != null ? opts.index : reader.index;
@@ -15733,14 +15815,15 @@ async function mgTranslatePage(opts) {
   try {
     if (!opts.force) {
       const hit = await mgGet(key);
-      if (hit && !hit.partial && hit.bubbles && hit.bubbles.length && hit.bubbles.every(b=>safeBubble(b)&&(hit.tgt!=="ko"||validKo(b.tr))) && !opts.reocr && hit.tgt === (opts.tgt || "ko") && (!opts.src || opts.src === "auto" || hit.src === opts.src)) {
+      if (hit?.dialoguePolicy==="image-v1" && hit.noDialogue && !opts.reocr) return hit;
+      if (hit?.dialoguePolicy && !hit.partial && hit.bubbles && hit.bubbles.length && hit.bubbles.every(b=>safeBubble(b)&&(hit.tgt!=="ko"||validKo(b.tr))) && !opts.reocr && hit.tgt === (opts.tgt || "ko") && (!opts.src || opts.src === "auto" || hit.src === opts.src)) {
         if(mgKey()===key){manga.rec=hit;manga.mode=opts.mode||manga.mode||"tr";mgPaint();}return hit;
       }
     }
     lmpMangaStatus("1/3 · 페이지 글자를 인식하는 중…");
     capOnProgress({ phase: "ocr", pct: 4, detail: "페이지 글자를 읽는 중" });
     let bubbles;
-    const draftKey=key+((!opts.src||opts.src==="auto"||opts.src==="ja")?"::ocr-v1.3.15-vertical":"::ocr-v1.3.14"),draft=await mgGet(draftKey);
+    const draftKey=key+((!opts.src||opts.src==="auto"||opts.src==="ja")?"::ocr-v1.3.16-dialogue-vertical":"::ocr-v1.3.16-dialogue"),draft=await mgGet(draftKey);
     if(opts.bubbles)bubbles=opts.bubbles;
     else if(!opts.reocr&&draft?.bubbles?.length&&draft.requestSrc===(opts.src||"auto"))bubbles=draft.bubbles;
     else {
@@ -15757,13 +15840,23 @@ async function mgTranslatePage(opts) {
         canvas.getContext("2d").drawImage(bmp,0,0,canvas.width,canvas.height);
         const image=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error("OCR 이미지 변환 실패")),"image/png"));
         const ow=canvas.width,oh=canvas.height;
-        if(bmp&&bmp.close)bmp.close();bmp=null;if(url&&url.startsWith("blob:"))URL.revokeObjectURL(url);url=null;canvas.width=1;canvas.height=1;
+        if(bmp&&bmp.close)bmp.close();bmp=null;if(url&&url.startsWith("blob:"))URL.revokeObjectURL(url);url=null;
         const r=await mgAsk({type:"ocr",image,width:ow,height:oh,langs:opts.langs||await lmpMangaOcrLangs(opts.src||"auto")});
-        bubbles=r.bubbles||[];
+        bubbles=mgDialogueFromImage(canvas,r.bubbles||[]);
       }finally{if(bmp&&bmp.close)bmp.close();if(url&&url.startsWith("blob:"))URL.revokeObjectURL(url);canvas.width=1;canvas.height=1;}
     }
     bubbles=(bubbles||[]).filter(safeBubble);
-    if(!bubbles.length)throw Error("OCR 인식 결과가 비어 있습니다. 모델 로딩 오류와는 별개입니다. 원본 해상도 또는 글자 영역을 확인해 주세요.");
+    if(!bubbles.length){
+      const rec={key,index,src:opts.src||"auto",tgt:opts.tgt||"ko",bubbles:[],dialoguePolicy:"image-v1",noDialogue:true};
+      // Keep any existing user edits on disk; pre-policy overlays are
+      // already screened at paint time and stay hidden on poster images.
+      if(!(await mgGet(key))?.bubbles?.length)await mgPut(rec);
+      if(mgKey()===key){manga.rec=rec;mgPaint();}
+      lmpMangaStatus("확인된 말풍선이 없어 원본을 그대로 표시합니다.");
+      toast("확인된 말풍선이 없어요. 원본을 그대로 표시합니다.",2200);
+      lmpTrace("NO_DIALOGUE","원본 유지");
+      return rec;
+    }
     await mgReleaseOCR();
     await mgPut({key:draftKey,bubbles,requestSrc:opts.src||"auto"});
     await new Promise(resolve=>setTimeout(resolve,600));
@@ -15774,7 +15867,7 @@ async function mgTranslatePage(opts) {
     try{localStorage.setItem("lmp-manga-inflight","번역");}catch(_){}lmpTrace("OCR_SAVED","영역 "+bubbles.length+"개 · "+src);
     const done=opts.skipMt?bubbles.map(b=>({...b,tr:b.tr||b.text})):await mgTranslateBubbles(bubbles,src,tgt,{key:draftKey+"::mt",reset:!!opts.reocr});
     const partial=!opts.skipMt&&done.length<bubbles.filter(b=>safeBubble(b)&&sourceMangaOK(b.text,src)).length;
-    const rec={key,index,name:(reader.pages[index]&&reader.pages[index].name)||"",src,tgt,bubbles:done,partial};
+    const rec={key,index,name:(reader.pages[index]&&reader.pages[index].name)||"",src,tgt,bubbles:done,partial,dialoguePolicy:opts.bubbles?"manual":"image-v1"};
     await mgPut(rec);lmpTrace("PAGE_SAVED","영역 "+done.length+"개 · "+(partial?"partial":"complete"));
     if(!partial){await mgPut({key:draftKey,bubbles:[],requestSrc:opts.src||"auto"});await mgPut({key:draftKey+"::mt",entries:[]});}
     if(mgKey()===key){manga.rec=rec;manga.mode=opts.mode||manga.mode||"tr";mgPaint();}
@@ -15839,12 +15932,13 @@ function mgPaint() {
   ov.className = "mode-" + (manga.mode || "tr");
   ov.innerHTML = "";
   const split = $("mangaSplit");
-  if (split) split.classList.toggle("hidden", manga.mode !== "split" || !rec?.bubbles || rec.key!==mgKey());
-  if (!rec?.bubbles || rec.key!==mgKey()) return;
+  const visible=rec?.key===mgKey()?new Set(mgVisibleBubbles(rec,img)):new Set();
+  if (split) split.classList.toggle("hidden", manga.mode !== "split" || !visible.size);
+  if (!visible.size) return;
   const r=mgImgRect(img); if(!r)return;
   ov.style.left = r.x + "px"; ov.style.top = r.y + "px"; ov.style.width = r.w + "px"; ov.style.height = r.h + "px";
   rec.bubbles.forEach((b, i) => {
-    if(!safeBubble(b)||(rec.tgt==="ko"&&!validKo(b.tr)))return;
+    if(!visible.has(b)||!safeBubble(b)||(rec.tgt==="ko"&&!validKo(b.tr)))return;
     const el = document.createElement("button");
     el.type = "button";
     const display=b.kind==="effect"||b.kind==="display";
@@ -15887,7 +15981,7 @@ function mgPaintSplit() {
   c.width = nw; c.height = nh;
   const ctx = c.getContext("2d");
   ctx.drawImage(r.img, 0, 0, nw, nh);
-  (manga.rec && manga.rec.bubbles || []).forEach((b) => {
+  mgVisibleBubbles(manga.rec,r.img).forEach((b) => {
     if(!safeBubble(b)||(manga.rec.tgt==="ko"&&!validKo(b.tr)))return;
     const x = b.x * nw, y = b.y * nh, w = b.w * nw, h = b.h * nh;
     const display=b.kind==="effect"||b.kind==="display",dh=Math.min(h,nh*.045);
@@ -16118,10 +16212,12 @@ function mgOpenSheet() {
 function mgRenderFix(body) {
   const box = (body || document).querySelector("#mgFix"); if (!box) return;
   const rec = manga.rec;
-  if (!validMangaRecord(rec)) { box.innerHTML = "<p class='note'>아직 이 페이지에서 인식한 글자가 없어요.</p>"; return; }
+  const visible=new Set(mgVisibleBubbles(rec,mgCurrentImage()));
+  if (!validMangaRecord(rec)||!visible.size) { box.innerHTML = "<p class='note'>확인된 말풍선이 없어요. 원본을 그대로 표시합니다.</p>"; return; }
   const title=document.createElement("h3");title.textContent="대사·효과음·글자 고치기";
   box.replaceChildren(title);
   rec.bubbles.forEach((b,i)=>{
+    if(!visible.has(b))return;
     const button=document.createElement("button");button.type="button";
     button.className="mg-bubble-row";
     const text=document.createElement("strong");text.textContent=b.tr||b.text||"";

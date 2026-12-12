@@ -93,7 +93,7 @@ async function openBubbleFixture(page) {
     const nodes=[0,1].map(i=>({id:"bubble-fixture-"+i,name:"page-"+i+".png",kind:"image",file:blob}));
     const folder={id:"bubble-fixture",name:"Bubble fixture",kind:"folder",children:nodes};
     if(!await mgGet("bubble-fixture::bubble-fixture-0"))await mgPut({
-      key:"bubble-fixture::bubble-fixture-0",index:0,src:"ja",tgt:"ko",
+      key:"bubble-fixture::bubble-fixture-0",index:0,src:"ja",tgt:"ko",dialoguePolicy:"manual",
       bubbles:[
         {x:.15,y:.20,w:.32,h:.15,text:"元の文章",tr:"수정하기 전 대사"},
         {x:.52,y:.43,w:.30,h:.15,text:"待ってください",tr:"그대로 남을 대사"},
@@ -133,6 +133,53 @@ async function checkBubbleGeometry(page) {
   }
   assert.match(layouts.at(-1).slot,/spine-start/);
   console.log("PASS",browserName,"bubble positioning in letterbox, zoom, stretch, RTL spread");
+}
+async function checkPosterGuard(page){
+  const outcome=await page.evaluate(async()=>{
+    const c=document.createElement("canvas");c.width=400;c.height=640;
+    const ctx=c.getContext("2d");
+    ctx.fillStyle="#101423";ctx.fillRect(0,0,400,640);
+    ctx.fillStyle="#ef237f";ctx.font="bold 50px sans-serif";ctx.fillText("TOKYO SPEED",18,95);
+    ctx.fillStyle="#ffffef";ctx.fillRect(245,250,110,70);
+    ctx.fillStyle="#141620";ctx.font="bold 22px sans-serif";ctx.fillText("SIGN",267,295);
+    const candidates=[
+      {x:.07,y:.085,w:.31,h:.063,text:"東京速度",tr:"아포니"},
+      {x:.66,y:.43,w:.15,h:.04,text:"案内板",tr:"엉뚱한 말"},
+      {x:.12,y:.62,w:.1,h:.07,text:"ドーン",tr:"쾅",kind:"effect"},
+    ];
+    const positive=()=>{
+      ctx.fillStyle="#fff";ctx.beginPath();ctx.ellipse(119,484,62,44,0,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle="#111";ctx.fillText("hello",98,493);
+      const dialogue={x:.235,y:.735,w:.13,h:.045,text:"hello"};
+      return mgDialogueFromImage(c,[...candidates,dialogue]).map(b=>b.text);
+    };
+    const blob=await new Promise(resolve=>c.toBlob(resolve,"image/png"));
+    const node={id:"poster-fixture-1",name:"poster.png",kind:"image",file:blob};
+    await mgPut({key:"poster-fixture::poster-fixture-1",index:0,src:"ja",tgt:"ko",bubbles:candidates});
+    await openReader([node],0,{id:"poster-fixture",name:"Poster",kind:"folder",children:[node]},{fresh:true});
+    let img;
+    for(let i=0;i<80;i++){
+      img=mgCurrentImage();if(img?.naturalWidth)break;
+      await new Promise(resolve=>setTimeout(resolve,25));
+    }
+    if(!img?.naturalWidth)throw Error("poster did not load");
+    await mgLoadCurrent();
+    const legacy=document.querySelectorAll("#mangaOv .mg-b").length;
+    const wasTranslate=mgTranslateBubbles;
+    await mgReleaseOCR();
+    try{
+      const fake=new EventTarget();
+      fake.terminate=()=>{};
+      fake.postMessage=m=>queueMicrotask(()=>fake.dispatchEvent(new MessageEvent("message",{data:{type:m.type==="ocr"?"bubbles":"error",bubbles:candidates}})));
+      manga.worker=fake;
+      mgTranslateBubbles=()=>{throw Error("Poster text reached the translation model");};
+      const actual=await mgTranslatePage({src:"ja",tgt:"ko",force:true});
+      const stored=await mgGet(mgKey());
+      return {legacy,after:document.querySelectorAll("#mangaOv .mg-b").length,empty:actual.noDialogue,kept:stored.bubbles.length,positive:positive()};
+    }finally{await mgReleaseOCR();mgTranslateBubbles=wasTranslate;}
+  });
+  assert.deepEqual(outcome,{legacy:0,after:0,empty:true,kept:3,positive:["ドーン","hello"]});
+  console.log("PASS",browserName,"poster signs and cached false bubbles stay hidden; real speech remains");
 }
 async function matchBubbleEdit(page,revised) {
   await page.waitForFunction(word=>document.querySelector("#mangaOv .mg-b")?.textContent?.includes(word),revised);
@@ -236,6 +283,9 @@ try {
     await openBubbleFixture(page);
     await page.waitForSelector("#mangaOv .mg-b");
     await checkBubbleGeometry(page);
+    await checkPosterGuard(page);
+    await openBubbleFixture(page);
+    await page.waitForSelector("#mangaOv .mg-b");
     const editor=await runBubbleEdit(page,"X");
     await editor.getByRole("status").filter({hasText:"기존 번역은 그대로예요"}).waitFor();
     await matchBubbleEdit(page,"수정하기 전 대사");
@@ -284,13 +334,17 @@ try {
     });
     console.log("Japanese vertical OCR", JSON.stringify(rows.map(b=>[b.text,b.confidence,b.x,b.y])));
     assert.equal(matched.filter(r=>r.found).length,6,JSON.stringify(matched));
-    const semantic=await page.evaluate(async rows=>{
+    const semantic=await page.evaluate(async ({rows,png})=>{
       if(await lmpMangaRoute("ja")!=="pivot")throw Error("iPhone pivot unavailable");
+      const source=await createImageBitmap(new Blob([new Uint8Array(png)],{type:"image/png"}));
+      const accepted=mgDialogueFromImage(source,rows).map(b=>b.text);
+      source.close();
       const selected=["ここで待って","早く家に帰ろう"].map(jp=>rows.find(b=>b.text===jp));
       const results=await mgTranslateBubbles(selected,"ja","ko");
       const checks=["もう家へ帰ろう。","一緒にうちに帰ろう","家まで送っていく","家に帰ろうか？"].map(mangaJaVolitional);
-      return {translated:results.map(b=>b.tr),checks};
-    },rows);
+      return {translated:results.map(b=>b.tr),checks,accepted};
+    },{rows,png:[...png]});
+    assert.equal(fixture.filter(([, ,jp])=>semantic.accepted.includes(jp)).length,6,JSON.stringify(semantic.accepted));
     const ko=semantic.translated;
     console.log("Offline vertical dialogue: wait here / let's hurry home",ko);
     assert.match(ko[0],/기다/);assert.match(ko[0],/여기|이곳/);
