@@ -1,0 +1,38 @@
+name: Native archive order and offline shell QA
+on:
+  push:
+    branches: [lunera-multiplex-archive-depth-qa-dot]
+    paths: [index.html, tests/archive-depth-ui.mjs, .github/workflows/archive-depth-qa.yml]
+permissions:
+  contents: read
+jobs:
+  archive-and-shell:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 9
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+        device:
+          - { name: iphone, version: "1.8.19", root: tested-iphone }
+          - { name: ipad, version: "2.5.15", root: "." }
+    name: archive-and-shell (${{ matrix.device.name }}, ${{ matrix.browser }})
+    env:
+      LUNERA_BROWSER: ${{ matrix.browser }}
+      LUNERA_EXPECT_VERSION: ${{ matrix.device.version }}
+      LUNERA_APP_ROOT: ${{ matrix.device.root }}
+    steps:
+      - uses: actions/checkout@v4
+      - if: matrix.device.name == 'iphone'
+        uses: actions/checkout@v4
+        with:
+          ref: aca0149a8576394c30abb1616d4a03fda8caba8c
+          path: tested-iphone
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save --no-package-lock playwright@1.56.1
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - run: node tests/archive-depth-ui.mjs
+      - run: LUNERA_PADDED_PAGE_FIXTURE=1 node tests/archive-depth-ui.mjs
+      - run: LUNERA_PADDED_PAGE_FIXTURE=1 LUNERA_OFFLINE_SHELL=1 node tests/archive-depth-ui.mjs
