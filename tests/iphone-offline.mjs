@@ -22,7 +22,7 @@ const repeat = process.argv.includes("--manga-repeat");
 const repeatSame = process.argv.includes("--manga-repeat-same");
 const fixtureOCR = process.argv.includes("--manga-fixture-ocr");
 const full = !shellOnly && !quality && !posterPolicy && !repeat && !repeatSame && !fixtureOCR && !process.argv.includes("--ocr-only");
-const packs = shellOnly ? [] : (quality || repeat || repeatSame) ? ["ocr-jpn", "mt-ja-en", "mt-en-ko"] : fixtureOCR ? ["ocr-jpn"] : full ? ["ocr-eng", "mt-ja-en", "mt-en-ko"] : ["ocr-eng"];
+const packs = shellOnly ? [] : posterPolicy ? ["ocr-eng","ocr-jpn"] : (quality || repeat || repeatSame) ? ["ocr-jpn", "mt-ja-en", "mt-en-ko"] : fixtureOCR ? ["ocr-jpn"] : full ? ["ocr-eng", "mt-ja-en", "mt-en-ko"] : ["ocr-eng"];
 const profile = await mkdtemp(join(tmpdir(), "lunera-iphone-"));
 const mime = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".json": "application/json", ".wasm": "application/wasm", ".webmanifest": "application/manifest+json", ".webp": "image/webp", ".png": "image/png", ".woff2": "font/woff2" };
 const server = createServer(async (req, res) => {
@@ -293,7 +293,11 @@ async function checkDensePosterPolicy(page) {
     x.fillStyle="#f3cfab";x.beginPath();x.ellipse(376,354,58,84,-.28,0,Math.PI*2);x.fill();
     x.fillStyle="#f8f6f1";x.fillRect(514,289,177,49);
     const put=(label,px,py,size,ink="#ffffff",kind)=>{
-      x.font="bold "+size+"px sans-serif";x.fillStyle=ink;x.fillText(label,px,py);
+      // Keep synthetic legacy OCR boxes inside the same input rules as real OCR.
+      const max=Math.min(716-px,720*((kind==="display"||kind==="effect") ? .84 : .41));
+      x.font="bold "+size+"px sans-serif";
+      if(x.measureText(label).width>max){size=Math.floor(size*max/x.measureText(label).width);x.font="bold "+size+"px sans-serif";}
+      x.fillStyle=ink;x.fillText(label,px,py);
       rows.push({x:px/720,y:(py-size)/1060,w:x.measureText(label).width/720,h:size/1060,text:label,tr:"시험 문구",kind});
     };
     put("NIGHT CIRCUIT",31,96,76,"#f0dfe9","display");
@@ -310,16 +314,20 @@ async function checkDensePosterPolicy(page) {
     window.__densePosterQA={rows,blob};
     await mgPut({key:mgKey(),index:0,src:"en",tgt:"ko",dialoguePolicy:"image-v1",bubbles:rows});
     await mgLoadCurrent();
-    return {size:rows.length,initial:document.querySelectorAll("#mangaOv .mg-b").length};
+    return {size:rows.length,valid:rows.filter(safeBubble).length,initial:document.querySelectorAll("#mangaOv .mg-b").length};
   });
-  assert.equal(setup.size,20);
+  assert.deepEqual({size:setup.size,valid:setup.valid},{size:20,valid:20},"exercise 20 valid fixture boxes so the stale-overlay check is non-vacuous");
   assert.equal(setup.initial,0,"legacy automatic overlays must be screened before painting");
-  const rawCount=await runOfflineStage("dense poster actual OCR",()=>page.evaluate(async()=>{
-    const {blob}=window.__densePosterQA;
-    try{return (await mgAsk({type:"ocr",image:blob,width:720,height:1060,langs:"eng"})).bubbles.length;}
-    finally{await mgReleaseOCR();}
+  const raw=await runOfflineStage("dense poster actual OCR",()=>page.evaluate(async()=>{
+    const {blob}=window.__densePosterQA, bitmap=await createImageBitmap(blob);
+    try{
+      const rows=(await mgAsk({type:"ocr",image:blob,width:720,height:1060,langs:"eng"})).bubbles;
+      return {raw:rows.length, safe:rows.filter(safeBubble).length, anchored:mgDialogueFromImage(bitmap,rows).length};
+    }finally{bitmap.close();await mgReleaseOCR();}
   }),90_000);
-  assert.ok(rawCount>=4,"poster must contain detectable text, not silently pass because OCR returned nothing");
+  console.log("Synthetic dense poster metrics",JSON.stringify(raw));
+  assert.ok(raw.raw>=4 && raw.safe>=4,"poster must contain detectable text, not silently pass because OCR returned nothing");
+  assert.equal(raw.anchored,0,"dense poster raw OCR must reach no anchored speech");
   await page.evaluate(()=>{
     window.__densePosterQA.realMt=mgTranslateBubbles;
     window.__densePosterQA.calls=0;
@@ -329,7 +337,8 @@ async function checkDensePosterPolicy(page) {
   await page.locator('#mgSrc button[data-s="en"]').click();
   assert.equal(await page.locator("#mgTextScope").inputValue(),"dialogue");
   await page.locator("#btnMgGo").click();
-  await page.waitForFunction(()=>!manga.busy && document.querySelector("#mgStatus")?.textContent.includes("확인된 말풍선이 없어"),undefined,{timeout:90_000});
+  const automatic=await readPosterButtonResult(page,"default");
+  assert.match(automatic.status,/확인된 말풍선이 없어/);
   const result=await page.evaluate(async()=>{
     const stored=await mgGet(mgKey());
     await mgLoadCurrent();
@@ -347,13 +356,65 @@ async function checkDensePosterPolicy(page) {
   });
   await page.locator("#mgTextScope").selectOption("all-text");
   await page.locator("#btnMgGo").click();
-  await page.waitForFunction(()=>!manga.busy&&window.__densePosterQA.explicit===20,undefined,{timeout:90_000});
+  const all=await readPosterButtonResult(page,"all-text");
+  assert.match(all.status,/^3\/3/);
+  assert.equal(all.explicit,20,"all safe OCR rows should reach the explicit-text translation route");
   const explicit=await page.evaluate(async()=>{
     mgTranslateBubbles=window.__densePosterQA.realMt;
     return (await mgGet(mgKey())).dialoguePolicy;
   });
   assert.equal(explicit,"image-all-v2","explicit all-text mode remains available");
-  console.log("PASS",browserName,"dense poster with",rawCount,"real OCR regions: zero automatic or stale overlays; explicit scope preserved");
+  console.log("PASS",browserName,"dense poster with",raw.raw,"real OCR regions: zero automatic or stale overlays; explicit scope preserved");
+}
+async function readPosterButtonResult(page, label) {
+  const snapshot=()=>page.evaluate(async()=>{
+    const stored=await mgGet(mgKey());
+    return {status:document.querySelector("#mgStatus")?.textContent||"",busy:manga.busy,
+      calls:window.__densePosterQA?.calls,explicit:window.__densePosterQA?.explicit,policy:stored?.dialoguePolicy,overlays:document.querySelectorAll("#mangaOv .mg-b").length};
+  });
+  try{
+    await page.waitForFunction(()=>{
+      const msg=document.querySelector("#mgStatus")?.textContent||"";
+      return !manga.busy&&(/^(?:3\/3|번역 실패:)/.test(msg)||msg.includes("확인된 말풍선이 없어"));
+    },undefined,{timeout:25_000});
+  }catch(e){console.log("Poster button timeout",label,JSON.stringify(await snapshot()));throw e;}
+  const state=await snapshot();console.log("Poster button settled",label,JSON.stringify(state));return state;
+}
+async function checkGenuineSpeechWithArtwork(page){
+  const fixture=await readFile(join(root,"tests/fixtures/vertical-bubbles.png"));
+  await page.evaluate(async bytes=>{
+    const b=await createImageBitmap(new Blob([new Uint8Array(bytes)],{type:"image/png"}));
+    const c=document.createElement("canvas");c.width=b.width;c.height=b.height;
+    const x=c.getContext("2d");x.drawImage(b,0,0);b.close();
+    x.fillStyle="#151728";x.fillRect(40,c.height-108,c.width-80,82);
+    x.fillStyle="#e8dfeb";x.font="bold 38px sans-serif";x.fillText("NIGHT STUDIO — ART EDITION",75,c.height-54);
+    const file=await new Promise(resolve=>c.toBlob(resolve,"image/png"));
+    const node={id:"poster-real-bubble",name:"speech-and-sign.png",kind:"image",file};
+    await openReader([node],0,{id:"poster-positive-with-sign",name:"Speech and art",kind:"folder",children:[node]},{fresh:true});
+    window.__posterPositive={realMt:mgTranslateBubbles,seen:[]};
+    // Real OCR and the real dialogue guard still execute. Stub only MT to
+    // isolate the overlay path from the separate repeated-model CI failures.
+    mgTranslateBubbles=async rows=>{
+      window.__posterPositive.seen=rows.map(b=>b.text);
+      return rows.map(b=>({...b,tr:"검사용 대사"}));
+    };
+    mgOpenSheet();
+  },[...fixture]);
+  await page.locator('#mgSrc button[data-s="ja"]').click();
+  await page.locator("#btnMgGo").click();
+  const state=await readPosterButtonResult(page,"genuine speech + sign");
+  assert.match(state.status,/^3\/3/);
+  const seen=await page.evaluate(()=>{
+    const qa=window.__posterPositive;
+    mgTranslateBubbles=qa.realMt;
+    closeSheet();
+    return {texts:qa.seen,overlays:document.querySelectorAll("#mangaOv .mg-b").length};
+  });
+  console.log("Synthetic positive actual OCR dialogue",JSON.stringify(seen));
+  assert.ok(seen.texts.some(text=>fixtureText(text)==="ここで待って"),"real vertical speech must reach translation");
+  assert.ok(!seen.texts.some(text=>/NIGHT|STUDIO|EDITION/i.test(text)),"unanchored sign must not reach translation");
+  assert.ok(seen.overlays>0,"genuine speech retains the in-reader overlay");
+  console.log("PASS",browserName,"actual button preserves a positive vertical speech bubble alongside artwork");
 }
 async function checkBubbleGeometry(page) {
   const layouts = await page.evaluate(async()=>{
@@ -488,6 +549,7 @@ try {
     await page.waitForFunction(()=>!navigator.onLine||!!navigator.serviceWorker.controller);
     await checkPosterGuard(page);
     await checkDensePosterPolicy(page);
+    await checkGenuineSpeechWithArtwork(page);
   } else if (fixtureOCR) {
     await checkSequentialFixtureOCR(page,newTrace);
   } else if (repeat || repeatSame) {
