@@ -30,7 +30,7 @@ const mime={".html":"text/html; charset=utf-8",".js":"application/javascript",".
 const offlineSmoke=process.env.LUNERA_OFFLINE_SHELL==="1";
 let serveOnline=true;
 const server=createServer(async(req,res)=>{
- if(!serveOnline){res.writeHead(503).end();return;}
+ if(!serveOnline){req.socket.destroy();return;}
  try{
   const path=new URL(req.url,"http://localhost").pathname;
   if(!path.startsWith(scope))throw Error("outside");
@@ -58,14 +58,15 @@ try{
       const shell=await page.evaluate(async()=>!!await caches.match(new URL("index.html", location.href)));
       assert.equal(shell,true,"actual SW cached the app shell");
       serveOnline=false;
-      await context.setOffline(true);
+      await assert.rejects(fetch(url,{cache:"no-store"}),"origin no longer serves any bytes");
+      if(engine!=="webkit")await context.setOffline(true);
       await page.close();
       const reopened=await context.newPage();
-      await reopened.goto(url,{waitUntil:"domcontentloaded",timeout:20000});
+      await reopened.goto(url+"?offline-reopen="+depth,{waitUntil:"domcontentloaded",timeout:20000});
       page=reopened;
       assert.match(await page.locator("#appVer").textContent(),new RegExp(expected.replace(/\./g,"\\.")));
       assert.equal(await page.evaluate(()=>!!navigator.serviceWorker.controller),true,"reopened shell controlled by service worker");
-      console.log("PASS",engine,expected,"cached app reopened in fresh page while browser and origin were offline");
+      console.log("PASS",engine,expected,"cached app reopened in fresh page with origin disconnected; browser offline emulation:",engine!=="webkit");
     }
     const outer="archive-depth-"+depth+".zip";
     await page.locator("#filePick").setInputFiles({name:outer,mimeType:"application/zip",buffer:fixture(depth)});
