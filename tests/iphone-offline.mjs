@@ -17,8 +17,9 @@ const {defaultBrowserType: _unused, ...iphone} = devices["iPhone 15 Pro Max"];
 const shellOnly = process.argv.includes("--shell-only");
 const dropShellCache = process.argv.includes("--drop-shell-cache");
 const quality = process.argv.includes("--manga-quality");
-const full = !shellOnly && !quality && !process.argv.includes("--ocr-only");
-const packs = shellOnly ? [] : quality ? ["ocr-jpn", "mt-ja-en", "mt-en-ko"] : full ? ["ocr-eng", "mt-ja-en", "mt-en-ko"] : ["ocr-eng"];
+const repeat = process.argv.includes("--manga-repeat");
+const full = !shellOnly && !quality && !repeat && !process.argv.includes("--ocr-only");
+const packs = shellOnly ? [] : (quality || repeat) ? ["ocr-jpn", "mt-ja-en", "mt-en-ko"] : full ? ["ocr-eng", "mt-ja-en", "mt-en-ko"] : ["ocr-eng"];
 const profile = await mkdtemp(join(tmpdir(), "lunera-iphone-"));
 const mime = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".json": "application/json", ".wasm": "application/wasm", ".webmanifest": "application/manifest+json", ".webp": "image/webp", ".png": "image/png", ".woff2": "font/woff2" };
 const server = createServer(async (req, res) => {
@@ -121,6 +122,79 @@ async function openBubbleFixture(page) {
     });
     await openReader(nodes,0,folder,{fresh:true});
   });
+}
+async function checkSequentialReader(page, lastTrace) {
+  const png = await readFile(join(root, "tests/fixtures/vertical-bubbles.png"));
+  await runOfflineStage("open independent vertical reader pages", () => page.evaluate(async bytes => {
+    const source = await createImageBitmap(new Blob([new Uint8Array(bytes)], {type:"image/png"}));
+    const nodes = [];
+    try {
+      // Retain the exact fixture dimensions; each page contains a different panel.
+      // This makes page/cache mix-ups observable rather than reusing identical art.
+      for (const [i, top, bottom] of [[0, .035, .235], [1, .535, .755]]) {
+        const c = document.createElement("canvas");
+        c.width = source.width; c.height = source.height;
+        const ctx = c.getContext("2d");
+        ctx.fillStyle = "#15141d"; ctx.fillRect(0,0,c.width,c.height);
+        const y=Math.floor(c.height*top), h=Math.floor(c.height*bottom)-y;
+        ctx.drawImage(source,0,y,c.width,h,0,y,c.width,h);
+        const file = await new Promise((resolve,reject)=>c.toBlob(b=>b?resolve(b):reject(Error("reader fixture did not encode")),"image/png"));
+        nodes.push({id:"sequential-page-"+i,name:"sequential-"+(i+1)+".png",kind:"image",file});
+      }
+    } finally { source.close(); }
+    const folder={id:"sequential-offline-fixture",name:"Offline sequence",kind:"folder",children:nodes};
+    window.__sequentialFixture={nodes,folder};
+    reader.spreadMode="single";reader.rtl=true;
+    await openReader(nodes,0,folder,{fresh:true});
+    await setReaderFit("screen");
+  }, [...png]), 30_000,lastTrace);
+  const expected = [
+    {page:0, original:"ここで待って", meaning:[/여기|이곳/,/기다/]},
+    {page:1, original:"まだ誰もいません", meaning:[/아직|여전히/,/아무도|아무|사람/,/없|않/]},
+  ];
+  const records=[];
+  for (const spec of expected) {
+    const state=await runOfflineStage("translate reader page "+(spec.page+1), async ()=>{
+      if(spec.page) await page.evaluate(index=>readerGoTo(index),spec.page);
+      await page.waitForFunction(index=>reader.index===index&&mgCurrentImage()?.complete&&mgCurrentImage()?.naturalWidth>0,spec.page,{timeout:20_000});
+      // Invoke the same reader control and its actual UI handler; do not inject
+      // OCR rows or substitute model responses.
+      await page.evaluate(()=>{mgOpenSheet();});
+      await page.locator("#btnMgGo").click();
+      await page.waitForFunction(()=>{
+        const status=document.querySelector("#mgStatus")?.textContent||"";
+        return !manga.busy && /^(?:3\/3|번역 실패:)|확인된 말풍선이 없어/.test(status);
+      },undefined,{timeout:350_000});
+      return page.evaluate(async ()=>{
+        const rec=await mgGet(mgKey());
+        const state={index:reader.index,fit:reader.fit,spread:reader.spreadMode,rtl:reader.rtl,pos:restoreReaderPos(),key:rec?.key,recordIndex:rec?.index,partial:rec?.partial||false,bubbles:rec?.bubbles||[]};
+        closeSheet();
+        state.overlays=[...document.querySelectorAll("#mangaOv .mg-b")].map(node=>node.textContent);
+        return state;
+      });
+    },360_000,lastTrace);
+    assert.deepEqual([state.index,state.fit,state.spread,state.rtl,state.pos,state.recordIndex],[spec.page,"screen","single",true,spec.page,spec.page]);
+    assert.equal(state.partial,false,"translations must finish before advancing");
+    const bubble=state.bubbles.find(b=>b.text.normalize("NFKC").replace(/[^\p{L}\p{N}]/gu,"")===spec.original);
+    assert.ok(bubble,"fixture speech not retained on reader page "+(spec.page+1));
+    for(const match of spec.meaning) assert.match(bubble.tr,match);
+    assert.ok(state.overlays.includes(bubble.tr),"translated bubble is visible in reader");
+    records.push({key:state.key,text:bubble.tr});
+  }
+  assert.notEqual(records[0].key,records[1].key,"pages must never share a translation key");
+  await runOfflineStage("reopen reader and revisit saved translations",async ()=>{
+    await page.evaluate(async ()=>{
+      const {nodes,folder}=window.__sequentialFixture;
+      closeReader();
+      await openReader(nodes,undefined,folder,{resume:true});
+    });
+    assert.equal(await page.evaluate(()=>reader.index),1,"reopening resumes at the last page");
+    await page.waitForFunction(txt=>[...document.querySelectorAll("#mangaOv .mg-b")].some(n=>n.textContent===txt),records[1].text,{timeout:15_000});
+    await page.evaluate(()=>readerGoTo(0));
+    await page.waitForFunction(txt=>reader.index===0&&[...document.querySelectorAll("#mangaOv .mg-b")].some(n=>n.textContent===txt),records[0].text,{timeout:15_000});
+    assert.deepEqual(await page.evaluate(keys=>Promise.all(keys.map(async key=>(await mgGet(key))?.index)),records.map(r=>r.key)),[0,1]);
+  },45_000,lastTrace);
+  console.log("PASS",browserName,"two consecutive offline reader pages, Japanese negation, distinct saved overlays and resume position");
 }
 async function checkPosterGuard(page){
   const outcome=await page.evaluate(async()=>{
@@ -240,7 +314,7 @@ try {
   // With the app server stopped, its external network is denied by the dead proxy.
   let lastOfflineTrace;
   const newTrace = () => lastOfflineTrace;
-  if (full || quality) {
+  if (full || quality || repeat) {
     page.on("console", message => {
       const prefix = "[offline-worker] ";
       const value = message.text();
@@ -298,6 +372,8 @@ try {
     await checkBubbleGeometry(page);
     await checkPosterGuard(page);
     console.log("PASS", browserName, "offline shell, home, update handshake, Fate draw, share");
+  } else if (repeat) {
+    await checkSequentialReader(page,newTrace);
   } else if (quality) {
     const png=await readFile(join(root,"tests/fixtures/vertical-bubbles.png"));
     const rows=await page.evaluate(async png=>{
