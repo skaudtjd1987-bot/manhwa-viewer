@@ -336,8 +336,7 @@ async function checkDensePosterPolicy(page) {
   });
   await page.locator('#mgSrc button[data-s="en"]').click();
   assert.equal(await page.locator("#mgTextScope").inputValue(),"dialogue");
-  await page.locator("#btnMgGo").click();
-  const automatic=await readPosterButtonResult(page,"default");
+  const automatic=await clickAndReadPosterResult(page,"default","dialogue");
   assert.match(automatic.status,/확인된 말풍선이 없어/);
   const result=await page.evaluate(async()=>{
     const stored=await mgGet(mgKey());
@@ -355,8 +354,8 @@ async function checkDensePosterPolicy(page) {
     mgTranslateBubbles=async rows=>{qa.explicit=rows.length;return rows;};
   });
   await page.locator("#mgTextScope").selectOption("all-text");
-  await page.locator("#btnMgGo").click();
-  const all=await readPosterButtonResult(page,"all-text");
+  assert.equal(await page.locator("#mgTextScope").inputValue(),"all-text","explicit scope is selected before the click");
+  const all=await clickAndReadPosterResult(page,"all-text","all-text");
   assert.match(all.status,/^3\/3/);
   assert.equal(all.explicit,20,"all safe OCR rows should reach the explicit-text translation route");
   const explicit=await page.evaluate(async()=>{
@@ -366,19 +365,42 @@ async function checkDensePosterPolicy(page) {
   assert.equal(explicit,"image-all-v2","explicit all-text mode remains available");
   console.log("PASS",browserName,"dense poster with",raw.raw,"real OCR regions: zero automatic or stale overlays; explicit scope preserved");
 }
-async function readPosterButtonResult(page, label) {
+async function clickAndReadPosterResult(page, label, expectedScope) {
+  assert.equal(await page.locator("#mgTextScope").inputValue(),expectedScope);
+  const expected=await page.evaluate(()=>{
+    // Instrument the real app function without replacing behavior. A previous
+    // terminal status is never sufficient for the next button click.
+    if(!window.__posterClickQA){
+      const real=mgTranslatePage, qa=window.__posterClickQA={starts:0,done:0,call:null};
+      mgTranslatePage=async function(opts){
+        const id=++qa.starts;
+        qa.call={scope:opts?.scope,src:opts?.src,tgt:opts?.tgt,force:opts?.force};
+        try{return await real.apply(this,arguments);}
+        finally{qa.done=id;}
+      };
+    }
+    const status=document.querySelector("#mgStatus");
+    status.textContent="QA: waiting for this click";
+    return window.__posterClickQA.starts+1;
+  });
   const snapshot=()=>page.evaluate(async()=>{
     const stored=await mgGet(mgKey());
-    return {status:document.querySelector("#mgStatus")?.textContent||"",busy:manga.busy,
+    const qa=window.__posterClickQA;
+    return {status:document.querySelector("#mgStatus")?.textContent||"",busy:manga.busy,started:qa.starts,done:qa.done,call:qa.call,
       calls:window.__densePosterQA?.calls,explicit:window.__densePosterQA?.explicit,policy:stored?.dialoguePolicy,overlays:document.querySelectorAll("#mangaOv .mg-b").length};
   });
+  await page.locator("#btnMgGo").click();
   try{
-    await page.waitForFunction(()=>{
-      const msg=document.querySelector("#mgStatus")?.textContent||"";
-      return !manga.busy&&(/^(?:3\/3|번역 실패:)/.test(msg)||msg.includes("확인된 말풍선이 없어"));
-    },undefined,{timeout:25_000});
+    await page.waitForFunction(expected=>!manga.busy&&window.__posterClickQA.done>=expected,expected,{timeout:25_000});
   }catch(e){console.log("Poster button timeout",label,JSON.stringify(await snapshot()));throw e;}
-  const state=await snapshot();console.log("Poster button settled",label,JSON.stringify(state));return state;
+  const state=await snapshot();
+  console.log("Poster button settled",label,JSON.stringify(state));
+  assert.equal(state.started,expected,"exactly one new viewer translation request must start");
+  assert.equal(state.done,expected,"the same request must finish");
+  assert.equal(state.call.scope,expectedScope,"the UI must pass the selected scope to the real handler");
+  assert.equal(state.call.force,true);
+  assert.match(state.status,/^(?:3\/3|번역 실패:)|확인된 말풍선이 없어/,"new request must report its own terminal status");
+  return state;
 }
 async function checkGenuineSpeechWithArtwork(page){
   const fixture=await readFile(join(root,"tests/fixtures/vertical-bubbles.png"));
@@ -401,8 +423,7 @@ async function checkGenuineSpeechWithArtwork(page){
     mgOpenSheet();
   },[...fixture]);
   await page.locator('#mgSrc button[data-s="ja"]').click();
-  await page.locator("#btnMgGo").click();
-  const state=await readPosterButtonResult(page,"genuine speech + sign");
+  const state=await clickAndReadPosterResult(page,"genuine speech + sign","dialogue");
   assert.match(state.status,/^3\/3/);
   const seen=await page.evaluate(()=>{
     const qa=window.__posterPositive;
