@@ -16052,6 +16052,7 @@ function mgEditBubble(i, field, text) {
   return manga.rec.bubbles[i];
 }
 async function mgSave() { if (manga.rec) return mgPut(manga.rec); }
+function mgScopeOf(body){return body?.querySelector("#mgTextScope")?.value==="all-text"?"all-text":"dialogue";}
 function mgOpenSheet() {
   showSheet("만화 번역", null, { custom: true, build(body) {
     body.classList.add("mg-sheet");
@@ -16088,11 +16089,11 @@ function mgOpenSheet() {
     body.querySelectorAll("#mgTgt button").forEach((b) => b.addEventListener("click", () => body.querySelectorAll("#mgTgt button").forEach((x) => x.classList.toggle("on", x === b))));
     body.querySelectorAll("button[data-m]").forEach((b) => b.addEventListener("click", () => { mgSetMode(b.dataset.m); body.querySelectorAll("button[data-m]").forEach((x) => x.classList.toggle("on", x === b)); }));
     body.querySelector("#btnMgGo").addEventListener("click", async () => {
-      try { await mgTranslatePage({ src: srcOf(), tgt: tgtOf(), scope:body.querySelector("#mgTextScope").value, force: true }); mgRenderFix(body); }
+      try { await mgTranslatePage({ src: srcOf(), tgt: tgtOf(), scope:mgScopeOf(body), force: true }); mgRenderFix(body); }
       catch (e) { if (String(e.message) !== "cancelled") toast("번역하지 못했어요 · " + (e.message || ""), 1800); }
     });
     body.querySelector("#btnMgAlbum").addEventListener("click", async () => {
-      try { await mgTranslateAlbum({ src: srcOf(), tgt: tgtOf(), scope:body.querySelector("#mgTextScope").value }); }
+      try { await mgTranslateAlbum({ src: srcOf(), tgt: tgtOf(), scope:mgScopeOf(body) }); }
       catch (e) { toast(e.message || "중단했어요", 1400); }
     });
     body.querySelector("#btnMgModels").addEventListener("click", () => { closeSheet(); dlOpenSheet(); });
@@ -17276,13 +17277,13 @@ function lmpLiveOwnCues(cues,start,end,duration){
         go.dataset.v21c = "1";
         const fresh = go.cloneNode(true);
         go.parentNode.replaceChild(fresh, go);
-        fresh.addEventListener("click",async()=>{fresh.disabled=true;try{await mgTranslatePage({src:srcOf(),tgt:"ko",force:true});mgRenderFix(body);}catch(e){toast(e.message||"번역 실패",2200);}finally{fresh.disabled=false;}});
+        fresh.addEventListener("click",async()=>{fresh.disabled=true;try{await mgTranslatePage({src:srcOf(),tgt:"ko",scope:mgScopeOf(body),force:true});mgRenderFix(body);}catch(e){toast(e.message||"번역 실패",2200);}finally{fresh.disabled=false;}});
       }
       if (alb && !alb.dataset.v21c) {
         alb.dataset.v21c = "1";
         const fresh = alb.cloneNode(true);
         alb.parentNode.replaceChild(fresh, alb);
-        fresh.addEventListener("click",async()=>{fresh.disabled=true;try{await mgTranslateAlbum({src:srcOf(),tgt:"ko"});mgRenderFix(body);}catch(e){toast(e.message||"번역 실패",2200);}finally{fresh.disabled=false;}});
+        fresh.addEventListener("click",async()=>{fresh.disabled=true;try{await mgTranslateAlbum({src:srcOf(),tgt:"ko",scope:mgScopeOf(body)});mgRenderFix(body);}catch(e){toast(e.message||"번역 실패",2200);}finally{fresh.disabled=false;}});
       }
     });
     return r;

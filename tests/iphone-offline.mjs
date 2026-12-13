@@ -363,6 +363,21 @@ async function checkDensePosterPolicy(page) {
     return (await mgGet(mgKey())).dialoguePolicy;
   });
   assert.equal(explicit,"image-all-v2","explicit all-text mode remains available");
+  await page.evaluate(()=>{
+    const real=mgTranslateAlbum;
+    window.__posterAlbumQA={calls:0,completed:false,record:null};
+    mgTranslateAlbum=async function(opts){
+      const qa=window.__posterAlbumQA;
+      qa.calls++;qa.record={scope:opts?.scope,src:opts?.src,tgt:opts?.tgt};
+      try{return await real.apply(this,arguments);}
+      finally{qa.completed=true;mgTranslateAlbum=real;}
+    };
+  });
+  assert.equal(await page.locator("#mgTextScope").inputValue(),"all-text");
+  await page.locator("#btnMgAlbum").click();
+  await page.waitForFunction(()=>window.__posterAlbumQA.completed,undefined,{timeout:25_000});
+  assert.deepEqual(await page.evaluate(()=>window.__posterAlbumQA),{calls:1,completed:true,record:{scope:"all-text",src:"en",tgt:"ko"}});
+  assert.equal(await page.evaluate(async()=>(await mgGet(mgKey())).dialoguePolicy),"image-all-v2","album scope must not replace a previously saved all-text record with dialogue");
   console.log("PASS",browserName,"dense poster with",raw.raw,"real OCR regions: zero automatic or stale overlays; explicit scope preserved");
 }
 async function clickAndReadPosterResult(page, label, expectedScope) {
