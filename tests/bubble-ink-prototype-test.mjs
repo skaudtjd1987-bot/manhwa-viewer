@@ -6,8 +6,12 @@ const source=await readFile(new URL("./bubble-ink-prototype.mjs",import.meta.url
 const browser=await ({chromium,webkit}[name]).launch();
 try{
  const page=await browser.newPage({offline:true});
- const result=await page.evaluate(async src=>{
-   const module=await import(URL.createObjectURL(new Blob([src],{type:"text/javascript"})));
+ // Inject only this repository-owned QA module. WebKit rejects a dynamic
+ // blob-module import while forced offline; inline evaluation keeps the
+ // network disabled and tests the identical application-independent code.
+ await page.addScriptTag({content:"(()=>{\n"+source.replace(/^export function /gm,"function ")+"\nglobalThis.__inkQA={imageInkSampler,styleExistingOverlay};})()"});
+ const result=await page.evaluate(()=>{
+   const module=globalThis.__inkQA;
    const raster=document.createElement("canvas");raster.width=360;raster.height=180;
    const c=raster.getContext("2d");c.fillStyle="#1a1630";c.fillRect(0,0,360,180);
    c.fillStyle="#fafafa";c.fillRect(12,12,150,100);c.fillRect(188,12,150,100);
@@ -32,7 +36,7 @@ try{
    const boldCSS=getComputedStyle(element).fontWeight;
    return {reads,normal,normalCSS,bold,boldCSS,fallback,noOverlay,unconfirmed:unconfirmed.textContent,
            text:element.textContent, font:getComputedStyle(element).fontFamily};
- },source);
+ });
  assert.equal(result.reads,1);
  assert.equal(result.normal.weight,400);
  assert.equal(result.bold.weight,700);
