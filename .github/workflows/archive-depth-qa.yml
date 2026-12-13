@@ -1,0 +1,38 @@
+name: Archive depth and page order QA
+on:
+  push:
+    branches: [lunera-viewer-archive-depth-qa-dot]
+    paths: [index.html, tests/archive-depth-ui.mjs, .github/workflows/archive-depth-qa.yml]
+permissions:
+  contents: read
+jobs:
+  depth-and-order:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+        device:
+          - { name: iphone, version: "1.8.19" }
+          - { name: ipad, version: "2.5.15" }
+    name: depth-and-order (${{ matrix.device.name }}, ${{ matrix.browser }})
+    env:
+      LUNERA_BROWSER: ${{ matrix.browser }}
+      LUNERA_EXPECT_VERSION: ${{ matrix.device.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - if: matrix.device.name == 'ipad'
+        uses: actions/checkout@v4
+        with:
+          ref: 00cb7dc018be82b67b9e0a1f3c47dca92317fb4c
+          path: tested-ipad
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save --no-package-lock playwright@1.56.1
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - if: matrix.device.name == 'iphone'
+        run: node tests/archive-depth-ui.mjs
+      - if: matrix.device.name == 'ipad'
+        run: LUNERA_APP_ROOT=tested-ipad node tests/archive-depth-ui.mjs

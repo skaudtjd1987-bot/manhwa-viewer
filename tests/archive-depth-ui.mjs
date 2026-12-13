@@ -1,0 +1,68 @@
+import assert from "node:assert/strict";
+import {readFile} from "node:fs/promises";
+import {createServer} from "node:http";
+import {resolve,extname,sep} from "node:path";
+import {deflateSync} from "node:zlib";
+import {chromium,webkit,devices} from "playwright";
+
+const crc32=b=>{let c=0xffffffff;for(const v of b){c^=v;for(let k=0;k<8;k++)c=(c>>>1)^((c&1)?0xedb88320:0);}return (c^0xffffffff)>>>0;};
+function zip(entries){
+ let off=0, chunks=[],central=[];
+ for(const [n,b] of entries){const name=Buffer.from(n),body=Buffer.from(b),h=Buffer.alloc(30),c=Buffer.alloc(46),crc=crc32(body);
+ h.writeUInt32LE(0x04034b50);h.writeUInt16LE(20,4);h.writeUInt16LE(0x800,6);h.writeUInt32LE(crc,14);h.writeUInt32LE(body.length,18);h.writeUInt32LE(body.length,22);h.writeUInt16LE(name.length,26);
+ c.writeUInt32LE(0x02014b50);c.writeUInt16LE(20,4);c.writeUInt16LE(20,6);c.writeUInt16LE(0x800,8);c.writeUInt32LE(crc,16);c.writeUInt32LE(body.length,20);c.writeUInt32LE(body.length,24);c.writeUInt16LE(name.length,28);c.writeUInt32LE(off,42);
+ chunks.push(h,name,body);central.push(c,name);off+=h.length+name.length+body.length;}
+ const list=Buffer.concat(central),e=Buffer.alloc(22);e.writeUInt32LE(0x06054b50);e.writeUInt16LE(entries.length,8);e.writeUInt16LE(entries.length,10);e.writeUInt32LE(list.length,12);e.writeUInt32LE(off,16);
+ return Buffer.concat([...chunks,list,e]);
+}
+function pngChunk(type,body){const n=Buffer.alloc(4),tail=Buffer.alloc(4),data=Buffer.concat([Buffer.from(type),body]);n.writeUInt32BE(body.length);tail.writeUInt32BE(crc32(data));return Buffer.concat([n,data,tail]);}
+const header=Buffer.alloc(13);header.writeUInt32BE(1,0);header.writeUInt32BE(1,4);header[8]=8;header[9]=6;
+const png=Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),pngChunk("IHDR",header),pngChunk("IDAT",deflateSync(Buffer.from([0,200,20,90,255]))),pngChunk("IEND",Buffer.alloc(0))]);
+function fixture(depth){let sub=zip(["10","2","1"].map(n=>["pages/"+n+".png",png]));for(let i=depth-1;i>=1;i--)sub=zip([["volume/depth-"+(i+1)+(i%2?".cbz":".zip"),sub]]);return sub;}
+
+const root=resolve(process.env.LUNERA_APP_ROOT||".");
+const engine=process.env.LUNERA_BROWSER||"chromium";
+const expected=process.env.LUNERA_EXPECT_VERSION||"1.8.19";
+const scope="/studio/reader/";
+const mime={".html":"text/html; charset=utf-8",".js":"application/javascript",".json":"application/json",".png":"image/png",".webmanifest":"application/manifest+json"};
+const server=createServer(async(req,res)=>{
+ try{
+  const path=new URL(req.url,"http://localhost").pathname;
+  if(!path.startsWith(scope))throw Error("outside");
+  const file=resolve(root,decodeURIComponent(path.slice(scope.length))||"index.html");
+  if(!file.startsWith(root+sep))throw Error("outside");
+  const bytes=await readFile(file);res.writeHead(200,{"Content-Type":mime[extname(file)]||"application/octet-stream","Content-Length":bytes.length});
+  res.end(req.method==="HEAD"?undefined:bytes);
+ }catch(_){res.writeHead(404).end();}
+});
+await new Promise(r=>server.listen(0,"127.0.0.1",r));
+const base="http://127.0.0.1:"+server.address().port, url=base+scope;
+const browser=await ({chromium,webkit}[engine]).launch({executablePath:process.env.LUNERA_BROWSER_PATH||undefined});
+try{
+ for(const depth of [3,4]){
+  const {defaultBrowserType:_,...device}=devices[expected.startsWith("2.")?"iPad Pro 11":"iPhone 15 Pro Max"];
+  const context=await browser.newContext({...device,serviceWorkers:"block"});
+  await context.route("**/*",route=>route.request().url().startsWith(base)?route.continue():route.abort());
+  const page=await context.newPage();
+  try{
+    await page.goto(url,{waitUntil:"domcontentloaded",timeout:15000});
+    assert.match(await page.locator("#appVer").textContent(),new RegExp(expected.replace(/\./g,"\\.")));
+    const outer="archive-depth-"+depth+".zip";
+    await page.locator("#filePick").setInputFiles({name:outer,mimeType:"application/zip",buffer:fixture(depth)});
+    const tap=async name=>{
+      const loc=page.locator(".card").filter({has:page.getByText(name,{exact:true})}).first();
+      await loc.waitFor({timeout:12000});await loc.click({timeout:5000});
+    };
+    await tap(outer);
+    for(let i=2;i<=depth;i++){await tap("volume");await tap("depth-"+i+(i%2===0?".cbz":".zip"));}
+    await tap("pages");
+    await page.locator(".card.kind-image").first().waitFor({timeout:10000});
+    const order=await page.evaluate(()=>imagesIn(cwd).map(x=>x.name));
+    assert.deepEqual(order,["1.png","2.png","10.png"]);
+    await tap("1.png");
+    await page.waitForFunction(()=>reader?.pages?.length===3&&!!document.querySelector("#viewCur img")?.naturalWidth,undefined,{timeout:12000});
+    assert.deepEqual(await page.evaluate(()=>reader.pages.map(x=>x.name)),order);
+    console.log("PASS",engine,expected,depth+" archive layers through real upload/browse/reader UI; numeric page order:",JSON.stringify(order));
+  }finally{await context.close();}
+ }
+}finally{await browser.close();await new Promise(r=>server.close(r));}
