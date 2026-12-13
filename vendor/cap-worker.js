@@ -229,6 +229,11 @@ function lmpKoDecode(ids,target,special){
  const candidates=[clean(target.decode(tokens,{skip_special_tokens:false,clean_up_tokenization_spaces:false})),clean(pieces.every(p=>typeof p==="string")?pieces.join("").replace(/▁/g," "):"")];
  return {text:candidates.find(s=>!unknown&&goodKorean(s)&&!/<(?:unk|pad|\/s)>/.test(s))||null,diagnostic:"토큰 "+tokens.length+"개 · 미지/범위 오류 "+unknown+"개 · 한글 "+Math.max(...candidates.map(s=>(s.match(/[가-힣]/g)||[]).length))+"자"};
 }
+// Keep the identical quantized model and decoding. In isolated CI, test
+// whether skipping extended/layout graph passes improves cold WASM startup.
+function lmpKoSessionOptions(existing,offline){
+  return offline ? {...existing,graphOptimizationLevel:"basic"} : existing;
+}
 async function loadKoTranslator(id,opts,offline){
   prog("mt",3,"원문 토크나이저 로딩");
   const source=await AutoTokenizer.from_pretrained(id,{local_files_only:!!offline});
@@ -262,7 +267,10 @@ async function loadKoTranslator(id,opts,offline){
     if(file&&p.status==="done")lmpQaKoTrace(file,"read-done");
     opts.progress_callback?.(p);
   };
-  const model=await AutoModelForSeq2SeqLM.from_pretrained(id,{...opts,progress_callback,device:"wasm",local_files_only:!!offline});
+  const model=await AutoModelForSeq2SeqLM.from_pretrained(id,{
+    ...opts,progress_callback,device:"wasm",local_files_only:!!offline,
+    session_options:lmpKoSessionOptions(opts.session_options,offline),
+  });
   prog("mt",20,"한국어 ONNX 세션 생성 완료");
   const cfg=model.config||{};
   const eos=lmpTokenId(target,"eos",Array.isArray(cfg.eos_token_id)?cfg.eos_token_id[0]:cfg.eos_token_id);
