@@ -60,6 +60,38 @@ async function launch(offline) {
   await page.waitForFunction(() => window.__viewer?.dl && !!navigator.serviceWorker.controller, undefined, { timeout: 120000 });
   return page;
 }
+async function runOfflineStage(label, work, limitMs, getTrace=()=>null) {
+  console.log("Offline test start:", label);
+  const began = performance.now();
+  let watchdog;
+  try {
+    const value = await Promise.race([
+      Promise.resolve().then(work),
+      new Promise((_, reject) => {
+        watchdog = setTimeout(() => reject(Error(`${label} exceeded ${limitMs/1000}s (last trace: ${getTrace() || "none"})`)), limitMs);
+      }),
+    ]);
+    console.log("Offline test done:", label, Math.round(performance.now()-began)+" ms");
+    return value;
+  } finally {
+    clearTimeout(watchdog);
+  }
+}
+async function installSafeOfflineTrace(page) {
+  await page.evaluate(() => {
+    const original = lmpTrace;
+    lmpTrace = function(stage, detail="") {
+      original(stage, detail);
+      if (!["WORKER_START","WORKER_SWITCH","WORKER_CREATE_ERROR","WORKER_DONE","WORKER_ERROR","WORKER_PROGRESS"].includes(stage)) return;
+      // Log only enumerated worker names, supported pairs, phase and counters.
+      // Never print paths, URLs, worker errors, input images, OCR or translated text.
+      const match = String(detail).match(/^(ocr (?:eng|jpn_vert)|translateTexts (?:ja-en|en-ko))(?: (ocr|mt|model) (\d{1,3})%(?: |$))?/);
+      if (!match) return;
+      const knownDetail = String(detail).match(/(?:원문 토크나이저 로딩|한국어 출력 사전 로딩|한국어 ONNX 세션 생성 시작|한국어 ONNX 세션 생성 완료|한국어 토큰 생성|한국어 출력 재추론)/)?.[0];
+      console.info("[offline-worker] " + [stage, match[1], match[2], match[3], knownDetail].filter(Boolean).join(" "));
+    };
+  });
+}
 async function lmpAssertProxyBlocks(page) {
   const unreachable = await page.evaluate(async () => {
     try {
@@ -206,9 +238,25 @@ try {
   assert.equal(server.listening, false);
   // WebKit offline emulation also blocks the cached service-worker navigation.
   // With the app server stopped, its external network is denied by the dead proxy.
-  if (browserName === "webkit") await lmpAssertProxyBlocks(page);
-  assert.equal(await page.evaluate(async () => (await mgGet("regression/saved-page")).bubbles[0].text), "원본 대사");
-  for (const id of packs) assert.equal(await page.evaluate(async id => (await window.__viewer.dl.status(id)).state, id), "done");
+  let lastOfflineTrace;
+  const newTrace = () => lastOfflineTrace;
+  if (full || quality) {
+    page.on("console", message => {
+      const prefix = "[offline-worker] ";
+      const value = message.text();
+      if (!value.startsWith(prefix)) return;
+      lastOfflineTrace = value.slice(prefix.length);
+      console.log("Offline worker:", lastOfflineTrace);
+    });
+    await runOfflineStage("worker trace setup", () => installSafeOfflineTrace(page), 10_000, newTrace);
+  }
+  if (browserName === "webkit") await runOfflineStage("verify network is blocked", () => lmpAssertProxyBlocks(page), 15_000, newTrace);
+  await runOfflineStage("restore saved page", async () => {
+    assert.equal(await page.evaluate(async () => (await mgGet("regression/saved-page")).bubbles[0].text), "원본 대사");
+  }, 30_000, newTrace);
+  for (const id of packs) await runOfflineStage("restore pack " + id, async () => {
+    assert.equal(await page.evaluate(async id => (await window.__viewer.dl.status(id)).state, id), "done");
+  }, 60_000, newTrace);
   if (shellOnly) {
     const assets = await page.evaluate(async () => {
       const manifest = await (await fetch("manifest.webmanifest")).json();
@@ -313,7 +361,7 @@ try {
     assert.match(ko[1],/빨리/);assert.match(ko[1],/집에 돌아가자/);
     assert.deepEqual(semantic.checks,["이제 집에 돌아가자","같이 집에 돌아가자","",""]);
   } else {
-    const ocr = await page.evaluate(async () => {
+    const ocr = await runOfflineStage("baseline English OCR", () => page.evaluate(async () => {
       const canvas = document.createElement("canvas");
       canvas.width = 1000; canvas.height = 300;
       const x = canvas.getContext("2d");
@@ -325,13 +373,15 @@ try {
         const result = await mgAsk({ type: "ocr", image, width: 1000, height: 300, langs: "eng" });
         return result.bubbles.map(b => b.text).join(" ");
       } finally { await mgReleaseOCR(); }
-    });
+    }), 180_000, newTrace);
     assert.match(ocr, /HELLO\s+WORLD/i); assert.match(ocr, /GOOD\s+MORNING/i);
     if (full) {
-      const ko = await page.evaluate(async () => {
-        if (await lmpMangaRoute("ja") !== "pivot") throw Error("iPhone pivot unavailable");
+      await runOfflineStage("baseline Japanese pivot route", async () => {
+        assert.equal(await page.evaluate(() => lmpMangaRoute("ja")), "pivot", "iPhone pivot unavailable");
+      }, 45_000, newTrace);
+      const ko = await runOfflineStage("baseline Japanese-to-Korean pivot", () => page.evaluate(() => {
         return lmpMangaPivot(["こんにちは。ありがとう。", "今日はいい天気です。"], "ja");
-      });
+      }), 360_000, newTrace);
       assert.equal(ko.length, 2); assert.match(ko[0], /안녕|감사|고마/); assert.match(ko[1], /날씨|날|오늘/);
       console.log("Offline Korean", ko);
     }
