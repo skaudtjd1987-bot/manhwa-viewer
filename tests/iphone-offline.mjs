@@ -18,8 +18,10 @@ const shellOnly = process.argv.includes("--shell-only");
 const dropShellCache = process.argv.includes("--drop-shell-cache");
 const quality = process.argv.includes("--manga-quality");
 const repeat = process.argv.includes("--manga-repeat");
-const full = !shellOnly && !quality && !repeat && !process.argv.includes("--ocr-only");
-const packs = shellOnly ? [] : (quality || repeat) ? ["ocr-jpn", "mt-ja-en", "mt-en-ko"] : full ? ["ocr-eng", "mt-ja-en", "mt-en-ko"] : ["ocr-eng"];
+const repeatSame = process.argv.includes("--manga-repeat-same");
+const fixtureOCR = process.argv.includes("--manga-fixture-ocr");
+const full = !shellOnly && !quality && !repeat && !repeatSame && !fixtureOCR && !process.argv.includes("--ocr-only");
+const packs = shellOnly ? [] : (quality || repeat || repeatSame) ? ["ocr-jpn", "mt-ja-en", "mt-en-ko"] : fixtureOCR ? ["ocr-jpn"] : full ? ["ocr-eng", "mt-ja-en", "mt-en-ko"] : ["ocr-eng"];
 const profile = await mkdtemp(join(tmpdir(), "lunera-iphone-"));
 const mime = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".json": "application/json", ".wasm": "application/wasm", ".webmanifest": "application/manifest+json", ".webp": "image/webp", ".png": "image/png", ".woff2": "font/woff2" };
 const server = createServer(async (req, res) => {
@@ -88,7 +90,7 @@ async function installSafeOfflineTrace(page) {
       // Never print paths, URLs, worker errors, input images, OCR or translated text.
       const match = String(detail).match(/^(ocr (?:eng|jpn_vert)|translateTexts (?:ja-en|en-ko))(?: (ocr|mt|model) (\d{1,3})%(?: |$))?/);
       if (!match) return;
-      const knownDetail = String(detail).match(/(?:원문 토크나이저 로딩|한국어 출력 사전 로딩|한국어 ONNX 세션 생성 시작|한국어 ONNX 세션 생성 완료|한국어 토큰 생성|한국어 출력 재추론|세션 진단 (?:encoder_model|decoder_model_merged|decoder_with_past_model|decoder_model)(?:_data)? (?:opfs-check|opfs-hit|idb-check|idb-hit|cache-check|cache-hit|cache-miss|read-start|first-chunk|read-done))/)?.[0];
+      const knownDetail = String(detail).match(/(?:원문 토크나이저 로딩|한국어 출력 사전 로딩|한국어 ONNX 세션 생성 시작|한국어 ONNX 세션 생성 완료|한국어 토큰 생성|한국어 출력 재추론|세션 진단 (?:encoder_model|decoder_model_merged|decoder_with_past_model|decoder_model)(?:_data)? (?:opfs-check|opfs-hit|idb-check|idb-hit|cache-check|cache-hit|cache-miss|read-start|first-chunk|read-done)|세션 진단 (?:ja-en|en-ko) (?:pipeline-hit|pipeline-miss|dispose-start|dispose-error|dispose-done|model-metadata-ready|pipeline-init|pipeline-ready|pipeline-retry|inference-start|inference-done))/)?.[0];
       console.info("[offline-worker] " + [stage, match[1], match[2], match[3], knownDetail].filter(Boolean).join(" "));
     };
   });
@@ -123,15 +125,15 @@ async function openBubbleFixture(page) {
     await openReader(nodes,0,folder,{fresh:true});
   });
 }
-async function checkSequentialReader(page, lastTrace) {
+async function openSequentialFixture(page, lastTrace, samePanel=false) {
   const png = await readFile(join(root, "tests/fixtures/vertical-bubbles.png"));
-  await runOfflineStage("open independent vertical reader pages", () => page.evaluate(async bytes => {
+  await runOfflineStage("open independent vertical reader pages", () => page.evaluate(async ({bytes,samePanel}) => {
     const source = await createImageBitmap(new Blob([new Uint8Array(bytes)], {type:"image/png"}));
     const nodes = [];
     try {
       // Retain the exact fixture dimensions; each page contains a different panel.
       // This makes page/cache mix-ups observable rather than reusing identical art.
-      for (const [i, top, bottom] of [[0, .035, .235], [1, .535, .755]]) {
+      for (const [i, top, bottom] of [[0, .035, .235], [1, samePanel ? .035 : .535, samePanel ? .235 : .755]]) {
         const c = document.createElement("canvas");
         c.width = source.width; c.height = source.height;
         const ctx = c.getContext("2d");
@@ -147,10 +149,41 @@ async function checkSequentialReader(page, lastTrace) {
     reader.spreadMode="single";reader.rtl=true;
     await openReader(nodes,0,folder,{fresh:true});
     await setReaderFit("screen");
-  }, [...png]), 30_000,lastTrace);
+  }, {bytes:[...png],samePanel}), 30_000,lastTrace);
+}
+function fixtureText(text) {
+  return String(text||"").normalize("NFKC").replace(/[^\p{L}\p{N}]/gu,"").slice(0,32);
+}
+async function checkSequentialFixtureOCR(page,lastTrace){
+  await openSequentialFixture(page,lastTrace);
+  const seen=[];
+  for(const index of [0,1]){
+    const result=await runOfflineStage("fixture OCR without translation page "+(index+1),()=>page.evaluate(async index=>{
+      if(index)readerGoTo(index);
+      const image=await mgPageBlob(index);
+      const decoded=await createImageBitmap(image);
+      let raw;
+      try{
+        raw=(await mgAsk({type:"ocr",image,width:decoded.width,height:decoded.height,langs:"jpn_vert"})).bubbles||[];
+      }finally{decoded.close();await mgReleaseOCR();}
+      // This invokes the actual reader's dialogue policy; do not evaluate MT here.
+      const guarded=await mgTranslatePage({index,src:"ja",tgt:"ko",force:true,reocr:true,skipMt:true});
+      return {raw:raw.map(b=>[b.text,b.x,b.y]),guarded:guarded.bubbles.map(b=>b.text)};
+    },index),90_000,lastTrace);
+    const raw=result.raw.map(([text,x,y])=>[fixtureText(text),Math.round(x*100),Math.round(y*100)]);
+    const guarded=result.guarded.map(fixtureText);
+    console.log("Synthetic Japanese fixture page",index+1,"OCR rows (text,x%,y%)",JSON.stringify(raw),"dialogue kept",JSON.stringify(guarded));
+    seen.push(guarded);
+  }
+  assert.ok(seen[0].includes("ここで待って"),"positive speech missing after real reader dialogue policy");
+  assert.ok(seen[1].includes("まだ誰もいません"),"negation speech missing after real reader dialogue policy");
+  console.log("PASS",browserName,"two fixture pages recognized and retained independently of MT");
+}
+async function checkSequentialReader(page, lastTrace, samePanel=false) {
+  await openSequentialFixture(page,lastTrace,samePanel);
   const expected = [
     {page:0, original:"ここで待って", meaning:[/여기|이곳/,/기다/]},
-    {page:1, original:"まだ誰もいません", meaning:[/아직|여전히/,/아무도|아무|사람/,/없|않/]},
+    samePanel ? {page:1, original:"ここで待って", meaning:[/여기|이곳/,/기다/]} : {page:1, original:"まだ誰もいません", meaning:[/아직|여전히/,/아무도|아무|사람/,/없|않/]},
   ];
   const records=[];
   for (const spec of expected) {
@@ -175,9 +208,11 @@ async function checkSequentialReader(page, lastTrace) {
     },360_000,lastTrace);
     assert.deepEqual([state.index,state.fit,state.spread,state.rtl,state.pos,state.recordIndex],[spec.page,"screen","single",true,spec.page,spec.page]);
     assert.equal(state.partial,false,"translations must finish before advancing");
-    const bubble=state.bubbles.find(b=>b.text.normalize("NFKC").replace(/[^\p{L}\p{N}]/gu,"")===spec.original);
+    console.log("Synthetic Japanese translated page",spec.page+1,"saved source order",JSON.stringify(state.bubbles.map(b=>fixtureText(b.text))));
+    const bubble=state.bubbles.find(b=>fixtureText(b.text)===spec.original);
     assert.ok(bubble,"fixture speech not retained on reader page "+(spec.page+1));
     for(const match of spec.meaning) assert.match(bubble.tr,match);
+    if(spec.original==="まだ誰もいません") assert.doesNotMatch(bubble.tr,/없(?:지|는\s*건)\s*않/,"must not invert the negative meaning");
     assert.ok(state.overlays.includes(bubble.tr),"translated bubble is visible in reader");
     records.push({key:state.key,text:bubble.tr});
   }
@@ -194,7 +229,7 @@ async function checkSequentialReader(page, lastTrace) {
     await page.waitForFunction(txt=>reader.index===0&&[...document.querySelectorAll("#mangaOv .mg-b")].some(n=>n.textContent===txt),records[0].text,{timeout:15_000});
     assert.deepEqual(await page.evaluate(keys=>Promise.all(keys.map(async key=>(await mgGet(key))?.index)),records.map(r=>r.key)),[0,1]);
   },45_000,lastTrace);
-  console.log("PASS",browserName,"two consecutive offline reader pages, Japanese negation, distinct saved overlays and resume position");
+  console.log("PASS",browserName,samePanel ? "two repeats of known positive speech in one offline browser, distinct keys and resume" : "two consecutive offline reader pages, Japanese negation, distinct saved overlays and resume position");
 }
 async function checkPosterGuard(page){
   const outcome=await page.evaluate(async()=>{
@@ -314,7 +349,7 @@ try {
   // With the app server stopped, its external network is denied by the dead proxy.
   let lastOfflineTrace;
   const newTrace = () => lastOfflineTrace;
-  if (full || quality || repeat) {
+  if (full || quality || repeat || repeatSame || fixtureOCR) {
     page.on("console", message => {
       const prefix = "[offline-worker] ";
       const value = message.text();
@@ -372,8 +407,10 @@ try {
     await checkBubbleGeometry(page);
     await checkPosterGuard(page);
     console.log("PASS", browserName, "offline shell, home, update handshake, Fate draw, share");
-  } else if (repeat) {
-    await checkSequentialReader(page,newTrace);
+  } else if (fixtureOCR) {
+    await checkSequentialFixtureOCR(page,newTrace);
+  } else if (repeat || repeatSame) {
+    await checkSequentialReader(page,newTrace,repeatSame);
   } else if (quality) {
     const png=await readFile(join(root,"tests/fixtures/vertical-bubbles.png"));
     const rows=await page.evaluate(async png=>{

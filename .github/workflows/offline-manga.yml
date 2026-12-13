@@ -57,3 +57,25 @@ jobs:
       - run: npm install --no-save --no-package-lock playwright@1.56.1
       - run: npx playwright install --with-deps ${{ matrix.browser }}
       - run: node tests/iphone-offline.mjs --manga-repeat
+  iphone-sequence-diagnosis:
+    if: github.ref_name == 'lunera-viewer-webkit-manga-diagnostic-dot'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    env:
+      LUNERA_BROWSER: ${{ matrix.browser }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save --no-package-lock playwright@1.56.1
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - name: Inspect synthetic panels without MT
+        run: node tests/iphone-offline.mjs --manga-fixture-ocr
+      - name: Repeat known-positive translation on two pages
+        if: ${{ !cancelled() }}
+        run: node tests/iphone-offline.mjs --manga-repeat-same

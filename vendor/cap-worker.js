@@ -307,16 +307,27 @@ async function loadKoTranslator(id,opts,offline){
   return translate;
 }
 
+// Isolated staging: trace only known model pair names and fixed phase labels.
+function lmpQaPairTrace(pair,phase){
+  if(pair==="ja-en"||pair==="en-ko")prog("mt",0,"세션 진단 "+pair+" "+phase);
+}
 async function loadMt(pair, offline=true) {
   pair = resolvePair(pair);
-  if (mt[pair]) return mt[pair];
-  for(const key of Object.keys(mt)){try{await mt[key]?.dispose?.();}catch(_){}delete mt[key];}
+  if (mt[pair]) {lmpQaPairTrace(pair,"pipeline-hit");return mt[pair];}
+  lmpQaPairTrace(pair,"pipeline-miss");
+  for(const key of Object.keys(mt)){
+    lmpQaPairTrace(key,"dispose-start");
+    try{await mt[key]?.dispose?.();}catch(_){lmpQaPairTrace(key,"dispose-error");}
+    delete mt[key];
+    lmpQaPairTrace(key,"dispose-done");
+  }
   if(asr){try{await asr.dispose();}catch(_){}asr=null;asrKey="";}
   if(mangaDirect){try{await mangaDirect.dispose();}catch(_){}mangaDirect=null;}
   const id = MT[pair];
   if (!id) throw new Error("지원하지 않는 번역: " + pair);
   lmpSetModelMode(offline);
   await checkMtJson(id,offline);
+  lmpQaPairTrace(pair,"model-metadata-ready");
   const heavy = KO_HEAVY.has(pair);
   const opts = {
     local_files_only: !!offline,
@@ -329,15 +340,19 @@ async function loadMt(pair, offline=true) {
       prog("mt", frac, name ? ("번역 모델: " + String(name).split("/").pop()) : (pair + " 번역 모델"));
     },
   };
-  if(pair==="en-ko"){mt[pair]=await loadKoTranslator(id,opts,offline);return mt[pair];}
+  lmpQaPairTrace(pair,"pipeline-init");
+  if(pair==="en-ko"){mt[pair]=await loadKoTranslator(id,opts,offline);lmpQaPairTrace(pair,"pipeline-ready");return mt[pair];}
   try {
     const device = asrDevice === "webgpu" && !heavy ? "webgpu" : "wasm";
     mt[pair] = await pipeline("translation", id, { ...opts, device });
+    lmpQaPairTrace(pair,"pipeline-ready");
     return mt[pair];
   } catch (e) {
     const msg = (e && e.message) || String(e);
     if (/너무 커서|JSON|parse|hex digits/i.test(msg) || heavy) throw Error(pair+" 모델 로딩: "+msg);
+    lmpQaPairTrace(pair,"pipeline-retry");
     mt[pair] = await pipeline("translation", id, { ...opts, device: "wasm" });
+    lmpQaPairTrace(pair,"pipeline-ready");
     return mt[pair];
   }
 }
@@ -496,6 +511,7 @@ async function translateCues(cues, pair) {
 async function translateTexts(texts, pair, offline=true) {
   let pipe;
   try{pipe=await loadMt(pair,offline);}catch(e){throw Error(pair+" 번역 모델: "+(e.message||e));}
+  lmpQaPairTrace(pair,"inference-start");
   const out = [];
   const translated = new Map();
   for (let i = 0; i < texts.length; i++) {
@@ -511,6 +527,7 @@ async function translateTexts(texts, pair, offline=true) {
     } catch (e) { throw Error("번역 추론 실패: "+(e.message||e)); }
     out.push(String(text).trim() || src);
   }
+  lmpQaPairTrace(pair,"inference-done");
   return out;
 }
 
