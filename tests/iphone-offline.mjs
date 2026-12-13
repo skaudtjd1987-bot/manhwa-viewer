@@ -270,16 +270,42 @@ try {
     });
     console.log("Japanese vertical OCR", JSON.stringify(rows.map(b=>[b.text,b.confidence,b.x,b.y,b.w,b.h,b.kind])));
     assert.equal(matched.filter(r=>r.found).length,6,JSON.stringify(matched));
-    const semantic=await page.evaluate(async ({rows,png})=>{
+    // Use a Node watchdog: Playwright's page.evaluate has no per-call timeout,
+    // and a wedged WebKit renderer cannot be trusted to fire its own timers.
+    let phase = "evaluate";
+    let qualityWatchdog;
+    const onMangaPhase = message => {
+      const prefix = "[manga-quality] ";
+      const value = message.text();
+      if (!value.startsWith(prefix)) return;
+      phase = value.slice(prefix.length);
+      console.log("Manga semantic phase:", phase);
+    };
+    page.on("console", onMangaPhase);
+    const semantic=await Promise.race([
+      page.evaluate(async ({rows,png})=>{
+      const mark=step=>console.info("[manga-quality] "+step);
+      mark("offline route");
       if(await lmpMangaRoute("ja")!=="pivot")throw Error("iPhone pivot unavailable");
+      mark("image decode");
       const source=await createImageBitmap(new Blob([new Uint8Array(png)],{type:"image/png"}));
+      mark("dialogue geometry");
       const accepted=mgDialogueFromImage(source,rows).map(b=>b.text);
       source.close();
       const selected=["ここで待って","早く家に帰ろう"].map(jp=>rows.find(b=>b.text===jp));
+      mark("offline model load / inference");
       const results=await mgTranslateBubbles(selected,"ja","ko");
+      mark("semantic assertions");
       const checks=["もう家へ帰ろう。","一緒にうちに帰ろう","家まで送っていく","家に帰ろうか？"].map(mangaJaVolitional);
       return {translated:results.map(b=>b.tr),checks,accepted};
-    },{rows,png:[...png]});
+      },{rows,png:[...png]}),
+      new Promise((_, reject) => {
+        qualityWatchdog=setTimeout(() => reject(Error(`Manga semantic test timed out (6 min; last phase: ${phase})`)), 360_000);
+      }),
+    ]).finally(() => {
+      clearTimeout(qualityWatchdog);
+      page.off("console", onMangaPhase);
+    });
     assert.equal(fixture.filter(([, ,jp])=>semantic.accepted.includes(jp)).length,6,JSON.stringify(semantic.accepted));
     const ko=semantic.translated;
     console.log("Offline vertical dialogue: wait here / let's hurry home",ko);
