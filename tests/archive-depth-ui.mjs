@@ -49,8 +49,11 @@ try{
     assert.match(await page.locator("#appVer").textContent(),new RegExp(expected.replace(/\./g,"\\.")));
     const outer="archive-depth-"+depth+".zip";
     await page.locator("#filePick").setInputFiles({name:outer,mimeType:"application/zip",buffer:fixture(depth)});
+    const importChoice=page.getByRole("button",{name:"이번만 보기",exact:true});
+    await importChoice.waitFor({timeout:12000});
+    await importChoice.click();
     const tap=async name=>{
-      const loc=page.locator(".card").filter({has:page.getByText(name,{exact:true})}).first();
+      const loc=page.locator(".card[data-name="+JSON.stringify(name)+"]").first();
       await loc.waitFor({timeout:12000});await loc.click({timeout:5000});
     };
     await tap(outer);
