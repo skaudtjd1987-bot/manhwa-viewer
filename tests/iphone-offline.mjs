@@ -17,10 +17,11 @@ const {defaultBrowserType: _unused, ...iphone} = devices["iPhone 15 Pro Max"];
 const shellOnly = process.argv.includes("--shell-only");
 const dropShellCache = process.argv.includes("--drop-shell-cache");
 const quality = process.argv.includes("--manga-quality");
+const posterPolicy = process.argv.includes("--poster-dialogue-policy");
 const repeat = process.argv.includes("--manga-repeat");
 const repeatSame = process.argv.includes("--manga-repeat-same");
 const fixtureOCR = process.argv.includes("--manga-fixture-ocr");
-const full = !shellOnly && !quality && !repeat && !repeatSame && !fixtureOCR && !process.argv.includes("--ocr-only");
+const full = !shellOnly && !quality && !posterPolicy && !repeat && !repeatSame && !fixtureOCR && !process.argv.includes("--ocr-only");
 const packs = shellOnly ? [] : (quality || repeat || repeatSame) ? ["ocr-jpn", "mt-ja-en", "mt-en-ko"] : fixtureOCR ? ["ocr-jpn"] : full ? ["ocr-eng", "mt-ja-en", "mt-en-ko"] : ["ocr-eng"];
 const profile = await mkdtemp(join(tmpdir(), "lunera-iphone-"));
 const mime = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".json": "application/json", ".wasm": "application/wasm", ".webmanifest": "application/manifest+json", ".webp": "image/webp", ".png": "image/png", ".woff2": "font/woff2" };
@@ -275,8 +276,84 @@ async function checkPosterGuard(page){
       return {legacy,after:document.querySelectorAll("#mangaOv .mg-b").length,empty:actual.noDialogue,kept:stored.bubbles.length,positive:positive()};
     }finally{await mgReleaseOCR();mgTranslateBubbles=wasTranslate;}
   });
-  assert.deepEqual(outcome,{legacy:0,after:0,empty:true,kept:3,positive:["ドーン","hello"]});
+  assert.deepEqual(outcome,{legacy:0,after:0,empty:true,kept:3,positive:["hello"]});
   console.log("PASS",browserName,"poster signs and cached false bubbles stay hidden; real speech remains");
+}
+async function checkDensePosterPolicy(page) {
+  const setup=await page.evaluate(async()=>{
+    const c=document.createElement("canvas");
+    c.width=720;c.height=1060;
+    const x=c.getContext("2d"),rows=[];
+    const background=x.createLinearGradient(0,0,720,1060);
+    background.addColorStop(0,"#171320");background.addColorStop(.65,"#101931");background.addColorStop(1,"#271427");
+    x.fillStyle=background;x.fillRect(0,0,720,1060);
+    x.fillStyle="#873870";x.fillRect(0,591,720,16);
+    x.fillStyle="#526377";x.beginPath();x.moveTo(174,858);x.lineTo(250,320);x.lineTo(316,282);x.lineTo(498,424);x.lineTo(603,855);x.closePath();x.fill();
+    x.fillStyle="#aebac2";x.beginPath();x.moveTo(274,336);x.lineTo(314,303);x.lineTo(420,450);x.lineTo(386,734);x.lineTo(344,806);x.closePath();x.fill();
+    x.fillStyle="#f3cfab";x.beginPath();x.ellipse(376,354,58,84,-.28,0,Math.PI*2);x.fill();
+    x.fillStyle="#f8f6f1";x.fillRect(514,289,177,49);
+    const put=(label,px,py,size,ink="#ffffff",kind)=>{
+      x.font="bold "+size+"px sans-serif";x.fillStyle=ink;x.fillText(label,px,py);
+      rows.push({x:px/720,y:(py-size)/1060,w:x.measureText(label).width/720,h:size/1060,text:label,tr:"시험 문구",kind});
+    };
+    put("NIGHT CIRCUIT",31,96,76,"#f0dfe9","display");
+    put("夜景線",40,156,40,"#ffffff","display");put("URBAN FLIGHT",372,162,38,"#ffffff","display");
+    put("MIDNIGHT",521,323,31,"#131628");put("STUDIO",42,255,31);put("MIX ONE",44,307,31);
+    put("TRACK TWO",41,372,31);put("HT EDIT",483,414,32);put("RACER",72,458,31);
+    put("PERFORM",457,478,32);put("AFTER DARK",26,526,32);put("CITY LIGHTS",466,551,31);
+    put("SOUND LAB",37,655,35);put("VOLUME UP",454,651,33);put("FILM CLUB",42,720,32);
+    put("SHUTTER",478,723,37);put("北口",62,784,34);put("DRIVER",470,788,34);
+    put("NIGHT STUDIO",28,926,61,"#edc9e7","display");put("ART EDITION",40,993,45,"#ded0ec","effect");
+    const blob=await new Promise(resolve=>c.toBlob(resolve,"image/png"));
+    const node={id:"dense-typography-screen",name:"dense-typography.png",kind:"image",file:blob};
+    await openReader([node],0,{id:"dense-poster-fixture",name:"Dense art",kind:"folder",children:[node]},{fresh:true});
+    window.__densePosterQA={rows,blob};
+    await mgPut({key:mgKey(),index:0,src:"en",tgt:"ko",dialoguePolicy:"image-v1",bubbles:rows});
+    await mgLoadCurrent();
+    return {size:rows.length,initial:document.querySelectorAll("#mangaOv .mg-b").length};
+  });
+  assert.equal(setup.size,20);
+  assert.equal(setup.initial,0,"legacy automatic overlays must be screened before painting");
+  const rawCount=await runOfflineStage("dense poster actual OCR",()=>page.evaluate(async()=>{
+    const {blob}=window.__densePosterQA;
+    try{return (await mgAsk({type:"ocr",image:blob,width:720,height:1060,langs:"eng"})).bubbles.length;}
+    finally{await mgReleaseOCR();}
+  }),90_000);
+  assert.ok(rawCount>=4,"poster must contain detectable text, not silently pass because OCR returned nothing");
+  await page.evaluate(()=>{
+    window.__densePosterQA.realMt=mgTranslateBubbles;
+    window.__densePosterQA.calls=0;
+    mgTranslateBubbles=()=>{window.__densePosterQA.calls++;throw Error("poster text reached automatic translation");};
+    mgOpenSheet();
+  });
+  await page.locator('#mgSrc button[data-s="en"]').click();
+  assert.equal(await page.locator("#mgTextScope").inputValue(),"dialogue");
+  await page.locator("#btnMgGo").click();
+  await page.waitForFunction(()=>!manga.busy && document.querySelector("#mgStatus")?.textContent.includes("확인된 말풍선이 없어"),undefined,{timeout:90_000});
+  const result=await page.evaluate(async()=>{
+    const stored=await mgGet(mgKey());
+    await mgLoadCurrent();
+    return {count:stored.bubbles.length,hidden:stored.suppressedByDialogue,overlays:document.querySelectorAll("#mangaOv .mg-b").length,calls:window.__densePosterQA.calls};
+  });
+  assert.deepEqual(result,{count:20,hidden:true,overlays:0,calls:0});
+  await page.evaluate(async()=>{
+    const qa=window.__densePosterQA;
+    await mgReleaseOCR();
+    const fake=new EventTarget();
+    fake.terminate=()=>{};
+    fake.postMessage=()=>queueMicrotask(()=>fake.dispatchEvent(new MessageEvent("message",{data:{type:"bubbles",bubbles:qa.rows}})));
+    manga.worker=fake;
+    mgTranslateBubbles=async rows=>{qa.explicit=rows.length;return rows;};
+  });
+  await page.locator("#mgTextScope").selectOption("all-text");
+  await page.locator("#btnMgGo").click();
+  await page.waitForFunction(()=>!manga.busy&&window.__densePosterQA.explicit===20,undefined,{timeout:90_000});
+  const explicit=await page.evaluate(async()=>{
+    mgTranslateBubbles=window.__densePosterQA.realMt;
+    return (await mgGet(mgKey())).dialoguePolicy;
+  });
+  assert.equal(explicit,"image-all-v2","explicit all-text mode remains available");
+  console.log("PASS",browserName,"dense poster with",rawCount,"real OCR regions: zero automatic or stale overlays; explicit scope preserved");
 }
 async function checkBubbleGeometry(page) {
   const layouts = await page.evaluate(async()=>{
@@ -407,6 +484,10 @@ try {
     await checkBubbleGeometry(page);
     await checkPosterGuard(page);
     console.log("PASS", browserName, "offline shell, home, update handshake, Fate draw, share");
+  } else if (posterPolicy) {
+    await page.waitForFunction(()=>!navigator.onLine||!!navigator.serviceWorker.controller);
+    await checkPosterGuard(page);
+    await checkDensePosterPolicy(page);
   } else if (fixtureOCR) {
     await checkSequentialFixtureOCR(page,newTrace);
   } else if (repeat || repeatSame) {

@@ -15759,6 +15759,24 @@ function mgDialoguePixels(data,W,H,rows){
       const dx=Math.max(1,Math.floor(c.w*.035)),dy=Math.max(1,Math.floor(c.h*.035));
       const corners=[[c.x0+dx,c.y0+dy],[c.x1-dx,c.y0+dy],[c.x0+dx,c.y1-dy],[c.x1-dx,c.y1-dy]];
       if(corners.filter(([px,py])=>labels[py*W+px]!==id).length<2)continue;
+      // On typography-heavy artwork, a pale jacket patch/rounded label can
+      // overlap OCR yet leave the printed words at its edge. Demand light
+      // backing on all four sides of a proposed dialogue box.
+      if(rows.length>=10){
+        const mx=Math.max(2,Math.min(c.w*.07,w*.15)),my=Math.max(2,Math.min(c.h*.07,h*.15));
+        const sides=[
+          [x-mx,y+h*.25,x-mx,y+h*.75],[x+w+mx,y+h*.25,x+w+mx,y+h*.75],
+          [x+w*.25,y-my,x+w*.75,y-my],[x+w*.25,y+h+my,x+w*.75,y+h+my],
+        ];
+        if(sides.some(([a,b,d,e])=>{
+          let support=0;
+          for(let k=0;k<5;k++){
+            const px=Math.floor(a+(d-a)*k/4),py=Math.floor(b+(e-b)*k/4);
+            if(px>=0&&px<W&&py>=0&&py<H&&labels[py*W+px]===id)support++;
+          }
+          return support<3;
+        }))continue;
+      }
       matches.add(b);break;
     }
   }
@@ -15775,15 +15793,15 @@ function mgDialogueFromImage(image,rows){
     ctx.drawImage(image,0,0,canvas.width,canvas.height);
     const valid=(rows||[]).filter(safeBubble);
     const matched=mgDialoguePixels(ctx.getImageData(0,0,canvas.width,canvas.height).data,canvas.width,canvas.height,valid);
-    return matched.size?valid.filter(b=>matched.has(b)||b.kind==="effect"||b.kind==="display"):[];
+    return valid.filter(b=>matched.has(b));
   }catch(_){return [];}
   finally{canvas.width=1;canvas.height=1;}
 }
 const mgDialogueLegacy=new WeakMap(),mgDialogueWaiting=new WeakSet();
 function mgVisibleBubbles(rec,img){
   const rows=rec?.bubbles||[];
-  if(!rows.length)return [];
-  if(rec.dialoguePolicy==="image-v1"||rec.dialoguePolicy==="manual")return rows;
+  if(!rows.length||rec.suppressedByDialogue)return [];
+  if(rec.dialoguePolicy==="image-all-v2"||rec.dialoguePolicy==="manual")return rows;
   if(!img?.naturalWidth){
     if(img&&!mgDialogueWaiting.has(img)){
       mgDialogueWaiting.add(img);
@@ -15802,6 +15820,8 @@ async function mgTranslatePage(opts) {
   const index = opts.index != null ? opts.index : reader.index;
   const key = mgKey(index);
   if (!key) throw new Error("페이지가 없어요");
+  const allText=opts.scope==="all-text";
+  const policy=opts.bubbles?"manual":allText?"image-all-v2":"image-dialogue-v2";
   if(manga.busy)throw Error("다른 만화 번역이 진행 중입니다");
   manga.busy = true;
   try{localStorage.setItem("lmp-manga-inflight","OCR");}catch(_){}lmpTrace("PAGE_START",opts.src||"auto");
@@ -15809,15 +15829,15 @@ async function mgTranslatePage(opts) {
   try {
     if (!opts.force) {
       const hit = await mgGet(key);
-      if (hit?.dialoguePolicy==="image-v1" && hit.noDialogue && !opts.reocr) return hit;
-      if (hit?.dialoguePolicy && !hit.partial && hit.bubbles && hit.bubbles.length && hit.bubbles.every(b=>safeBubble(b)&&(hit.tgt!=="ko"||validKo(b.tr))) && !opts.reocr && hit.tgt === (opts.tgt || "ko") && (!opts.src || opts.src === "auto" || hit.src === opts.src)) {
+      if (hit?.dialoguePolicy===policy && hit.noDialogue && !opts.reocr) return hit;
+      if (hit?.dialoguePolicy===policy && !hit.suppressedByDialogue && !hit.partial && hit.bubbles && hit.bubbles.length && hit.bubbles.every(b=>safeBubble(b)&&(hit.tgt!=="ko"||validKo(b.tr))) && !opts.reocr && hit.tgt === (opts.tgt || "ko") && (!opts.src || opts.src === "auto" || hit.src === opts.src)) {
         if(mgKey()===key){manga.rec=hit;manga.mode=opts.mode||manga.mode||"tr";mgPaint();}return hit;
       }
     }
     lmpMangaStatus("1/3 · 페이지 글자를 인식하는 중…");
     capOnProgress({ phase: "ocr", pct: 4, detail: "페이지 글자를 읽는 중" });
     let bubbles;
-    const draftKey=key+((!opts.src||opts.src==="auto"||opts.src==="ja")?"::ocr-v1.3.16-dialogue-vertical":"::ocr-v1.3.16-dialogue"),draft=await mgGet(draftKey);
+    const draftKey=key+"::ocr-v2:"+policy+":"+(opts.src||"auto"),draft=await mgGet(draftKey);
     if(opts.bubbles)bubbles=opts.bubbles;
     else if(!opts.reocr&&draft?.bubbles?.length&&draft.requestSrc===(opts.src||"auto"))bubbles=draft.bubbles;
     else {
@@ -15836,15 +15856,17 @@ async function mgTranslatePage(opts) {
         const ow=canvas.width,oh=canvas.height;
         if(bmp&&bmp.close)bmp.close();bmp=null;if(url&&url.startsWith("blob:"))URL.revokeObjectURL(url);url=null;
         const r=await mgAsk({type:"ocr",image,width:ow,height:oh,langs:opts.langs||await lmpMangaOcrLangs(opts.src||"auto")});
-        bubbles=mgDialogueFromImage(canvas,r.bubbles||[]);
+        bubbles=allText?(r.bubbles||[]):mgDialogueFromImage(canvas,r.bubbles||[]);
       }finally{if(bmp&&bmp.close)bmp.close();if(url&&url.startsWith("blob:"))URL.revokeObjectURL(url);canvas.width=1;canvas.height=1;}
     }
     bubbles=(bubbles||[]).filter(safeBubble);
     if(!bubbles.length){
-      const rec={key,index,src:opts.src||"auto",tgt:opts.tgt||"ko",bubbles:[],dialoguePolicy:"image-v1",noDialogue:true};
-      // Keep any existing user edits on disk; pre-policy overlays are
-      // already screened at paint time and stay hidden on poster images.
-      if(!(await mgGet(key))?.bubbles?.length)await mgPut(rec);
+      const rec={key,index,src:opts.src||"auto",tgt:opts.tgt||"ko",bubbles:[],dialoguePolicy:policy,noDialogue:true};
+      // Do not destroy earlier edits. If strict dialogue found nothing, keep
+      // the stored rows but suppress their automatic overlay on reopen.
+      const previous=await mgGet(key);
+      if(!previous?.bubbles?.length)await mgPut(rec);
+      else if(policy==="image-dialogue-v2")await mgPut({...previous,suppressedByDialogue:true});
       if(mgKey()===key){manga.rec=rec;mgPaint();}
       lmpMangaStatus("확인된 말풍선이 없어 원본을 그대로 표시합니다.");
       toast("확인된 말풍선이 없어요. 원본을 그대로 표시합니다.",2200);
@@ -15861,7 +15883,7 @@ async function mgTranslatePage(opts) {
     try{localStorage.setItem("lmp-manga-inflight","번역");}catch(_){}lmpTrace("OCR_SAVED","영역 "+bubbles.length+"개 · "+src);
     const done=opts.skipMt?bubbles.map(b=>({...b,tr:b.tr||b.text})):await mgTranslateBubbles(bubbles,src,tgt,{key:draftKey+"::mt",reset:!!opts.reocr});
     const partial=!opts.skipMt&&done.length<bubbles.filter(b=>safeBubble(b)&&sourceMangaOK(b.text,src)).length;
-    const rec={key,index,name:(reader.pages[index]&&reader.pages[index].name)||"",src,tgt,bubbles:done,partial,dialoguePolicy:opts.bubbles?"manual":"image-v1"};
+    const rec={key,index,name:(reader.pages[index]&&reader.pages[index].name)||"",src,tgt,bubbles:done,partial,dialoguePolicy:policy};
     await mgPut(rec);lmpTrace("PAGE_SAVED","영역 "+done.length+"개 · "+(partial?"partial":"complete"));
     if(!partial){await mgPut({key:draftKey,bubbles:[],requestSrc:opts.src||"auto"});await mgPut({key:draftKey+"::mt",entries:[]});}
     if(mgKey()===key){manga.rec=rec;manga.mode=opts.mode||manga.mode||"tr";mgPaint();}
@@ -16052,10 +16074,11 @@ function mgOpenSheet() {
       + "<div class=\"mg-acts\">"
       + "<button type=\"button\" id=\"btnMgGo\" class=\"primary\">이 페이지 번역</button>"
       + "<button type=\"button\" id=\"btnMgAlbum\">앨범 전체 번역</button>"
+      + "<label style=\"font-size:12px\">번역 범위 <select id=\"mgTextScope\"><option value=\"dialogue\">말풍선만</option><option value=\"all-text\">모든 글자 (간판·로고 포함)</option></select></label>"
       + "<button type=\"button\" id=\"btnMgPrepare\">LUNERA 언어팩 준비</button>"
       + "<label style=\"font-size:12px\">번역팩 방식 <select id=\"mgPackMode\"><option value=\"auto\">자동 · 저메모리 안정 모드</option><option value=\"direct\">직접 번역 · 다국어 공용</option><option value=\"pivot\">언어별 경량팩 · 영어 경유</option></select></label>"
       + "<button type=\"button\" id=\"btnMgModels\">다운로드 관리</button></div>"
-      + "<p id=\"mgStatus\" class=\"note\" role=\"status\" aria-live=\"polite\">대사·효과음·큰 글자 인식 · 처음에는 Wi-Fi에서 OCR·번역 모델을 준비하세요.</p>"
+      + "<p id=\"mgStatus\" class=\"note\" role=\"status\" aria-live=\"polite\">기본은 말풍선만 번역해요. 간판·로고도 번역하려면 범위를 바꾸세요.</p>"
       + "<div class=\"cap-prog\" id=\"capProg\"><b>준비 중</b><div class=\"bar\"><i></i></div><span></span></div>"
       + "<div class=\"mg-acts\"><button type=\"button\" id=\"btnMgDiagnostic\">번역 엔진 진단</button></div><p id=\"mgDiagnostic\" class=\"note\" style=\"white-space:pre-wrap;overflow-wrap:anywhere\" aria-live=\"polite\"></p>"
       + "<div id=\"mgFix\"></div>";
@@ -16065,11 +16088,11 @@ function mgOpenSheet() {
     body.querySelectorAll("#mgTgt button").forEach((b) => b.addEventListener("click", () => body.querySelectorAll("#mgTgt button").forEach((x) => x.classList.toggle("on", x === b))));
     body.querySelectorAll("button[data-m]").forEach((b) => b.addEventListener("click", () => { mgSetMode(b.dataset.m); body.querySelectorAll("button[data-m]").forEach((x) => x.classList.toggle("on", x === b)); }));
     body.querySelector("#btnMgGo").addEventListener("click", async () => {
-      try { await mgTranslatePage({ src: srcOf(), tgt: tgtOf(), force: true }); mgRenderFix(body); }
+      try { await mgTranslatePage({ src: srcOf(), tgt: tgtOf(), scope:body.querySelector("#mgTextScope").value, force: true }); mgRenderFix(body); }
       catch (e) { if (String(e.message) !== "cancelled") toast("번역하지 못했어요 · " + (e.message || ""), 1800); }
     });
     body.querySelector("#btnMgAlbum").addEventListener("click", async () => {
-      try { await mgTranslateAlbum({ src: srcOf(), tgt: tgtOf() }); }
+      try { await mgTranslateAlbum({ src: srcOf(), tgt: tgtOf(), scope:body.querySelector("#mgTextScope").value }); }
       catch (e) { toast(e.message || "중단했어요", 1400); }
     });
     body.querySelector("#btnMgModels").addEventListener("click", () => { closeSheet(); dlOpenSheet(); });
