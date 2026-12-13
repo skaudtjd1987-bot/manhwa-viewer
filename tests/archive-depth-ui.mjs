@@ -18,7 +18,9 @@ function zip(entries){
 function pngChunk(type,body){const n=Buffer.alloc(4),tail=Buffer.alloc(4),data=Buffer.concat([Buffer.from(type),body]);n.writeUInt32BE(body.length);tail.writeUInt32BE(crc32(data));return Buffer.concat([n,data,tail]);}
 const header=Buffer.alloc(13);header.writeUInt32BE(1,0);header.writeUInt32BE(1,4);header[8]=8;header[9]=6;
 const png=Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),pngChunk("IHDR",header),pngChunk("IDAT",deflateSync(Buffer.from([0,200,20,90,255]))),pngChunk("IEND",Buffer.alloc(0))]);
-function fixture(depth){let sub=zip(["10","2","1"].map(n=>["pages/"+n+".png",png]));for(let i=depth-1;i>=1;i--)sub=zip([["volume/depth-"+(i+1)+(i%2?".cbz":".zip"),sub]]);return sub;}
+const padded=process.env.LUNERA_PADDED_PAGE_FIXTURE==="1";
+const ordered=padded?["01.png","1.png","2.png","10.png"]:["1.png","2.png","10.png"];
+function fixture(depth){const names=padded?(depth===3?["10","2","1","01"]:["10","01","2","1"]):["10","2","1"];let sub=zip(names.map(n=>["pages/"+n+".png",png]));for(let i=depth-1;i>=1;i--)sub=zip([["volume/depth-"+(i+1)+(i%2?".cbz":".zip"),sub]]);return sub;}
 
 const root=resolve(process.env.LUNERA_APP_ROOT||".");
 const engine=process.env.LUNERA_BROWSER||"chromium";
@@ -61,9 +63,9 @@ try{
     await tap("pages");
     await page.locator(".card.kind-image").first().waitFor({timeout:10000});
     const order=await page.evaluate(()=>imagesIn(cwd).map(x=>x.name));
-    assert.deepEqual(order,["1.png","2.png","10.png"]);
+    assert.deepEqual(order,ordered);
     await tap("1.png");
-    await page.waitForFunction(()=>reader?.pages?.length===3&&!!document.querySelector("#viewCur img")?.naturalWidth,undefined,{timeout:12000});
+    await page.waitForFunction(n=>reader?.pages?.length===n&&!!document.querySelector("#viewCur img")?.naturalWidth,ordered.length,{timeout:12000});
     assert.deepEqual(await page.evaluate(()=>reader.pages.map(x=>x.name)),order);
     console.log("PASS",engine,expected,depth+" archive layers through real upload/browse/reader UI; numeric page order:",JSON.stringify(order));
   }finally{await context.close();}

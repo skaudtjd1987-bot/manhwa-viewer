@@ -9203,6 +9203,14 @@ function ensureOrders(folder) {
 function isGenericName(n) {
   return /^(image|photo|img|file|picture|upload)( ?\(\d+\)| \d+)?\.[a-z0-9]+$/i.test(String(n || ""));
 }
+function archivePageNameCompare(a,b){
+  const primary=naturalCompare(a.name,b.name);
+  if(primary)return primary;
+  // Numeric collation considers 01 and 1 equal. Do not use the archive
+  // writer's central-directory order to break this tie.
+  const x=String(a.name).normalize("NFC"), y=String(b.name).normalize("NFC");
+  return x<y?-1:x>y?1:0;
+}
 function cmpIn(folder) {
   const mode = (folder && folder.sort) || DEFAULT_SORT;
   return (a, b) => {
@@ -9213,6 +9221,7 @@ function cmpIn(folder) {
       if (mode === "name" || typeof a.order !== "number" || typeof b.order !== "number") return naturalCompare(a.name, b.name);
     }
     if (mode === "name") {
+      if(a.kind==="image"&&b.kind==="image"&&a.zipEntry&&b.zipEntry)return archivePageNameCompare(a,b);
       if (isGenericName(a.name) && isGenericName(b.name)) return ((a.order ?? 0) - (b.order ?? 0)) || naturalCompare(a.name, b.name);
       return naturalCompare(a.name, b.name) || ((a.order ?? 0) - (b.order ?? 0));
     }
@@ -9256,8 +9265,9 @@ async function stripV6Prefixes(folder) {
 function showSortSheet(folder) {
   folder = folder || cwd;
   const mode = folder.sort || DEFAULT_SORT;
+  const archivePages=(folder.children||[]).some(c=>c.kind==="image"&&c.zipEntry);
   const items = Object.keys(SORT_LABEL).map((k) => ({
-    label: (k === mode ? "✓ " : "　 ") + SORT_LABEL[k] + (k === "name" ? " (기본 · 2가 10보다 앞)" : k === "picked" ? " (가져온 순서 · 직접 바꾼 순서)" : ""),
+    label: (k === mode ? "✓ " : "　 ") + SORT_LABEL[k] + (k === "name" ? (archivePages?" (페이지 번호순 · 1, 2, 10)":" (기본 · 2가 10보다 앞)") : k === "picked" ? " (가져온 순서 · 직접 바꾼 순서)" : ""),
     fn: () => setAlbumSort(folder, k),
   }));
   if (folder.stored) items.push({ label: "순서 직접 바꾸기 (선택 → ≡ 끌기)", fn: () => { enterSelectMode(); toast("≡ 손잡이를 끌어 순서를 바꾸세요", 2400); } });
