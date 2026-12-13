@@ -17,14 +17,28 @@ async function lmpModelFileHandle(url,create=false){
 async function lmpReadModelFile(url){
  try{const h=await lmpModelFileHandle(url);if(!h)return null;const f=await h.handle.getFile();if(!f.size||new Uint8Array(await f.slice(0,1).arrayBuffer())[0]!==8)return null;return new Response(f,{headers:{"Content-Type":"application/octet-stream","Content-Length":String(f.size)}});}catch(_){return null;}
 }
+// Isolated staging diagnostic. Only fixed Korean model component/storage names are logged.
+function lmpQaKoFile(file){
+  const m=String(file||"").match(/(?:^|\/)(encoder_model|decoder_model_merged|decoder_with_past_model|decoder_model)(?:_[a-z0-9]+)*\.onnx(?:_data)?$/);
+  return m ? m[1]+(String(file).endsWith("_data")?"_data":"") : "";
+}
+function lmpQaKoTrace(file,event){if(file)prog("mt",0,"세션 진단 "+file+" "+event);}
 const lmpModelCache = {
   async match(key){
-    const disk=await lmpReadModelFile(key);if(disk)return disk;
-    const stored=await luneraModelStorage.read(key).catch(()=>null);if(stored)return stored;
-    if(!self.caches)return undefined;
-    for(const name of ["transformers-cache","lmp-ml-v1"]){
-      try{const c=await caches.open(name),r=await c.match(key);if(lmpFullModelResponse(r))return r;}catch(_){}
+    const qaFile=typeof key==="string"&&key.startsWith("https://huggingface.co/teamwon/opus-mt-en-ko-onnx/")?lmpQaKoFile(key):"";
+    lmpQaKoTrace(qaFile,"opfs-check");
+    const disk=await lmpReadModelFile(key);
+    if(disk){lmpQaKoTrace(qaFile,"opfs-hit");return disk;}
+    lmpQaKoTrace(qaFile,"idb-check");
+    const stored=await luneraModelStorage.read(key).catch(()=>null);
+    if(stored){lmpQaKoTrace(qaFile,"idb-hit");return stored;}
+    if(self.caches){
+      lmpQaKoTrace(qaFile,"cache-check");
+      for(const name of ["transformers-cache","lmp-ml-v1"]){
+        try{const c=await caches.open(name),r=await c.match(key);if(lmpFullModelResponse(r)){lmpQaKoTrace(qaFile,"cache-hit");return r;}}catch(_){}
+      }
     }
+    lmpQaKoTrace(qaFile,"cache-miss");
     return undefined;
   },
   async put(key,value){if(lmpFullModelResponse(value)){const c=await caches.open("transformers-cache");await c.put(key,value);}}
@@ -236,7 +250,19 @@ async function loadKoTranslator(id,opts,offline){
   }
   const target=new PreTrainedTokenizer(await response.json(),source.config);
   prog("mt",10,"한국어 ONNX 세션 생성 시작");
-  const model=await AutoModelForSeq2SeqLM.from_pretrained(id,{...opts,device:"wasm",local_files_only:!!offline});
+  const firstChunk=new Set();
+  const progress_callback=(p)=>{
+    // Pinned Transformers reports 'done' only after collecting the full model body.
+    // Mark the first positive chunk once, even when Content-Length is unknown.
+    const file=lmpQaKoFile(p?.file);
+    if(file&&p.status==="download")lmpQaKoTrace(file,"read-start");
+    if(file&&p.status==="progress"&&Number(p.loaded)>0&&!firstChunk.has(file)){
+      firstChunk.add(file);lmpQaKoTrace(file,"first-chunk");
+    }
+    if(file&&p.status==="done")lmpQaKoTrace(file,"read-done");
+    opts.progress_callback?.(p);
+  };
+  const model=await AutoModelForSeq2SeqLM.from_pretrained(id,{...opts,progress_callback,device:"wasm",local_files_only:!!offline});
   prog("mt",20,"한국어 ONNX 세션 생성 완료");
   const cfg=model.config||{};
   const eos=lmpTokenId(target,"eos",Array.isArray(cfg.eos_token_id)?cfg.eos_token_id[0]:cfg.eos_token_id);

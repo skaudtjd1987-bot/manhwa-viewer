@@ -87,7 +87,7 @@ async function installSafeOfflineTrace(page) {
       // Never print paths, URLs, worker errors, input images, OCR or translated text.
       const match = String(detail).match(/^(ocr (?:eng|jpn_vert)|translateTexts (?:ja-en|en-ko))(?: (ocr|mt|model) (\d{1,3})%(?: |$))?/);
       if (!match) return;
-      const knownDetail = String(detail).match(/(?:원문 토크나이저 로딩|한국어 출력 사전 로딩|한국어 ONNX 세션 생성 시작|한국어 ONNX 세션 생성 완료|한국어 토큰 생성|한국어 출력 재추론)/)?.[0];
+      const knownDetail = String(detail).match(/(?:원문 토크나이저 로딩|한국어 출력 사전 로딩|한국어 ONNX 세션 생성 시작|한국어 ONNX 세션 생성 완료|한국어 토큰 생성|한국어 출력 재추론|세션 진단 (?:encoder_model|decoder_model_merged|decoder_with_past_model|decoder_model)(?:_data)? (?:opfs-check|opfs-hit|idb-check|idb-hit|cache-check|cache-hit|cache-miss|read-start|first-chunk|read-done))/)?.[0];
       console.info("[offline-worker] " + [stage, match[1], match[2], match[3], knownDetail].filter(Boolean).join(" "));
     };
   });
