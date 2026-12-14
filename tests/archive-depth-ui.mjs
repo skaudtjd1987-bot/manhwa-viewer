@@ -28,14 +28,17 @@ const expected=process.env.LUNERA_EXPECT_VERSION||"1.8.19";
 const scope="/studio/reader/";
 const mime={".html":"text/html; charset=utf-8",".js":"application/javascript",".json":"application/json",".png":"image/png",".webmanifest":"application/manifest+json"};
 const offlineSmoke=process.env.LUNERA_OFFLINE_SHELL==="1";
-let serveOnline=true;
+const previousRoot=process.env.LUNERA_PREVIOUS_APP_ROOT?resolve(process.env.LUNERA_PREVIOUS_APP_ROOT):null;
+const previous=process.env.LUNERA_PREVIOUS_VERSION;
+const releaseCache=process.env.LUNERA_RELEASE_CACHE;
+let servingRoot=root,serveOnline=true;
 const server=createServer(async(req,res)=>{
  if(!serveOnline){req.socket.destroy();return;}
  try{
   const path=new URL(req.url,"http://localhost").pathname;
   if(!path.startsWith(scope))throw Error("outside");
-  const file=resolve(root,decodeURIComponent(path.slice(scope.length))||"index.html");
-  if(!file.startsWith(root+sep))throw Error("outside");
+  const file=resolve(servingRoot,decodeURIComponent(path.slice(scope.length))||"index.html");
+  if(!file.startsWith(servingRoot+sep))throw Error("outside");
   const bytes=await readFile(file);res.writeHead(200,{"Content-Type":mime[extname(file)]||"application/octet-stream","Content-Length":bytes.length});
   res.end(req.method==="HEAD"?undefined:bytes);
  }catch(_){res.writeHead(404).end();}
@@ -46,12 +49,33 @@ const browser=await ({chromium,webkit}[engine]).launch({executablePath:process.e
 try{
  for(const depth of [3,4]){
   serveOnline=true;
+  servingRoot=previousRoot||root;
   const {defaultBrowserType:_,...device}=devices[expected.startsWith("2.")?"iPad Pro 11":"iPhone 15 Pro Max"];
   const context=await browser.newContext({...device,serviceWorkers:offlineSmoke?"allow":"block"});
   await context.route("**/*",route=>route.request().url().startsWith(base)?route.continue():route.abort());
   let page=await context.newPage();
   try{
     await page.goto(url,{waitUntil:"domcontentloaded",timeout:15000});
+    if(previousRoot){
+      assert.ok(offlineSmoke && previous && releaseCache,"upgrade requires old app version and expected cache");
+      await page.waitForFunction(()=>!!navigator.serviceWorker.controller,{},{timeout:75000});
+      assert.ok((await page.locator("#appVer").textContent()).includes("v"+previous));
+      // Sentinel in the exact existing ML cache family; an app shell update must not delete the models.
+      await page.evaluate(async()=>{const c=await caches.open("lmp-ml-runtime-v1");await c.put("upgrade-model-sentinel",new Response("preserve"));});
+      servingRoot=root;
+      await page.evaluate(async()=>{const reg=await navigator.serviceWorker.getRegistration();await reg.update();});
+      await page.waitForFunction(async()=>!!(await navigator.serviceWorker.getRegistration())?.waiting,{},{timeout:75000});
+      await page.evaluate(async()=>{const reg=await navigator.serviceWorker.getRegistration();reg.waiting.postMessage({type:"lmp-apply-release"});});
+      await page.waitForFunction(async cache=>{
+        const c=navigator.serviceWorker.controller;
+        if(!c)return false;
+        const mc=new MessageChannel();
+        return new Promise(resolve=>{const t=setTimeout(()=>resolve(false),800);mc.port1.onmessage=e=>{clearTimeout(t);resolve(e.data?.cache===cache);};c.postMessage({type:"lmp-release-info"},[mc.port2]);});
+      },releaseCache,{timeout:20000});
+      assert.equal(await page.evaluate(async()=>await (await (await caches.open("lmp-ml-runtime-v1")).match("upgrade-model-sentinel"))?.text()),"preserve","old ML cache preserved");
+      await page.reload({waitUntil:"domcontentloaded",timeout:20000});
+      console.log("PASS",engine,"cached production",previous,"updated to",expected,"without clearing existing ML cache");
+    }
     assert.match(await page.locator("#appVer").textContent(),new RegExp(expected.replace(/\./g,"\\.")));
     if(offlineSmoke){
       await page.waitForFunction(()=>!!navigator.serviceWorker.controller,{},{timeout:75000});
@@ -82,6 +106,7 @@ try{
     await tap("pages");
     await page.locator(".card.kind-image").first().waitFor({timeout:10000});
     if(padded){
+      assert.deepEqual(await page.evaluate(()=>imagesIn(cwd).map(x=>x.name)),ordered,"default sort must already be deterministic");
       await page.locator("#btnSortMode").click();
       await page.getByText(/페이지 번호순 · 1, 2, 10/).click();
     }

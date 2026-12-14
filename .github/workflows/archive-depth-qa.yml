@@ -1,7 +1,7 @@
 name: Native archive order and offline shell QA
 on:
   push:
-    branches: [lunera-multiplex-archive-depth-qa-dot]
+    branches: [lunera-multiplex-archive-order-rc-dot]
     paths: [index.html, tests/archive-depth-ui.mjs, .github/workflows/archive-depth-qa.yml]
 permissions:
   contents: read
@@ -14,8 +14,8 @@ jobs:
       matrix:
         browser: [chromium, webkit]
         device:
-          - { name: iphone, version: "1.8.19", root: tested-iphone }
-          - { name: ipad, version: "2.5.15", root: "." }
+          - { name: iphone, version: "1.8.20", root: tested-iphone, old: "1.8.19", basis: e160a67e295a46f8b0ff2ccd50e6c56988e271e4, cache: lmp-pwa-v1820-archive-order }
+          - { name: ipad, version: "2.5.16", root: ".", old: "2.5.15", basis: 00cb7dc018be82b67b9e0a1f3c47dca92317fb4c, cache: lmx-pwa-v2516-archive-order }
     name: archive-and-shell (${{ matrix.device.name }}, ${{ matrix.browser }})
     env:
       LUNERA_BROWSER: ${{ matrix.browser }}
@@ -26,8 +26,12 @@ jobs:
       - if: matrix.device.name == 'iphone'
         uses: actions/checkout@v4
         with:
-          ref: aca0149a8576394c30abb1616d4a03fda8caba8c
+          ref: 7a60d998b1685208dc9aefa1fb8707cf659b8732
           path: tested-iphone
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.device.basis }}
+          path: previous-app
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -36,3 +40,8 @@ jobs:
       - run: node tests/archive-depth-ui.mjs
       - run: LUNERA_PADDED_PAGE_FIXTURE=1 node tests/archive-depth-ui.mjs
       - run: LUNERA_PADDED_PAGE_FIXTURE=1 LUNERA_OFFLINE_SHELL=1 node tests/archive-depth-ui.mjs
+      - run: LUNERA_PADDED_PAGE_FIXTURE=1 LUNERA_OFFLINE_SHELL=1 node tests/archive-depth-ui.mjs
+        env:
+          LUNERA_PREVIOUS_APP_ROOT: previous-app
+          LUNERA_PREVIOUS_VERSION: ${{ matrix.device.old }}
+          LUNERA_RELEASE_CACHE: ${{ matrix.device.cache }}
