@@ -266,7 +266,9 @@ async function loadKoTranslator(id,opts,offline){
           last=result.diagnostic;
         }finally{try{out?.dispose?.();}catch(_){}}
       }
-      throw Error("영어→한국어 출력 검증 실패 · "+last);
+      const rejected=Error("영어→한국어 출력 검증 실패 · "+last);
+      rejected.code="LMP_KO_OUTPUT_REJECTED";
+      throw rejected;
     }finally{for(const t of [...Object.values(inputs),...Object.values(normalized||{})]){try{t?.dispose?.();}catch(_){}}}
   };
   translate.dispose=()=>model.dispose();
@@ -459,7 +461,7 @@ async function translateCues(cues, pair) {
   return out;
 }
 
-async function translateTexts(texts, pair, offline=true) {
+async function translateTexts(texts, pair, offline=true, allowUntranslated=false) {
   let pipe;
   try{pipe=await loadMt(pair,offline);}catch(e){throw Error(pair+" 번역 모델: "+(e.message||e));}
   const out = [];
@@ -474,7 +476,13 @@ async function translateTexts(texts, pair, offline=true) {
       const item = Array.isArray(r) ? r[0] : r;
       text = (item && (item.translation_text || item.text)) || src;
       if (item && (item.translation_text || item.text)) translated.set(src, String(text).trim() || src);
-    } catch (e) { throw Error("번역 추론 실패: "+(e.message||e)); }
+    } catch (e) {
+      if (cancelled || e?.message==="cancelled") throw Error("cancelled");
+      if (allowUntranslated && pair==="en-ko" && e?.code==="LMP_KO_OUTPUT_REJECTED") {
+        translated.set(src,null);out.push(null);continue;
+      }
+      throw Error("번역 추론 실패: "+(e.message||e));
+    }
     out.push(String(text).trim() || src);
   }
   return out;
@@ -579,7 +587,7 @@ self.onmessage = async (ev) => {
     if(m.type==="mangaDirect"){cancelled=false;const texts=await translateMangaDirect(m.texts||[],m.src||"ja");self.postMessage({type:"texts",texts});return;}
     if (m.type === "translateTexts") {
       cancelled = false;
-      const texts = await translateTexts(m.texts || [], resolvePair(m.pair || m.kind), m.offline!==false || self.navigator?.onLine===false);
+      const texts = await translateTexts(m.texts || [], resolvePair(m.pair || m.kind), m.offline!==false || self.navigator?.onLine===false,m.allowUntranslated===true);
       self.postMessage({ type: "texts", kind: m.kind || m.pair, texts });
       return;
     }
