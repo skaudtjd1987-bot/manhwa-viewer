@@ -1,0 +1,40 @@
+name: iPhone v1821 offline translation and archive QA
+on:
+  push:
+    branches: [lunera-viewer-v1821-partial-pivot-qa]
+    paths: [index.html, sw.js, vendor/cap-worker.js, tests/manga-partial-pivot.mjs, tests/iphone-offline.mjs, tests/archive-depth-ui.mjs, .github/workflows/pivot-archive-release-qa.yml]
+permissions:
+  contents: read
+jobs:
+  release-candidate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+        suite: [mixed, archives]
+    env:
+      LUNERA_BROWSER: ${{ matrix.browser }}
+      LUNERA_EXPECT_VERSION: '1.8.21'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - if: matrix.suite == 'mixed'
+        run: node tests/manga-partial-pivot.mjs
+      - run: npm install --no-save --no-package-lock playwright@1.56.1
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - if: matrix.suite == 'mixed'
+        run: node tests/iphone-runtime-pin.mjs
+      - if: matrix.suite == 'mixed'
+        run: node tests/iphone-offline-storage.mjs
+      - if: matrix.suite == 'mixed'
+        run: node tests/iphone-offline.mjs --shell-only --drop-shell-cache
+      - if: matrix.suite == 'mixed'
+        run: node tests/iphone-offline.mjs --manga-mixed
+      - if: matrix.suite == 'archives'
+        run: node tests/archive-depth-ui.mjs
+      - if: matrix.suite == 'archives'
+        run: LUNERA_PADDED_PAGE_FIXTURE=1 node tests/archive-depth-ui.mjs
