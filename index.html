@@ -3428,6 +3428,10 @@ async function fetchAsset(name) {
   }
   const cached = await idbGet(name);
   if (cached) return cached instanceof Uint8Array ? cached : new Uint8Array(cached);
+  if (/^libarchive(?:-factory\.js|-worker\.js|\.wasm)$/.test(name)) {
+    const archiveBackup = await idbGet("archive-cache:" + PWA_CACHE + ":" + name);
+    if (archiveBackup?.byteLength) return archiveBackup instanceof Uint8Array ? archiveBackup : new Uint8Array(archiveBackup);
+  }
   throw last || new Error("엔진 파일을 찾지 못했습니다: " + name);
 }
 

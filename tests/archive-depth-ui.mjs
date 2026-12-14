@@ -63,6 +63,16 @@ try{
       if(!onlyReopen)return;
       const realFetch=window.fetch.bind(window);
       window.__forcedArchiveFetchRejects=0;
+      window.__forcedArchiveCacheMisses=0;
+      const match=Cache.prototype.match;
+      Cache.prototype.match=function(input,...options){
+        const path=new URL(typeof input==="string"?input:input.url||input.href,location.href).pathname;
+        if(/\/vendor\/libarchive(?:-factory\.js|-worker\.js|\.wasm)$/.test(path)){
+          window.__forcedArchiveCacheMisses++;
+          return Promise.resolve(undefined);
+        }
+        return match.call(this,input,...options);
+      };
       window.fetch=(input,init)=>{
         const path=new URL(typeof input==="string"?input:input.url||input.href,location.href).pathname;
         if(/\/vendor\/libarchive(?:-factory\.js|-worker\.js|\.wasm)$/.test(path)){
@@ -156,7 +166,14 @@ try{
     if(forceArchiveFailure){
       const failures=await page.evaluate(()=>window.__forcedArchiveFetchRejects);
       assert.ok(failures>=3,"all archive engine assets must encounter the forced fetch failure");
-      console.log("PASS",engine,expected,"direct cache fallback after",failures,"forced archive fetch failures");
+      const misses=await page.evaluate(()=>window.__forcedArchiveCacheMisses);
+      assert.ok(misses>=3,"all three direct CacheStorage reads must be forced misses");
+      const backed=await page.evaluate(async cache=>{
+        const keys=["libarchive-factory.js","libarchive.wasm","libarchive-worker.js"];
+        return await Promise.all(keys.map(async n=>(await idbGet("archive-cache:"+cache+":"+n))?.byteLength||0));
+      },releaseCache);
+      assert.ok(backed.every(size=>size>0),"all three independent byte backups must exist");
+      console.log("PASS",engine,expected,"IndexedDB byte fallback after",failures,"forced fetch and",misses,"forced CacheStorage failures");
     }
     console.log("PASS",engine,expected,depth+" archive layers through real upload/browse/reader UI; numeric page order:",JSON.stringify(order));
   }finally{await context.close();}

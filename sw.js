@@ -110,6 +110,40 @@ async function cacheWithProgress(cache, url, info) {
   return loaded;
 }
 
+const ARCHIVE_OFFLINE_FILES = new Set(["./vendor/libarchive-factory.js", "./vendor/libarchive.wasm", "./vendor/libarchive-worker.js"]);
+async function cacheArchiveWithByteBackup(cache, rel) {
+  const url = toAbs(rel);
+  const response = await fetch(url, {cache: "reload"});
+  if (!response.ok || response.status !== 200 || response.headers.has("content-range") || /text\/html/i.test(response.headers.get("content-type") || "")) throw new Error("Invalid archive asset: " + rel);
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  if (!bytes.length || (rel.endsWith(".wasm") && (bytes[0] !== 0 || bytes[1] !== 97 || bytes[2] !== 115 || bytes[3] !== 109))) throw new Error("Invalid archive bytes: " + rel);
+  const headers = new Headers(response.headers);
+  for (const name of ["content-length", "content-encoding", "transfer-encoding"]) headers.delete(name);
+  await cache.put(url, new Response(bytes, {status: 200, headers}));
+  // WebKit can lose readability of a CacheStorage body during offline reopen.
+  // Keep separate, versioned engine backups without replacing manually imported assets.
+  try {
+    const db = await new Promise((resolve, reject) => {
+      const req = indexedDB.open("lmp-engines-v1", 1);
+      req.onupgradeneeded = () => {
+        if (!req.result.objectStoreNames.contains("files")) req.result.createObjectStore("files");
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+    try {
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction("files", "readwrite");
+        tx.objectStore("files").put(bytes, "archive-cache:" + CACHE_VERSION + ":" + rel.split("/").pop());
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error);
+        tx.onabort = () => reject(tx.error);
+      });
+    } finally { db.close(); }
+  } catch (_) {}
+  return bytes.length;
+}
+
 self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_VERSION);
@@ -122,7 +156,7 @@ self.addEventListener("install", (event) => {
     try {
       const olds = (await caches.keys()).filter((k) => k.startsWith("lmx-pwa-") && k !== CACHE_VERSION);
       for (const rel of ENGINE_ASSETS) {
-        if (ENGINE_CHANGED.has(rel)) continue;
+        if (ENGINE_CHANGED.has(rel) || ARCHIVE_OFFLINE_FILES.has(rel)) continue;
         const url = toAbs(rel);
         for (const k of olds) {
           const hit = await (await caches.open(k)).match(url, { ignoreSearch: true });
@@ -138,7 +172,7 @@ self.addEventListener("install", (event) => {
     for (let i = 0; i < todo.length; i++) {
       const rel = todo[i];
       const url = toAbs(rel);
-      const got = await cacheWithProgress(cache, url, {
+      const got = ARCHIVE_OFFLINE_FILES.has(rel) ? await cacheArchiveWithByteBackup(cache, rel) : await cacheWithProgress(cache, url, {
         file: rel.replace("./", ""),
         index: i + 1,
         files: todo.length,
