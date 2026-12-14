@@ -64,14 +64,13 @@ try{
       await page.evaluate(async()=>{const c=await caches.open("lmp-ml-runtime-v1");await c.put("upgrade-model-sentinel",new Response("preserve"));});
       servingRoot=root;
       await page.evaluate(async()=>{const reg=await navigator.serviceWorker.getRegistration();await reg.update();});
-      await page.waitForFunction(async()=>!!(await navigator.serviceWorker.getRegistration())?.waiting,{},{timeout:75000});
-      await page.evaluate(async()=>{const reg=await navigator.serviceWorker.getRegistration();reg.waiting.postMessage({type:"lmp-apply-release"});});
+      // Both shipped workers call skipWaiting after precache. Waiting state can disappear between polls.
       await page.waitForFunction(async cache=>{
         const c=navigator.serviceWorker.controller;
         if(!c)return false;
         const mc=new MessageChannel();
-        return new Promise(resolve=>{const t=setTimeout(()=>resolve(false),800);mc.port1.onmessage=e=>{clearTimeout(t);resolve(e.data?.cache===cache);};c.postMessage({type:"lmp-release-info"},[mc.port2]);});
-      },releaseCache,{timeout:20000});
+        return new Promise(resolve=>{const finish=ok=>{clearTimeout(t);mc.port1.close();resolve(ok);};const t=setTimeout(()=>finish(false),800);mc.port1.onmessage=e=>finish(e.data?.cache===cache);c.postMessage({type:"lmp-release-info"},[mc.port2]);});
+      },releaseCache,{timeout:75000});
       assert.equal(await page.evaluate(async()=>await (await (await caches.open("lmp-ml-runtime-v1")).match("upgrade-model-sentinel"))?.text()),"preserve","old ML cache preserved");
       await page.reload({waitUntil:"domcontentloaded",timeout:20000});
       console.log("PASS",engine,"cached production",previous,"updated to",expected,"without clearing existing ML cache");
