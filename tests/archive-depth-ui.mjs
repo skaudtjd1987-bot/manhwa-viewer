@@ -112,6 +112,7 @@ try{
     }
     const order=await page.evaluate(()=>imagesIn(cwd).map(x=>x.name));
     assert.deepEqual(order,ordered);
+    assert.deepEqual(await page.locator(".card.kind-image").evaluateAll(cards=>cards.map(card=>card.dataset.name)),ordered,"visible explorer and reader must agree");
     await tap("1.png");
     await page.waitForFunction(n=>reader?.pages?.length===n&&!!document.querySelector("#viewCur img")?.naturalWidth,ordered.length,{timeout:12000});
     assert.deepEqual(await page.evaluate(()=>reader.pages.map(x=>x.name)),order);
