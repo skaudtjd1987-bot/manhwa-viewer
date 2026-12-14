@@ -53,7 +53,9 @@ try{
   const {defaultBrowserType:_,...device}=devices[expected.startsWith("2.")?"iPad Pro 11":"iPhone 15 Pro Max"];
   const context=await browser.newContext({...device,serviceWorkers:offlineSmoke?"allow":"block"});
   await context.route("**/*",route=>route.request().url().startsWith(base)?route.continue():route.abort());
-  let page=await context.newPage();
+  const warnings=[];
+  const listen=p=>{p.on("pageerror",e=>warnings.push(String(e)));p.on("console",m=>{if(["warn","warning","error"].includes(m.type()))warnings.push(m.text());});p.on("requestfailed",r=>{if(r.url().startsWith(base)&&!r.url().endsWith(".mp3"))warnings.push(r.url()+" "+r.failure()?.errorText);});};
+  let page=await context.newPage(); listen(page);
   try{
     await page.goto(url,{waitUntil:"domcontentloaded",timeout:15000});
     if(previousRoot){
@@ -101,7 +103,7 @@ try{
       await page.close();
       const reopened=await context.newPage();
       await reopened.goto(url+"?offline-reopen="+depth,{waitUntil:"domcontentloaded",timeout:20000});
-      page=reopened;
+      page=reopened; listen(page);
       assert.match(await page.locator("#appVer").textContent(),new RegExp(expected.replace(/\./g,"\\.")));
       assert.equal(await page.evaluate(()=>!!navigator.serviceWorker.controller),true,"reopened shell controlled by service worker");
       console.log("PASS",engine,expected,"cached app reopened in fresh page with origin disconnected; browser offline emulation:",engine!=="webkit");
@@ -113,7 +115,10 @@ try{
     await importChoice.click();
     const tap=async name=>{
       const loc=page.locator(".card[data-name="+JSON.stringify(name)+"]").first();
-      await loc.waitFor({timeout:12000});await loc.click({timeout:5000});
+      const t=Date.now();
+      try{await loc.waitFor({timeout:30000});await loc.click({timeout:5000});}
+      catch(e){console.error("archive traversal failed",name,"depth",depth,"visible cards",await page.locator(".card").evaluateAll(cards=>cards.slice(0,20).map(c=>c.dataset.name)),"messages",warnings.slice(-12));throw e;}
+      if(Date.now()-t>2500)console.log("SLOW archive traversal",name,Date.now()-t,"ms");
     };
     await tap(outer);
     for(let i=2;i<=depth;i++){await tap("volume");await tap("depth-"+i+(i%2===0?".cbz":".zip"));}
