@@ -15591,11 +15591,12 @@ function lmpMangaPacks(src,route) {
   const ocr=({ja:"ocr-jpn",en:"ocr-eng",ko:"ocr-kor",zh:"ocr-chi",es:"ocr-spa"})[src]||"ocr-jpn";
   return [ocr,...(src==="ko"?[]:route==="pivot"?lmpMangaPairs(src).map(p=>"mt-"+p):["mt-manga-direct"])];
 }
-async function lmpMangaPivot(texts,src){
+async function lmpMangaPivot(texts,src,allowUntranslated=false){
   let cur=texts.slice();
   for(const pair of lmpMangaPairs(src)){
-    let r;try{r=await mangaMtAsk({type:"translateTexts",texts:cur,pair,offline:true});}catch(e){throw Error((LUNERA_PACK_LABELS[src]||src)+"→한국어 (영어 경유 "+pair+") · "+String(e.message||e));}finally{mgReleaseMT();}await new Promise(resolve=>setTimeout(resolve,350));
-    if(!Array.isArray(r.texts)||r.texts.length!==cur.length||r.texts.some(t=>!String(t||"").trim()))throw Error(pair+" 저장 모델의 번역 결과가 없습니다");
+    const allowSkipped=allowUntranslated&&pair==="en-ko";
+    let r;try{r=await mangaMtAsk({type:"translateTexts",texts:cur,pair,offline:true,allowUntranslated:allowSkipped});}catch(e){if(e?.message==="cancelled")throw e;throw Error((LUNERA_PACK_LABELS[src]||src)+"→한국어 (영어 경유 "+pair+") · "+String(e.message||e));}finally{mgReleaseMT();}await new Promise(resolve=>setTimeout(resolve,350));
+    if(!Array.isArray(r?.texts)||r.texts.length!==cur.length||r.texts.some(t=>!(allowSkipped&&t===null)&&(typeof t!=="string"||!t.trim())))throw Error(pair+" 저장 모델의 번역 결과가 없습니다");
     cur=r.texts;
   }
   return cur;
@@ -17198,7 +17199,7 @@ function lmpLiveOwnCues(cues,start,end,duration){
       if(route==="pivot"){
         const batch=pending.slice(offset,offset+4);
         lmpMangaStatus("2/3 · "+count+"/"+eligible.length+"개 말풍선 · 경량 번역");
-        const translations=await lmpMangaPivot(batch,detected);
+        const translations=await lmpMangaPivot(batch,detected,true);
         batch.forEach((t,i)=>{if(validKo(translations[i]))saved.set(t,translations[i]);});
         await persist();count=eligible.filter(b=>saved.has(String(b.text))).length;offset+=batch.length;continue;
       }
@@ -17215,11 +17216,11 @@ function lmpLiveOwnCues(cues,start,end,duration){
           mgReleaseMT();route="pivot";
         }
       }
-      if(route==="pivot")tr=(await lmpMangaPivot([text],detected))[0];
+      if(route==="pivot")tr=(await lmpMangaPivot([text],detected,true))[0];
       if(validKo(tr)){saved.set(text,tr);await persist();count=eligible.filter(b=>saved.has(String(b.text))).length;}
     }
     const done=eligible.map(b=>({...b,kind:b.kind||(detected==="ja"&&mangaSfx(b.text)?"effect":undefined),tr:saved.get(String(b.text))||""})).filter(b=>validKo(b.tr));
-    if(!done.length)throw Error("직접 번역 모델이 유효한 한국어를 만들지 못했습니다");
+    if(!done.length)throw Error("유효한 한국어 번역을 만들지 못했습니다. 원문 글자는 그대로 유지됩니다.");
     return done;
   };
 
