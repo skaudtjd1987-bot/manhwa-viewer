@@ -56,33 +56,6 @@ try{
   await context.route("**/*",route=>route.request().url().startsWith(base)?route.continue():route.abort());
   const warnings=[];
   const listen=p=>{p.on("pageerror",e=>warnings.push(String(e)));p.on("console",m=>{if(["warn","warning","error"].includes(m.type()))warnings.push(m.text());});p.on("requestfailed",r=>{if(r.url().startsWith(base)&&!r.url().endsWith(".mp3"))warnings.push(r.url()+" "+r.failure()?.errorText);});};
-  if(forceArchiveFailure){
-    assert.ok(offlineSmoke,"forced archive fetch failure requires origin disconnected");
-    await context.addInitScript(()=>{
-      const onlyReopen=new URL(location.href).searchParams.has("offline-reopen");
-      if(!onlyReopen)return;
-      const realFetch=window.fetch.bind(window);
-      window.__forcedArchiveFetchRejects=0;
-      window.__forcedArchiveCacheMisses=0;
-      const match=Cache.prototype.match;
-      Cache.prototype.match=function(input,...options){
-        const path=new URL(typeof input==="string"?input:input.url||input.href,location.href).pathname;
-        if(/\/vendor\/libarchive(?:-factory\.js|-worker\.js|\.wasm)$/.test(path)){
-          window.__forcedArchiveCacheMisses++;
-          return Promise.resolve(undefined);
-        }
-        return match.call(this,input,...options);
-      };
-      window.fetch=(input,init)=>{
-        const path=new URL(typeof input==="string"?input:input.url||input.href,location.href).pathname;
-        if(/\/vendor\/libarchive(?:-factory\.js|-worker\.js|\.wasm)$/.test(path)){
-          window.__forcedArchiveFetchRejects++;
-          return Promise.reject(new TypeError("fixture forced archive fetch failure"));
-        }
-        return realFetch(input,init);
-      };
-    });
-  }
   let page=await context.newPage(); listen(page);
   try{
     await page.goto(url,{waitUntil:"domcontentloaded",timeout:15000});
@@ -135,6 +108,41 @@ try{
       assert.match(await page.locator("#appVer").textContent(),new RegExp(expected.replace(/\./g,"\\.")));
       assert.equal(await page.evaluate(()=>!!navigator.serviceWorker.controller),true,"reopened shell controlled by service worker");
       console.log("PASS",engine,expected,"cached app reopened in fresh page with origin disconnected; browser offline emulation:",engine!=="webkit");
+      if(forceArchiveFailure) {
+        await page.evaluate(async()=>{
+      const realFetch=window.fetch.bind(window);
+      window.__forcedArchiveFetchRejects=0;
+      window.__forcedArchiveCacheMisses=0;
+      const match=Cache.prototype.match;
+      Cache.prototype.match=function(input,...options){
+        const path=new URL(typeof input==="string"?input:input.url||input.href,location.href).pathname;
+        if(/\/vendor\/libarchive(?:-factory\.js|-worker\.js|\.wasm)$/.test(path)){
+          window.__forcedArchiveCacheMisses++;
+          return Promise.resolve(undefined);
+        }
+        return match.call(this,input,...options);
+      };
+      window.fetch=(input,init)=>{
+        const path=new URL(typeof input==="string"?input:input.url||input.href,location.href).pathname;
+        if(/\/vendor\/libarchive(?:-factory\.js|-worker\.js|\.wasm)$/.test(path)){
+          window.__forcedArchiveFetchRejects++;
+          return Promise.reject(new TypeError("fixture forced archive fetch failure"));
+        }
+        return realFetch(input,init);
+      };
+
+          // Standard ZIP can take a fast path, so explicitly exercise the actual
+          // LibArchive initializer used for archives requiring the WASM engine.
+          let timer;
+          try{
+            await Promise.race([
+              ensureLibarchive(),
+              new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error("LibArchive initializer timeout after forcing fetch and cache misses")),20000);})
+            ]);
+            if(!Engine.laReady)throw Error("LibArchive worker did not start");
+          }finally{clearTimeout(timer);}
+        });
+      }
     }
     const outer="archive-depth-"+depth+".zip";
     await page.locator("#filePick").setInputFiles({name:outer,mimeType:"application/zip",buffer:fixture(depth)});
@@ -165,7 +173,7 @@ try{
     assert.deepEqual(await page.evaluate(()=>reader.pages.map(x=>x.name)),order);
     if(forceArchiveFailure){
       const failures=await page.evaluate(()=>window.__forcedArchiveFetchRejects);
-      assert.ok(failures>=3,"all archive engine assets must encounter the forced fetch failure");
+      assert.ok(failures>=3,"all archive engine assets must encounter the forced fetch failure: "+failures);
       const misses=await page.evaluate(()=>window.__forcedArchiveCacheMisses);
       assert.ok(misses>=3,"all three direct CacheStorage reads must be forced misses");
       const backed=await page.evaluate(async cache=>{
