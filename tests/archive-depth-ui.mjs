@@ -39,7 +39,7 @@ const server=createServer(async(req,res)=>{
   if(!path.startsWith(scope))throw Error("outside");
   const file=resolve(servingRoot,decodeURIComponent(path.slice(scope.length))||"index.html");
   if(!file.startsWith(servingRoot+sep))throw Error("outside");
-  const bytes=await readFile(file);res.writeHead(200,{"Content-Type":mime[extname(file)]||"application/octet-stream","Content-Length":bytes.length,"Cache-Control":"no-store"});
+  const bytes=await readFile(file);res.writeHead(200,{"Content-Type":mime[extname(file)]||"application/octet-stream","Content-Length":bytes.length});
   res.end(req.method==="HEAD"?undefined:bytes);
  }catch(_){res.writeHead(404).end();}
 });
@@ -65,12 +65,20 @@ try{
       servingRoot=root;
       await page.evaluate(async()=>{const reg=await navigator.serviceWorker.getRegistration();await reg.update();});
       // Both shipped workers call skipWaiting after precache. Waiting state can disappear between polls.
-      await page.waitForFunction(async cache=>{
-        const c=navigator.serviceWorker.controller;
-        if(!c)return false;
-        const mc=new MessageChannel();
-        return new Promise(resolve=>{const finish=ok=>{clearTimeout(t);mc.port1.close();resolve(ok);};const t=setTimeout(()=>finish(false),800);mc.port1.onmessage=e=>finish(e.data?.cache===cache);c.postMessage({type:"lmp-release-info"},[mc.port2]);});
-      },releaseCache,{timeout:75000});
+      // Resolve the worker reply first, then test its value in Node. An async browser
+      // predicate can resolve false after waitForFunction has already accepted its Promise.
+      let activeCache=null;
+      for(let start=Date.now();Date.now()-start<75000;){
+        activeCache=await page.evaluate(()=>{
+          const c=navigator.serviceWorker.controller;
+          if(!c)return null;
+          const mc=new MessageChannel();
+          return new Promise(resolve=>{const finish=value=>{clearTimeout(t);mc.port1.close();resolve(value);};const t=setTimeout(()=>finish(null),800);mc.port1.onmessage=e=>finish(e.data?.cache??null);c.postMessage({type:"lmp-release-info"},[mc.port2]);});
+        });
+        if(activeCache===releaseCache)break;
+        await new Promise(resolve=>setTimeout(resolve,200));
+      }
+      assert.equal(activeCache,releaseCache,"browser controller must report exact new cache identity");
       assert.equal(await page.evaluate(async()=>await (await (await caches.open("lmp-ml-runtime-v1")).match("upgrade-model-sentinel"))?.text()),"preserve","old ML cache preserved");
       const cachedBuild=await page.evaluate(async cache=>{
         const c=await caches.open(cache);
