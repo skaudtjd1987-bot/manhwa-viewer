@@ -3410,6 +3410,22 @@ async function fetchAsset(name) {
       }
     } catch (e) { last = e; }
   }
+  // WebKit can fail fetch() after an offline restart even though the active
+  // worker already precached the archive engine. Read only that version's
+  // known local archive files; other assets retain their existing behavior.
+  if (/^libarchive(?:-factory\.js|-worker\.js|\.wasm)$/.test(name) && typeof caches !== "undefined") {
+    try {
+      const cache = await caches.open(PWA_CACHE);
+      const r = await cache.match(new URL("vendor/" + name, appDir()).href);
+      if (r?.ok) {
+        const buf = new Uint8Array(await r.arrayBuffer());
+        if (buf.length) {
+          try { await idbPut(name, buf); } catch (_) {}
+          return buf;
+        }
+      }
+    } catch (_) {}
+  }
   const cached = await idbGet(name);
   if (cached) return cached instanceof Uint8Array ? cached : new Uint8Array(cached);
   throw last || new Error("엔진 파일을 찾지 못했습니다: " + name);

@@ -28,6 +28,7 @@ const expected=process.env.LUNERA_EXPECT_VERSION||"1.8.19";
 const scope="/studio/reader/";
 const mime={".html":"text/html; charset=utf-8",".js":"application/javascript",".json":"application/json",".png":"image/png",".webmanifest":"application/manifest+json"};
 const offlineSmoke=process.env.LUNERA_OFFLINE_SHELL==="1";
+const forceArchiveFailure=process.env.LUNERA_FORCE_ARCHIVE_FETCH_FAILURE==="1";
 const previousRoot=process.env.LUNERA_PREVIOUS_APP_ROOT?resolve(process.env.LUNERA_PREVIOUS_APP_ROOT):null;
 const previous=process.env.LUNERA_PREVIOUS_VERSION;
 const releaseCache=process.env.LUNERA_RELEASE_CACHE;
@@ -55,6 +56,23 @@ try{
   await context.route("**/*",route=>route.request().url().startsWith(base)?route.continue():route.abort());
   const warnings=[];
   const listen=p=>{p.on("pageerror",e=>warnings.push(String(e)));p.on("console",m=>{if(["warn","warning","error"].includes(m.type()))warnings.push(m.text());});p.on("requestfailed",r=>{if(r.url().startsWith(base)&&!r.url().endsWith(".mp3"))warnings.push(r.url()+" "+r.failure()?.errorText);});};
+  if(forceArchiveFailure){
+    assert.ok(offlineSmoke,"forced archive fetch failure requires origin disconnected");
+    await context.addInitScript(()=>{
+      const onlyReopen=new URL(location.href).searchParams.has("offline-reopen");
+      if(!onlyReopen)return;
+      const realFetch=window.fetch.bind(window);
+      window.__forcedArchiveFetchRejects=0;
+      window.fetch=(input,init)=>{
+        const path=new URL(typeof input==="string"?input:input.url||input.href,location.href).pathname;
+        if(/\/vendor\/libarchive(?:-factory\.js|-worker\.js|\.wasm)$/.test(path)){
+          window.__forcedArchiveFetchRejects++;
+          return Promise.reject(new TypeError("fixture forced archive fetch failure"));
+        }
+        return realFetch(input,init);
+      };
+    });
+  }
   let page=await context.newPage(); listen(page);
   try{
     await page.goto(url,{waitUntil:"domcontentloaded",timeout:15000});
@@ -135,6 +153,11 @@ try{
     await tap("1.png");
     await page.waitForFunction(n=>reader?.pages?.length===n&&!!document.querySelector("#viewCur img")?.naturalWidth,ordered.length,{timeout:12000});
     assert.deepEqual(await page.evaluate(()=>reader.pages.map(x=>x.name)),order);
+    if(forceArchiveFailure){
+      const failures=await page.evaluate(()=>window.__forcedArchiveFetchRejects);
+      assert.ok(failures>=3,"all archive engine assets must encounter the forced fetch failure");
+      console.log("PASS",engine,expected,"direct cache fallback after",failures,"forced archive fetch failures");
+    }
     console.log("PASS",engine,expected,depth+" archive layers through real upload/browse/reader UI; numeric page order:",JSON.stringify(order));
   }finally{await context.close();}
  }

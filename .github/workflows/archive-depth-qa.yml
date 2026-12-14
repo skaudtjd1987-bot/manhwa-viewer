@@ -45,3 +45,9 @@ jobs:
           LUNERA_PREVIOUS_APP_ROOT: previous-app
           LUNERA_PREVIOUS_VERSION: ${{ matrix.device.old }}
           LUNERA_RELEASE_CACHE: ${{ matrix.device.cache }}
+      - if: matrix.device.name == 'ipad' && matrix.browser == 'webkit'
+        run: LUNERA_PADDED_PAGE_FIXTURE=1 LUNERA_OFFLINE_SHELL=1 LUNERA_FORCE_ARCHIVE_FETCH_FAILURE=1 node tests/archive-depth-ui.mjs
+        env:
+          LUNERA_PREVIOUS_APP_ROOT: previous-app
+          LUNERA_PREVIOUS_VERSION: ${{ matrix.device.old }}
+          LUNERA_RELEASE_CACHE: ${{ matrix.device.cache }}
