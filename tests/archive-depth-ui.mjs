@@ -39,7 +39,7 @@ const server=createServer(async(req,res)=>{
   if(!path.startsWith(scope))throw Error("outside");
   const file=resolve(servingRoot,decodeURIComponent(path.slice(scope.length))||"index.html");
   if(!file.startsWith(servingRoot+sep))throw Error("outside");
-  const bytes=await readFile(file);res.writeHead(200,{"Content-Type":mime[extname(file)]||"application/octet-stream","Content-Length":bytes.length});
+  const bytes=await readFile(file);res.writeHead(200,{"Content-Type":mime[extname(file)]||"application/octet-stream","Content-Length":bytes.length,"Cache-Control":"no-store"});
   res.end(req.method==="HEAD"?undefined:bytes);
  }catch(_){res.writeHead(404).end();}
 });
@@ -72,7 +72,14 @@ try{
         return new Promise(resolve=>{const finish=ok=>{clearTimeout(t);mc.port1.close();resolve(ok);};const t=setTimeout(()=>finish(false),800);mc.port1.onmessage=e=>finish(e.data?.cache===cache);c.postMessage({type:"lmp-release-info"},[mc.port2]);});
       },releaseCache,{timeout:75000});
       assert.equal(await page.evaluate(async()=>await (await (await caches.open("lmp-ml-runtime-v1")).match("upgrade-model-sentinel"))?.text()),"preserve","old ML cache preserved");
+      const cachedBuild=await page.evaluate(async cache=>{
+        const c=await caches.open(cache);
+        const response=await c.match(new URL("index.html",location.href));
+        return (await response?.text())?.match(/var APP_VER = "v([^"]+)"/)?.[1];
+      },releaseCache);
+      assert.equal(cachedBuild,expected,"new active cache must contain exact new index.html");
       await page.reload({waitUntil:"domcontentloaded",timeout:20000});
+      assert.ok((await page.locator("#appVer").textContent()).includes("v"+expected),"reloaded navigation must serve new version");
       console.log("PASS",engine,"cached production",previous,"updated to",expected,"without clearing existing ML cache");
     }
     assert.match(await page.locator("#appVer").textContent(),new RegExp(expected.replace(/\./g,"\\.")));
