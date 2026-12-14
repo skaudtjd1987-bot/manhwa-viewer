@@ -16,7 +16,8 @@ assert.ok(browser, "Choose chromium or webkit");
 const {defaultBrowserType: _unused, ...iphone} = devices["iPhone 15 Pro Max"];
 const shellOnly = process.argv.includes("--shell-only");
 const dropShellCache = process.argv.includes("--drop-shell-cache");
-const quality = process.argv.includes("--manga-quality");
+const mixed = process.argv.includes("--manga-mixed");
+const quality = mixed || process.argv.includes("--manga-quality");
 const full = !shellOnly && !quality && !process.argv.includes("--ocr-only");
 const packs = shellOnly ? [] : quality ? ["ocr-jpn", "mt-ja-en", "mt-en-ko"] : full ? ["ocr-eng", "mt-ja-en", "mt-en-ko"] : ["ocr-eng"];
 const profile = await mkdtemp(join(tmpdir(), "lunera-iphone-"));
@@ -29,6 +30,18 @@ const server = createServer(async (req, res) => {
     if (!file.startsWith(root + sep)) throw Error("outside root");
     const info = await stat(file);
     if (!info.isFile()) throw Error("not a file");
+    if (mixed && path === scope + "vendor/cap-worker.js") {
+      // Staging fault-control only: both real models run. Reject one decoded result after the actual en-ko inference.
+      const original = await readFile(file, "utf8");
+      const start = original.indexOf("async function translateTexts(");
+      const line = "const r = await pipe(src, { max_new_tokens: 160 });";
+      const at = original.indexOf(line, start);
+      if (start < 0 || at < start || at >= original.indexOf("const MANGA_DIRECT_ID", start)) throw Error("mixed fixture hook not found");
+      const hook = '\n      if (allowUntranslated && pair==="en-ko" && texts.length===2 && i===1) throw Object.assign(Error("controlled decoded-result rejection"), {code:"LMP_KO_OUTPUT_REJECTED"});';
+      const edited = Buffer.from(original.slice(0, at+line.length)+hook+original.slice(at+line.length));
+      res.writeHead(200, {"Content-Type":"text/javascript","Content-Length":edited.length});
+      res.end(req.method === "HEAD" ? undefined : edited); return;
+    }
     res.writeHead(200, { "Content-Type": mime[extname(file)] || "application/octet-stream", "Content-Length": info.size });
     if (req.method === "HEAD") res.end();
     else createReadStream(file).on("error", () => res.destroy()).pipe(res);
@@ -222,18 +235,34 @@ try {
     });
     console.log("Japanese vertical OCR", JSON.stringify(rows.map(b=>[b.text,b.confidence,b.x,b.y])));
     assert.equal(matched.filter(r=>r.found).length,6,JSON.stringify(matched));
-    const semantic=await page.evaluate(async rows=>{
+    if (mixed) await openBubbleFixture(page);
+    const semantic=await page.evaluate(async ({rows,mixed})=>{
       if(await lmpMangaRoute("ja")!=="pivot")throw Error("iPhone pivot unavailable");
       const selected=["ここで待って","早く家に帰ろう"].map(jp=>rows.find(b=>b.text===jp));
-      const results=await mgTranslateBubbles(selected,"ja","ko");
       const checks=["もう家へ帰ろう。","一緒にうちに帰ろう","家まで送っていく","家に帰ろうか？"].map(mangaJaVolitional);
-      return {translated:results.map(b=>b.tr),checks};
-    },rows);
+      if (!mixed) {
+        const results=await mgTranslateBubbles(selected,"ja","ko");
+        return {translated:results.map(b=>b.tr),checks};
+      }
+      const skipped=rows.find(b=>b.text==="もう一度読んで");
+      if(!skipped || !selected.every(Boolean))throw Error("three OCR regions required");
+      const rec=await mgTranslatePage({src:"ja",tgt:"ko",force:true,reocr:true,bubbles:[selected[0],skipped,selected[1]]});
+      const rendered=[...document.querySelectorAll("#mangaOv .mg-b")].map(b=>b.textContent);
+      const original=await mgGet(rec.key+"::ocr-v1.3.15-vertical");
+      return {translated:rec.bubbles.map(b=>b.tr),checks,partial:rec.partial,rendered,original:original?.bubbles?.some(b=>b.text===skipped.text),skipped:rec.bubbles.some(b=>b.text===skipped.text)};
+    },{rows,mixed});
     const ko=semantic.translated;
     console.log("Offline vertical dialogue: wait here / let's hurry home",ko);
     assert.match(ko[0],/기다/);assert.match(ko[0],/여기|이곳/);
     assert.match(ko[1],/빨리/);assert.match(ko[1],/집에 돌아가자/);
     assert.deepEqual(semantic.checks,["이제 집에 돌아가자","같이 집에 돌아가자","",""]);
+    if (mixed) {
+      assert.equal(semantic.partial,true);
+      assert.equal(semantic.original,true);
+      assert.equal(semantic.skipped,false);
+      assert.deepEqual(semantic.rendered, ko);
+      console.log("PASS",browserName,"real offline OCR and unaffected Japanese-to-Korean model path, controlled one-bubble decoder rejection, normal neighbors rendered and original retained");
+    }
   } else {
     const ocr = await page.evaluate(async () => {
       const canvas = document.createElement("canvas");
