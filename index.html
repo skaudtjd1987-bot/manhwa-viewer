@@ -2698,7 +2698,7 @@ button, .chip, .seg button, .lib-tab { touch-action: manipulation; }
 #lbe-launch small{font-size:11px;opacity:.76}
 #lbe-dialog{--eb-bg:#f8f4ed;--eb-ink:#322727;--eb-edge:#d9ccbf;--eb-bar:#fffaf4;--eb-accent:#653e69;
   color:var(--eb-ink);background:var(--eb-bg);border:1px solid var(--eb-edge);border-radius:20px;padding:0;
-  width:min(920px,calc(100% - 20px));max-width:100%;height:min(840px,calc(100dvh - 20px));max-height:calc(100dvh - 20px);box-shadow:0 22px 90px #080711a6;overflow:hidden}
+  width:min(920px,calc(100% - 20px));max-width:100%;height:min(840px,calc(100dvh - max(20px,env(safe-area-inset-top) + 12px)));max-height:calc(100dvh - 20px);box-shadow:0 22px 90px #080711a6;overflow:hidden}
 #lbe-dialog[open]{display:flex;flex-direction:column}
 #lbe-dialog::backdrop{background:#080710c4}
 #lbe-dialog[data-theme=night]{--eb-bg:#171825;--eb-ink:#f1edf8;--eb-edge:#3f3a55;--eb-bar:#222034;--eb-accent:#d9bbff}
@@ -2708,31 +2708,31 @@ button, .chip, .seg button, .lib-tab { touch-action: manipulation; }
 #lbe-dialog button,#lbe-dialog select{min-height:44px;min-width:44px;border:1px solid var(--eb-edge);padding:7px 10px;border-radius:10px;background:var(--eb-bar);color:var(--eb-ink);font:inherit;touch-action:manipulation;cursor:pointer}
 #lbe-dialog button:disabled{opacity:.38;cursor:default}
 #lbe-dialog :focus-visible{outline:2px solid var(--eb-accent);outline-offset:-2px}
-#lbe-bar{display:flex;align-items:center;gap:9px;padding:8px 10px;border-bottom:1px solid var(--eb-edge);background:var(--eb-bar)}
+#lbe-bar{display:flex;flex:0 0 auto;min-width:0;align-items:center;gap:9px;padding:8px 10px;border-bottom:1px solid var(--eb-edge);background:var(--eb-bar)}
 #lbe-title{flex:1;min-width:0;font:bold 16px/1.35 system-ui,sans-serif;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;margin:0}
-#lbe-status{margin:0;padding:3px 12px;min-height:0;font:13px/1.4 system-ui,sans-serif;color:var(--eb-accent)}
+#lbe-status{margin:0;flex:0 0 auto;padding:3px 12px;min-height:0;font:13px/1.4 system-ui,sans-serif;color:var(--eb-accent)}
 #lbe-status:empty{display:none}
-#lbe-shelf{overflow:auto;flex:1;padding:clamp(12px,4vw,28px)}
-#lbe-choose{width:100%;text-align:left;font-weight:700;color:var(--eb-accent)}
+#lbe-shelf{overflow-x:hidden;overflow-y:auto;min-height:0;min-width:0;touch-action:pan-y;flex:1;padding:clamp(12px,4vw,28px)}
+#lbe-choose{width:100%;max-width:100%;text-align:left;font-weight:700;color:var(--eb-accent)}
 #lbe-list{padding:0;list-style:none}
 #lbe-list li{display:flex;gap:8px;align-items:stretch;margin:8px 0}
 #lbe-list .lbe-open-local{flex:1;text-align:left;min-width:0;overflow-wrap:anywhere}
 #lbe-list small{display:block;color:var(--eb-accent)}
-#lbe-reader{flex:1;min-height:0;display:grid;grid-template-rows:auto 1fr auto;font-family:system-ui,sans-serif}
-#lbe-options,#lbe-footer{display:flex;gap:5px;align-items:center;padding:6px 8px;background:var(--eb-bar)}
-#lbe-options{border-bottom:1px solid var(--eb-edge)}
-#lbe-options select{flex:1;min-width:0}
-#lbe-footer{border-top:1px solid var(--eb-edge);padding-bottom:max(6px,env(safe-area-inset-bottom))}
+#lbe-reader{flex:1;min-height:0;min-width:0;width:100%;display:grid;grid-template: auto minmax(0,1fr) auto / minmax(0,1fr);font-family:system-ui,sans-serif}
+#lbe-options,#lbe-footer{display:grid;min-width:0;gap:5px;align-items:center;padding:6px 8px;background:var(--eb-bar)}
+#lbe-options{grid-template-columns:minmax(0,1fr) repeat(3,max-content);border-bottom:1px solid var(--eb-edge)}
+#lbe-options select{display:block;width:100%;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#lbe-footer{grid-template-columns:max-content minmax(0,1fr) max-content;border-top:1px solid var(--eb-edge);padding-bottom:max(6px,env(safe-area-inset-bottom))}
 #lbe-progress{flex:1;text-align:center;font-size:13px}
-#lbe-scroll{overflow:auto;min-height:0;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-gutter:stable}
-#lbe-body{max-width:42rem;margin:0 auto;padding:22px clamp(16px,4vw,42px) 52px;color:var(--eb-ink);font:19px/1.9 ui-serif,Georgia,serif;overflow-wrap:anywhere;word-break:normal}
+#lbe-scroll{width:100%;min-width:0;overflow-x:hidden;overflow-y:auto;min-height:0;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y pinch-zoom;scrollbar-gutter:stable}
+#lbe-body{width:100%;min-width:0;max-width:42rem;margin:0 auto;padding:22px clamp(16px,4vw,42px) 52px;color:var(--eb-ink);font:19px/1.9 ui-serif,Georgia,serif;overflow-wrap:anywhere;word-break:normal}
 #lbe-body p{margin:0 0 1em}
 #lbe-body h1,#lbe-body h2,#lbe-body h3,#lbe-body h4{line-height:1.4}
 #lbe-body img{max-width:100%;height:auto;vertical-align:middle}
 #lbe-body pre{white-space:pre-wrap}
 #lbe-body .lbe-txt{white-space:pre-wrap}
 #lbe-body .lbe-link{color:var(--eb-accent);text-decoration:underline;cursor:pointer}
-@media(max-width:480px){#lbe-dialog{border-radius:12px;height:calc(100dvh - 12px);max-height:calc(100dvh - 12px);width:calc(100% - 12px)}#lbe-dialog button{padding:5px 7px}}
+@media(max-width:480px){#lbe-dialog{border-radius:12px;height:calc(100dvh - 12px);max-height:calc(100dvh - 12px);width:calc(100% - 12px)}#lbe-dialog button{padding:5px 7px}#lbe-options{grid-template-columns:repeat(3,minmax(0,1fr))}#lbe-toc{grid-column:1/-1}#lbe-body{padding-inline:16px}}
 </style>
 </head>
 <body>
@@ -2788,7 +2788,7 @@ button, .chip, .seg button, .lib-tab { touch-action: manipulation; }
       <div id="prefixFix" class="prefix-fix hidden"><span></span><button type="button" id="btnPrefixFix">이름 앞 날짜 빼기</button></div>
       <p class="ex-hint" id="photoHint">사진 앱에서 손가락을 밀어 여러 장을 한 번에 선택할 수 있습니다.</p>
       <div id="storageMeter" class="storage-meter"></div>
-      <div style="display:flex;align-items:center;justify-content:center;gap:8px"><img src="icons/studio-portal-v8-180.png" width="32" height="32" alt="현재 앱 아이콘" style="border-radius:8px;flex:none"><div class="app-ver" id="appVer">LUNERA EDITION · v2.5.17</div><button type="button" class="btn-compact" id="lmpUpdateCheck" data-lmp-update-check style="min-height:44px;flex:none">업데이트 확인</button></div><p class="app-ver" style="text-align:center;margin:0" role="status" data-lmp-update-status></p>
+      <div style="display:flex;align-items:center;justify-content:center;gap:8px"><img src="icons/studio-portal-v8-180.png" width="32" height="32" alt="현재 앱 아이콘" style="border-radius:8px;flex:none"><div class="app-ver" id="appVer">LUNERA EDITION · v2.5.18</div><button type="button" class="btn-compact" id="lmpUpdateCheck" data-lmp-update-check style="min-height:44px;flex:none">업데이트 확인</button></div><p class="app-ver" style="text-align:center;margin:0" role="status" data-lmp-update-status></p>
     </div>
     <div id="exSelectBar" class="ex-select hidden">
       <button type="button" id="btnSelectAll">전체 선택</button>
@@ -6099,7 +6099,7 @@ function applyReaderLook() {
 }
 
 /* ========== Book page curl ========== */
-const PWA_CACHE = "lmx-pwa-v2517-ebook";
+const PWA_CACHE = "lmx-pwa-v2518-ebook-touch";
 const TURN_EFFECTS = ["curl", "slide", "none"];
 
 const flip = {
@@ -10014,7 +10014,7 @@ function updateReadProg() {
 }
 
 /* ===== v15: 시리즈·태그/검색, 시크릿 서재(PIN), 자동 넘김, 책갈피 메모 ===== */
-var APP_VER = "v2.5.17";
+var APP_VER = "v2.5.18";
 var META_KEY = "lmp-albummeta-v1", SECRET_KEY = "lmp-secret-v1", RECENT_KEY = "lmp-recent-v1";
 function v15Load(k, d) { try { const v = JSON.parse(localStorage.getItem(k) || "null"); return v && typeof v === "object" ? v : d; } catch (_) { return d; } }
 function v15Save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} }
@@ -11449,7 +11449,7 @@ function goReadingOrScroll(delta) {
 
 // Prevent page bounce except in scroll areas
 document.addEventListener("touchmove", (e) => {
-  if (e.target instanceof Element && e.target.closest("#lmpFateDialog[open]")) return; // Fortune dialog owns its vertical scroll.
+  if (e.target instanceof Element && e.target.closest("#lmpFateDialog[open], #lbe-dialog[open]")) return; // Fortune dialog owns its vertical scroll.
   if (!(e.target instanceof Element) || !e.target.closest(".scroll, .sheet, input, #webtoon, .ie-opts, .vbar")) e.preventDefault();
 }, { passive: false });
 
