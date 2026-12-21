@@ -1,6 +1,6 @@
 /* LUNERA MULTIPLAYER service worker: cache-first, versioned, engine precache with progress */
 importScripts("./vendor/model-storage.js");
-const CACHE_VERSION = "lmp-pwa-v1823-ebook-touch";
+const CACHE_VERSION = "lmp-pwa-v1824-ebook-pages-pdf";
 self.addEventListener("message", event => {
   if (event.data?.type === "lmp-release-info") event.ports[0]?.postMessage({cache:CACHE_VERSION});
   if (event.data?.type === "lmp-apply-release") event.waitUntil(self.skipWaiting());
@@ -21,6 +21,16 @@ const ML_CACHE_PREFIXES = ["lmp-ml-", "transformers", "huggingface", "tesseract"
 const ENGINE_CHANGED = new Set(["./vendor/ffmpeg-worker.js"]);
 
 const APP_ASSETS = [
+  "./pdf-vendor/LICENSE.txt",
+  "./pdf-vendor/THIRD-PARTY-NOTICES.txt",
+  "./pdf-vendor/cmaps.json",
+  "./pdf-vendor/decoders.json",
+  "./pdf-vendor/fonts.json",
+  "./pdf-vendor/pdf.min.mjs",
+  "./pdf-vendor/pdf.worker.min.mjs",
+  "./pdf-vendor/wasm/jbig2_nowasm_fallback.js",
+  "./pdf-vendor/wasm/openjpeg_nowasm_fallback.js",
+  "./pdf-vendor/wasm/qcms_bg.wasm",
   "./assets/fate/00.webp",
   "./assets/fate/01.webp",
   "./assets/fate/02.webp",
