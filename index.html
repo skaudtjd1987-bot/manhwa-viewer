@@ -2720,7 +2720,7 @@ button, .chip, .seg button, .lib-tab { touch-action: manipulation; }
 #lbe-list small{display:block;color:var(--eb-accent)}
 #lbe-reader{flex:1;min-height:0;min-width:0;width:100%;display:grid;grid-template: auto minmax(0,1fr) auto / minmax(0,1fr);font-family:system-ui,sans-serif}
 #lbe-options,#lbe-footer{display:grid;min-width:0;gap:5px;align-items:center;padding:6px 8px;background:var(--eb-bar)}
-#lbe-options{grid-template-columns:minmax(0,1fr) repeat(3,max-content);border-bottom:1px solid var(--eb-edge)}
+#lbe-options{grid-template-columns:minmax(0,1fr) repeat(4,max-content);border-bottom:1px solid var(--eb-edge)}
 #lbe-options select{display:block;width:100%;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #lbe-footer{grid-template-columns:max-content minmax(0,1fr) max-content;border-top:1px solid var(--eb-edge);padding-bottom:max(6px,env(safe-area-inset-bottom))}
 #lbe-progress{flex:1;text-align:center;font-size:13px}
@@ -2732,7 +2732,33 @@ button, .chip, .seg button, .lib-tab { touch-action: manipulation; }
 #lbe-body pre{white-space:pre-wrap}
 #lbe-body .lbe-txt{white-space:pre-wrap}
 #lbe-body .lbe-link{color:var(--eb-accent);text-decoration:underline;cursor:pointer}
-@media(max-width:480px){#lbe-dialog{border-radius:12px;height:calc(100dvh - 12px);max-height:calc(100dvh - 12px);width:calc(100% - 12px)}#lbe-dialog button{padding:5px 7px}#lbe-options{grid-template-columns:repeat(3,minmax(0,1fr))}#lbe-toc{grid-column:1/-1}#lbe-body{padding-inline:16px}}
+@media(max-width:480px){#lbe-dialog{border-radius:12px;height:calc(100dvh - 12px);max-height:calc(100dvh - 12px);width:calc(100% - 12px)}#lbe-dialog button{padding:5px 7px}#lbe-options{grid-template-columns:repeat(4,minmax(0,1fr))}#lbe-toc{grid-column:1/-1}#lbe-body{padding-inline:16px}}
+
+
+/* Keep EPUB/UTF text intact in real viewport-height columns. */
+#lbe-dialog[data-reading-mode=page] #lbe-scroll{
+  overflow-x:auto;overflow-y:hidden;touch-action:pan-y pinch-zoom;
+  overscroll-behavior-x:contain;scrollbar-width:none;scrollbar-gutter:auto;
+}
+#lbe-dialog[data-reading-mode=page] #lbe-scroll::-webkit-scrollbar{display:none}
+#lbe-dialog[data-reading-mode=page] #lbe-body{
+  width:calc(100% - 32px);min-width:0;max-width:none;height:calc(100% - 28px);
+  padding:0;margin:14px 16px;column-count:1;column-gap:32px;column-fill:auto;
+}
+#lbe-dialog[data-reading-mode=page] #lbe-body img{
+  display:block;max-height:min(var(--lbe-page-img-max,62vh),390px);max-width:100%;object-fit:contain;break-inside:avoid;
+}
+#lbe-dialog[data-reading-mode=page] #lbe-body h1,
+#lbe-dialog[data-reading-mode=page] #lbe-body h2,
+#lbe-dialog[data-reading-mode=page] #lbe-body h3{break-after:avoid}
+#lbe-dialog[data-reading-mode=page] #lbe-body table{table-layout:fixed;width:100%}
+
+/* Local PDF pages are fitted as a single canvas. */
+#lbe-dialog.lbe-pdf #lbe-font-down,#lbe-dialog.lbe-pdf #lbe-font-up,#lbe-dialog.lbe-pdf #lbe-page-mode{display:none}
+#lbe-dialog.lbe-pdf #lbe-options{grid-template-columns:minmax(0,1fr) max-content}
+#lbe-dialog.lbe-pdf #lbe-toc{grid-column:auto}
+#lbe-dialog.lbe-pdf #lbe-body{padding:10px 10px 12px;max-width:none;display:grid;justify-items:center}
+#lbe-body .lbe-pdf-page{display:block;max-width:100%;height:auto;background:#fff;box-shadow:0 1px 8px #0003}
 </style>
 </head>
 <body>
@@ -2788,7 +2814,7 @@ button, .chip, .seg button, .lib-tab { touch-action: manipulation; }
       <div id="prefixFix" class="prefix-fix hidden"><span></span><button type="button" id="btnPrefixFix">이름 앞 날짜 빼기</button></div>
       <p class="ex-hint" id="photoHint">사진 앱에서 손가락을 밀어 여러 장을 한 번에 선택할 수 있습니다.</p>
       <div id="storageMeter" class="storage-meter"></div>
-      <div style="display:flex;align-items:center;justify-content:center;gap:8px"><img src="icons/studio-portal-v8-180.png" width="32" height="32" alt="현재 앱 아이콘" style="border-radius:8px;flex:none"><div class="app-ver" id="appVer">LUNERA EDITION · v2.5.18</div><button type="button" class="btn-compact" id="lmpUpdateCheck" data-lmp-update-check style="min-height:44px;flex:none">업데이트 확인</button></div><p class="app-ver" style="text-align:center;margin:0" role="status" data-lmp-update-status></p>
+      <div style="display:flex;align-items:center;justify-content:center;gap:8px"><img src="icons/studio-portal-v8-180.png" width="32" height="32" alt="현재 앱 아이콘" style="border-radius:8px;flex:none"><div class="app-ver" id="appVer">LUNERA EDITION · v2.5.19</div><button type="button" class="btn-compact" id="lmpUpdateCheck" data-lmp-update-check style="min-height:44px;flex:none">업데이트 확인</button></div><p class="app-ver" style="text-align:center;margin:0" role="status" data-lmp-update-status></p>
     </div>
     <div id="exSelectBar" class="ex-select hidden">
       <button type="button" id="btnSelectAll">전체 선택</button>
@@ -6099,7 +6125,7 @@ function applyReaderLook() {
 }
 
 /* ========== Book page curl ========== */
-const PWA_CACHE = "lmx-pwa-v2518-ebook-touch";
+const PWA_CACHE = "lmx-pwa-v2519-ebook-pages-pdf";
 const TURN_EFFECTS = ["curl", "slide", "none"];
 
 const flip = {
@@ -10014,7 +10040,7 @@ function updateReadProg() {
 }
 
 /* ===== v15: 시리즈·태그/검색, 시크릿 서재(PIN), 자동 넘김, 책갈피 메모 ===== */
-var APP_VER = "v2.5.18";
+var APP_VER = "v2.5.19";
 var META_KEY = "lmp-albummeta-v1", SECRET_KEY = "lmp-secret-v1", RECENT_KEY = "lmp-recent-v1";
 function v15Load(k, d) { try { const v = JSON.parse(localStorage.getItem(k) || "null"); return v && typeof v === "object" ? v : d; } catch (_) { return d; } }
 function v15Save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} }
@@ -18036,10 +18062,10 @@ document.addEventListener("visibilitychange", () => {
     <button type="button" id="lbe-shelf-open">서재</button>
     <button type="button" id="lbe-close">닫기</button>
   </header>
-  <input id="lbe-file" type="file" accept=".epub,.txt,application/epub+zip,text/plain" hidden>
+  <input id="lbe-file" type="file" accept=".epub,.txt,.pdf,application/epub+zip,text/plain,application/pdf" hidden>
   <p id="lbe-status" role="status" aria-live="polite"></p>
   <section id="lbe-shelf" aria-label="이 기기의 전자책">
-    <button type="button" id="lbe-choose">＋ 전자책 파일 열기 · EPUB / TXT</button>
+    <button type="button" id="lbe-choose">＋ 전자책 파일 열기 · EPUB / TXT / PDF</button>
     <p>열면 이 기기에 보관하고, 읽던 위치를 기억합니다. 파일은 외부로 전송하지 않습니다.</p>
     <ul id="lbe-list"></ul>
   </section>
@@ -18049,6 +18075,7 @@ document.addEventListener("visibilitychange", () => {
       <button type="button" id="lbe-font-down" aria-label="글자 작게">가−</button>
       <button type="button" id="lbe-font-up" aria-label="글자 크게">가＋</button>
       <button type="button" id="lbe-theme" aria-label="배경 테마 변경">배경</button>
+      <button type="button" id="lbe-page-mode" aria-label="한 쪽 넘기기로 전환" aria-pressed="false">스크롤</button>
     </nav>
     <div id="lbe-scroll" tabindex="0" aria-label="전자책 본문"><article id="lbe-body"></article></div>
     <nav id="lbe-footer" aria-label="장 이동">
@@ -18069,6 +18096,7 @@ document.addEventListener("visibilitychange", () => {
   const keyPrefix="lunera-books-v1:"+location.pathname.replace(/index\.html$/,"");
   const known=new Map(), urls=new Set();
   let current=null, chapter=0, epoch=0, saveTimer=0, loading=false, autoRestore=false, saveQueue=Promise.resolve();
+  let readingMode=pref("reading-mode")==="page"?"page":"scroll", lastFraction=0, lastSize="";
   let font=Number(pref("font"))||19;
   const themes=["paper","night","sepia"];
   let theme=themes.includes(pref("theme"))?pref("theme"):"paper";
@@ -18087,18 +18115,77 @@ document.addEventListener("visibilitychange", () => {
   function pref(k,v){try{if(v!==undefined)localStorage.setItem(keyPrefix+":"+k,String(v));else return localStorage.getItem(keyPrefix+":"+k);}catch(_){}}
   function resumeKey(id){return "progress:"+id;}
   function savedPosition(id){try{return JSON.parse(pref(resumeKey(id))||"null");}catch(_){return null;}}
+  const clampFraction=ratio=>Math.min(1,Math.max(0,Number(ratio)||0));
+  function pagesAvailable(){
+    if(!current)return false;
+    return current.kind!=="pdf"&&current.type!=="pdf"&&!current.pdf&&!/\.pdf$/i.test(current.name||"");
+  }
+  function inPageMode(){return pagesAvailable()&&readingMode==="page";}
+  function pageMetrics(){
+    const step=Math.max(1,scroller.clientWidth);
+    const max=Math.max(0,scroller.scrollWidth-step);
+    const last=Math.max(0,Math.round(max/step));
+    return {step,max,last,page:Math.max(0,Math.min(last,Math.round(scroller.scrollLeft/step)))};
+  }
+  function readingFraction(){
+    if(inPageMode()){
+      const {last,page}=pageMetrics();
+      return last>0?page/last:0;
+    }
+    const max=scroller.scrollHeight-scroller.clientHeight;
+    return max>0?clampFraction(scroller.scrollTop/max):0;
+  }
+  function placeAt(ratio,target){
+    const normalized=clampFraction(ratio);
+    if(inPageMode()){
+      const {step,last,max}=pageMetrics();
+      const x=target?target.getClientRects()[0]?.left:undefined;
+      const unscrolled=typeof x==="number"?(x-body.getBoundingClientRect().left):null;
+      const index=unscrolled!==null?Math.max(0,Math.min(last,Math.floor((unscrolled+1)/step))):Math.round(normalized*last);
+      scroller.scrollTop=0;scroller.scrollLeft=Math.min(max,index*step);
+    }else{
+      scroller.scrollLeft=0;
+      scroller.scrollTop=target?target.getBoundingClientRect().top-scroller.getBoundingClientRect().top+scroller.scrollTop
+        :Math.max(0,scroller.scrollHeight-scroller.clientHeight)*normalized;
+    }
+  }
   function savePosition(){
     clearTimeout(saveTimer);
     if(!dialog.open||!current||reader.hidden||loading||autoRestore)return;
-    const max=scroller.scrollHeight-scroller.clientHeight;
-    pref(resumeKey(current.id),JSON.stringify({chapter,ratio:max>0?Math.max(0,Math.min(1,scroller.scrollTop/max)):0}));
+    lastFraction=readingFraction();
+    pref(resumeKey(current.id),JSON.stringify({chapter,ratio:lastFraction}));
     updateProgress();
   }
   function updateProgress(){
     if(!current||reader.hidden)return;
-    const max=scroller.scrollHeight-scroller.clientHeight;
-    const frac=max>0?Math.max(0,Math.min(1,scroller.scrollTop/max)):1;
-    progress.textContent=(chapter+1)+" / "+current.sections.length+" · "+Math.round((chapter+frac)/current.sections.length*100)+"%";
+    const prev=el("prev"),next=el("next");
+    if(inPageMode()){
+      const {last,page}=pageMetrics();
+      progress.textContent=(chapter+1)+"장 · "+(page+1)+" / "+(last+1)+"쪽";
+      prev.disabled=loading||(chapter===0&&page===0);
+      next.disabled=loading||(chapter===current.sections.length-1&&page===last);
+    }else{
+      const max=scroller.scrollHeight-scroller.clientHeight;
+      const frac=max>0?clampFraction(scroller.scrollTop/max):1;
+      progress.textContent=current.pdf?(chapter+1)+" / "+current.sections.length+"쪽":(chapter+1)+" / "+current.sections.length+" · "+Math.round((chapter+frac)/current.sections.length*100)+"%";
+      prev.disabled=loading||chapter===0;
+      next.disabled=loading||chapter===current.sections.length-1;
+    }
+  }
+  function applyReadingMode(){
+    const btn=el("page-mode"), page=inPageMode(), pdf=Boolean(current?.pdf);
+    dialog.dataset.readingMode=page?"page":"scroll";
+    if(btn){btn.hidden=!pagesAvailable();btn.textContent=page?"한 쪽":"스크롤";btn.setAttribute("aria-pressed",String(page));btn.setAttribute("aria-label",page?"한 쪽 모드 사용 중 · 스크롤로 전환":"스크롤 모드 사용 중 · 한 쪽 넘기기로 전환");}
+    el("prev").setAttribute("aria-label",page||pdf?"이전 쪽":"이전 장");
+    el("next").setAttribute("aria-label",page||pdf?"다음 쪽":"다음 장");
+    el("footer").setAttribute("aria-label",page||pdf?"쪽 이동":"장 이동");
+    lastSize=scroller.clientWidth+":"+scroller.clientHeight;scroller.style.setProperty("--lbe-page-img-max",Math.max(52,scroller.clientHeight-42)+"px");
+  }
+  function disposePdf(book){if(book?.pdf)Promise.resolve(book.pdf.destroy()).catch(()=>{});}
+  async function renderPdfPage(book,index){
+    const canvas=await book.pdf.render(index,Math.max(150,scroller.clientWidth-28),Math.max(150,scroller.clientHeight-22));
+    if(!canvas)return document.createDocumentFragment();
+    canvas.classList.add("lbe-pdf-page");canvas.setAttribute("role","img");canvas.setAttribute("aria-label","PDF "+(index+1)+"쪽");return canvas;
   }
   function releaseImages(){for(const url of urls)URL.revokeObjectURL(url);urls.clear();}
   function imageUrl(b){const u=URL.createObjectURL(b);urls.add(u);return u;}
@@ -18136,7 +18223,7 @@ document.addEventListener("visibilitychange", () => {
     });
   }
   async function showShelf(){
-    savePosition();epoch++;loading=false;autoRestore=false;current=null;releaseImages();body.replaceChildren();
+    savePosition();epoch++;loading=false;autoRestore=false;current?.pdf?.cancel();current=null;releaseImages();body.replaceChildren();
     reader.hidden=true;shelf.hidden=false;title.textContent="전자책";progress.textContent="";list.replaceChildren();
     const viewEpoch=epoch;
     let all;
@@ -18149,7 +18236,7 @@ document.addEventListener("visibilitychange", () => {
       op.className="lbe-open-local";remove.setAttribute("aria-label",item.title+" 삭제");
       if(savedPosition(item.id))op.append(own("small","이어 읽기"));
       op.onclick=async()=>{try{const f=await txn(["books"],"readonly",t=>t.objectStore("books").get(item.id));if(!f)throw Error("보관 파일을 찾을 수 없습니다.");if(epoch!==viewEpoch||shelf.hidden)return;await openFile(f.blob||new Blob([f.bytes]),f.name,item.id,false);}catch(e){fail(e);}};
-      remove.onclick=async()=>{if(!confirm("이 기기에서 ‘"+item.title+"’ 보관본을 삭제할까요? 원본 파일은 남습니다."))return;try{await txn(["meta","books"],"readwrite",t=>{t.objectStore("meta").delete(item.id);t.objectStore("books").delete(item.id);});try{localStorage.removeItem(keyPrefix+":"+resumeKey(item.id));}catch(_){}known.delete(item.id);if(epoch===viewEpoch&&!shelf.hidden){info("");await showShelf();}}catch(e){fail(e);}};
+      remove.onclick=async()=>{if(!confirm("이 기기에서 ‘"+item.title+"’ 보관본을 삭제할까요? 원본 파일은 남습니다."))return;try{await txn(["meta","books"],"readwrite",t=>{t.objectStore("meta").delete(item.id);t.objectStore("books").delete(item.id);});try{localStorage.removeItem(keyPrefix+":"+resumeKey(item.id));}catch(_){}disposePdf(known.get(item.id));known.delete(item.id);if(epoch===viewEpoch&&!shelf.hidden){info("");await showShelf();}}catch(e){fail(e);}};
       row.append(op,remove);list.append(row);
     }
   }
@@ -18291,11 +18378,11 @@ document.addEventListener("visibilitychange", () => {
     if(!current||index<0||index>=current.sections.length)return false;
     const thisBook=current, token=++epoch; loading=true;autoRestore=false;chapter=index;
     const item=thisBook.sections[chapter];
-    releaseImages();body.replaceChildren(own("p","본문을 여는 중…"));scroller.scrollTop=0;
+    releaseImages();body.replaceChildren(own("p","본문을 여는 중…"));scroller.scrollTop=0;scroller.scrollLeft=0;
     toc.value=String(chapter);
-    el("prev").disabled=chapter===0;el("next").disabled=chapter===thisBook.sections.length-1;
+    updateProgress();
     try{
-      const content=item.data!==undefined?own("div",item.data):await epubSection(thisBook,item,token);
+      const content=thisBook.pdf?await renderPdfPage(thisBook,chapter):item.data!==undefined?own("div",item.data):await epubSection(thisBook,item,token);
       if(token!==epoch)return false;
       if(item.data!==undefined)content.className="lbe-txt";
       body.replaceChildren(content);loading=false;autoRestore=true;
@@ -18303,23 +18390,119 @@ document.addEventListener("visibilitychange", () => {
       await Promise.race([Promise.allSettled(loaded),new Promise(r=>setTimeout(r,900))]);
       if(token!==epoch)return false;
       const target=anchor?Array.from(body.querySelectorAll("[data-lbe-anchor]")).find(n=>n.dataset.lbeAnchor===anchor):null;
-      if(target)scroller.scrollTop=target.getBoundingClientRect().top-scroller.getBoundingClientRect().top+scroller.scrollTop;
-      else scroller.scrollTop=(scroller.scrollHeight-scroller.clientHeight)*Math.min(1,Math.max(0,Number(ratio)||0));
+      placeAt(ratio,target);
       autoRestore=false;updateProgress();savePosition();return true;
     }catch(e){if(token===epoch){loading=false;body.replaceChildren(own("p","이 장을 표시할 수 없습니다."));fail(e);}return false;}
   }
+  // Local PDF reader. Inline into the existing ebook.js closure.
+  const pdfBase=new URL("pdf-vendor/",document.currentScript?.src||document.baseURI);
+  let pdfEngine;
+  const pdfPacks=new Map();
+  const pdfPackNames=Object.freeze({cMapUrl:"cmaps.json",standardFontDataUrl:"fonts.json",wasmUrl:"decoders.json"});
+  class EbookPdfBinaryDataFactory{
+    async fetch({kind,filename}){
+      if(!Object.hasOwn(pdfPackNames,kind))throw new Error("지원하지 않는 PDF 리소스예요.");
+      if(!pdfPacks.has(kind)){
+        pdfPacks.set(kind,fetch(new URL(pdfPackNames[kind],pdfBase),{credentials:"same-origin"}).then(response=>{
+          if(!response.ok)throw new Error("PDF 리소스를 불러오지 못했어요.");
+          return response.json();
+        }).catch(error=>{pdfPacks.delete(kind);throw error}));
+      }
+      const resources=await pdfPacks.get(kind);
+      if(!Object.hasOwn(resources,filename))throw new Error("PDF 리소스가 없어요.");
+      const raw=atob(resources[filename]), bytes=new Uint8Array(raw.length);
+      for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
+      return bytes;
+    }
+  }
+  async function openPdf(blob,name){
+    const engine=await (pdfEngine||=(import(new URL("pdf.min.mjs",pdfBase).href).catch(error=>{pdfEngine=null;throw error})));
+    engine.GlobalWorkerOptions.workerSrc=new URL("pdf.worker.min.mjs",pdfBase).href;
+    const loading=engine.getDocument({
+      data:new Uint8Array(await blob.arrayBuffer()),
+      BinaryDataFactory:EbookPdfBinaryDataFactory,
+      useWorkerFetch:false,
+      cMapPacked:true,
+      wasmUrl:new URL("wasm/",pdfBase).href,
+      useSystemFonts:true,
+      enableXfa:false,
+      disableWorkerRendering:true,
+      maxImageSize:24_000_000,
+      canvasMaxAreaInBytes:24_000_000
+    });
+    let doc;
+    try{
+      doc=await loading.promise;
+      if(!Number.isInteger(doc.numPages)||doc.numPages<1||doc.numPages>4000)throw new Error("PDF는 최대 4,000쪽까지 열 수 있어요.");
+    }catch(error){
+      void loading.destroy().catch(()=>{});
+      if(error?.name==="PasswordException")throw new Error("암호가 걸린 PDF는 지원하지 않아요.");
+      if(error?.name==="InvalidPDFException")throw new Error("손상되었거나 올바르지 않은 PDF예요.");
+      throw error;
+    }
+    let active,sequence=0,disposed=false;
+    const pdf={
+      async render(index,maxWidth=768,maxHeight=900){
+        if(disposed)return null;
+        const id=++sequence;
+        active?.cancel();
+        const page=await doc.getPage(index+1);
+        if(disposed||id!==sequence)return null;
+        const base=page.getViewport({scale:1});
+        if(!Number.isFinite(base.width)||!Number.isFinite(base.height)||base.width<=0||base.height<=0)throw new Error("PDF 쪽 크기가 올바르지 않아요.");
+        const width=Number.isFinite(maxWidth)?Math.max(1,Math.min(1800,maxWidth)):768;
+        const height=Number.isFinite(maxHeight)?Math.max(1,Math.min(2200,maxHeight)):900;
+        const scale=Math.min(width/base.width,height/base.height);
+        const viewport=page.getViewport({scale});
+        const pixelRatio=Math.min(window.devicePixelRatio||1,2,Math.sqrt(3_600_000/(viewport.width*viewport.height)));
+        const canvas=document.createElement("canvas");
+        canvas.className="lbe-pdf-page";
+        canvas.setAttribute("role","img");
+        canvas.setAttribute("aria-label",`PDF ${index+1}쪽`);
+        canvas.width=Math.max(1,Math.floor(viewport.width*pixelRatio));
+        canvas.height=Math.max(1,Math.floor(viewport.height*pixelRatio));
+        canvas.style.width=Math.max(1,Math.floor(viewport.width))+"px";
+        canvas.style.height="auto";
+        const task=page.render({canvas,viewport,transform:[pixelRatio,0,0,pixelRatio,0,0],annotationMode:engine.AnnotationMode.DISABLE,background:"#ffffff"});
+        active=task;
+        try{
+          await task.promise;
+          if(disposed||id!==sequence){canvas.width=canvas.height=0;return null}
+          return canvas;
+        }catch(error){
+          canvas.width=canvas.height=0;
+          if(disposed||id!==sequence||error?.name==="RenderingCancelledException")return null;
+          throw error;
+        }finally{
+          if(active===task)active=null;
+          page.cleanup();
+        }
+      },
+      cancel(){++sequence;active?.cancel()},
+      destroy(){
+        if(disposed)return;
+        disposed=true;
+        this.cancel();
+        void loading.destroy().catch(()=>{});
+      }
+    };
+    return {title:name.replace(/\.pdf$/i,""),sections:Array.from({length:doc.numPages},(_,index)=>({label:`${index+1}쪽`})),pdf};
+  }
+
+
   async function openFile(blob,name,id,persistRequested){
     if(!blob||!blob.size||blob.size>MAXFILE){fail(Error("비어 있거나 40MB를 넘는 전자책입니다."));return;}
-    const ext=(name.match(/\.(epub|txt)$/i)||[])[1]?.toLowerCase();
-    if(!ext){fail(Error("EPUB 또는 TXT 파일을 선택해 주세요."));return;}
+    const ext=(name.match(/\.(epub|txt|pdf)$/i)||[])[1]?.toLowerCase();
+    if(!ext){fail(Error("EPUB, TXT 또는 PDF 파일을 선택해 주세요."));return;}
     savePosition(); const token=++epoch; loading=true;info("전자책을 불러오는 중…");
     let book=known.get(id);
     try{
-      if(!book){const parsed=await (ext==="epub"?openEpub(blob,name):openTxt(blob,name));book={id,name,blob,...parsed};}
-      if(token!==epoch)return;
+      if(!book){const parsed=await (ext==="epub"?openEpub(blob,name):ext==="pdf"?openPdf(blob,name):openTxt(blob,name));book={id,name,blob,kind:ext,...parsed};}
+      if(token!==epoch){if(book.pdf&&known.get(id)!==book)disposePdf(book);return;}
+      for(const previous of known.values())if(previous!==book)disposePdf(previous);
       known.clear();known.set(id,book);current=book;reader.hidden=false;shelf.hidden=true;title.textContent=book.title;
       toc.replaceChildren(...book.sections.map((v,i)=>{const n=own("option",v.label);n.value=String(i);return n;}));
-      info("");applyOptions();
+      info("");applyOptions();applyReadingMode();
       const p=savedPosition(id)||{};
       const index=Number.isInteger(p.chapter)&&p.chapter>=0&&p.chapter<book.sections.length?p.chapter:0;
       let writing=null;
@@ -18341,21 +18524,80 @@ document.addEventListener("visibilitychange", () => {
       }
     }catch(e){if(token===epoch){loading=false;fail(e);}}
   }
-  function applyOptions(){dialog.dataset.theme=theme;body.style.fontSize=font+"px";el("font-down").disabled=font<=15;el("font-up").disabled=font>=30;}
+  function applyOptions(){dialog.classList.toggle("lbe-pdf",Boolean(current?.pdf));dialog.dataset.theme=theme;body.style.fontSize=font+"px";el("font-down").disabled=font<=15;el("font-up").disabled=font>=30;}
   el("launch").onclick=()=>{if(!dialog.open){dialog.showModal();applyOptions();info("");void showShelf();}};
   el("choose").onclick=()=>input.click();
   el("shelf-open").onclick=()=>{info("");void showShelf();};
   el("close").onclick=()=>{savePosition();dialog.close();};
   dialog.addEventListener("cancel",savePosition);
-  dialog.addEventListener("close",()=>{clearTimeout(saveTimer);epoch++;loading=false;autoRestore=false;current=null;known.clear();releaseImages();body.replaceChildren();});
+  dialog.addEventListener("close",()=>{clearTimeout(saveTimer);epoch++;loading=false;autoRestore=false;current=null;for(const book of known.values())disposePdf(book);known.clear();releaseImages();body.replaceChildren();});
   input.addEventListener("change",()=>{const f=input.files?.[0];input.value="";if(f)void openFile(f,f.name,JSON.stringify([f.name,f.size,f.lastModified]),true);});
-  scroller.addEventListener("scroll",()=>{clearTimeout(saveTimer);if(!autoRestore)saveTimer=setTimeout(savePosition,180);},{passive:true});
+  scroller.addEventListener("scroll",()=>{
+    clearTimeout(saveTimer);
+    if(!autoRestore&&!loading){
+      lastFraction=readingFraction();updateProgress();
+      saveTimer=setTimeout(()=>{
+        if(inPageMode()&&!autoRestore&&!loading){
+          const {page,step,max}=pageMetrics(), x=Math.min(page*step,max);
+          if(Math.abs(scroller.scrollLeft-x)>1)scroller.scrollLeft=x;
+        }
+        savePosition();
+      },180);
+    }
+  },{passive:true});
+  if(typeof ResizeObserver==="function"){
+    new ResizeObserver(()=>{
+      const size=scroller.clientWidth+":"+scroller.clientHeight;
+      if(lastSize===size)return;
+      lastSize=size;scroller.style.setProperty("--lbe-page-img-max",Math.max(52,scroller.clientHeight-42)+"px");
+      if(!current||reader.hidden||!dialog.open||autoRestore||loading||!inPageMode())return;
+      placeAt(lastFraction);savePosition();
+    }).observe(scroller);
+  }
   document.addEventListener("visibilitychange",()=>{if(document.hidden)savePosition();});
   window.addEventListener("pagehide",savePosition);
-  const navigate=i=>{savePosition();if(status.textContent!=="이 기기에 보관하는 중…")info("");void showChapter(i);};
+  const navigate=(i,ratio=0)=>{if(!current||i<0||i>=current.sections.length)return;savePosition();if(status.textContent!=="이 기기에 보관하는 중…")info("");void showChapter(i,ratio);};
   toc.addEventListener("change",()=>navigate(Number(toc.value)));
-  el("prev").onclick=()=>navigate(chapter-1);el("next").onclick=()=>navigate(chapter+1);
-  function resize(by){savePosition();const ratio=savedPosition(current?.id)?.ratio||0;font=Math.min(30,Math.max(15,font+by));pref("font",font);applyOptions();scroller.scrollTop=(scroller.scrollHeight-scroller.clientHeight)*ratio;}
+  const turn=direction=>{
+    if(!current||loading||autoRestore)return;
+    if(!inPageMode()){navigate(chapter+direction);return;}
+    const {page,last,step,max}=pageMetrics(), next=page+direction;
+    if(next>=0&&next<=last){scroller.scrollLeft=Math.min(max,next*step);savePosition();}
+    else navigate(chapter+direction,direction<0?1:0);
+  };
+  el("prev").onclick=()=>turn(-1);el("next").onclick=()=>turn(1);
+  if(el("page-mode"))el("page-mode").onclick=()=>{
+    if(!pagesAvailable()||loading||autoRestore)return;
+    const ratio=readingFraction();
+    readingMode=inPageMode()?"scroll":"page";pref("reading-mode",readingMode);
+    applyReadingMode();placeAt(ratio);savePosition();
+  };
+  let swipe=null;
+  scroller.addEventListener("touchstart",event=>{
+    swipe=null;
+    if(!inPageMode()||event.touches.length!==1||event.target.closest("a, button, input, textarea, select")||String(window.getSelection()||""))return;
+    const touch=event.touches[0];
+    swipe={id:touch.identifier,x:touch.clientX,y:touch.clientY};
+  },{passive:true});
+  scroller.addEventListener("touchcancel",()=>{swipe=null;},{passive:true});
+  scroller.addEventListener("touchend",event=>{
+    const start=swipe;
+    swipe=null;
+    if(!start||!inPageMode()||event.touches.length||String(window.getSelection()||""))return;
+    const t=Array.from(event.changedTouches).find(t=>t.identifier===start.id);
+    if(!t)return;
+    const dx=t.clientX-start.x, dy=t.clientY-start.y;
+    if(Math.abs(dx)>=42&&Math.abs(dx)>Math.abs(dy)*1.35){
+      if(event.cancelable)event.preventDefault();
+      turn(dx<0?1:-1);
+    }
+  },{passive:false});
+  scroller.addEventListener("keydown",event=>{
+    if(!inPageMode()||event.altKey||event.ctrlKey||event.metaKey||event.target.closest(".lbe-link"))return;
+    const direction=["ArrowLeft","PageUp"].includes(event.key)?-1:["ArrowRight","PageDown"].includes(event.key)?1:0;
+    if(direction){event.preventDefault();event.stopPropagation();turn(direction);}
+  });
+  function resize(by){const ratio=readingFraction();font=Math.min(30,Math.max(15,font+by));pref("font",font);applyOptions();placeAt(ratio);savePosition();}
   el("font-down").onclick=()=>resize(-1);el("font-up").onclick=()=>resize(1);
   el("theme").onclick=()=>{theme=themes[(themes.indexOf(theme)+1)%themes.length];pref("theme",theme);applyOptions();};
 })();
