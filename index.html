@@ -18344,7 +18344,7 @@ document.addEventListener("visibilitychange", () => {
   const Mi=1024*1024, MAXFILE=40*Mi, MAXSHELF=120*Mi, MAXBOOKS=24;
   const keyPrefix="lunera-books-v1:"+location.pathname.replace(/index\.html$/,"");
   const known=new Map(), urls=new Set();
-  let current=null, chapter=0, epoch=0, saveTimer=0, loading=false, autoRestore=false;
+  let current=null, chapter=0, epoch=0, saveTimer=0, loading=false, autoRestore=false, saveQueue=Promise.resolve();
   let font=Number(pref("font"))||19;
   const themes=["paper","night","sepia"];
   let theme=themes.includes(pref("theme"))?pref("theme"):"paper";
@@ -18403,8 +18403,11 @@ document.addEventListener("visibilitychange", () => {
     const all=await records();
     const others=all.filter(x=>x.id!==book.id);
     if(others.length>=MAXBOOKS||others.reduce((a,x)=>a+x.size,0)+book.blob.size>MAXSHELF)throw Error("전자책 보관 한도를 넘었습니다.");
+    // Read into a portable buffer before opening the write transaction. Some
+    // WebKit contexts reject a File backed by the system picker in IndexedDB.
+    const bytes=await book.blob.arrayBuffer();
     await txn(["books","meta"],"readwrite",t=>{
-      t.objectStore("books").put({id:book.id,name:book.name,blob:book.blob});
+      t.objectStore("books").put({id:book.id,name:book.name,bytes});
       t.objectStore("meta").put({id:book.id,name:book.name,title:book.title,size:book.blob.size,updated:Date.now()});
     });
   }
@@ -18421,7 +18424,7 @@ document.addEventListener("visibilitychange", () => {
       const row=own("li"), op=own("button",item.title), remove=own("button","삭제");
       op.className="lbe-open-local";remove.setAttribute("aria-label",item.title+" 삭제");
       if(savedPosition(item.id))op.append(own("small","이어 읽기"));
-      op.onclick=async()=>{try{const f=await txn(["books"],"readonly",t=>t.objectStore("books").get(item.id));if(!f)throw Error("보관 파일을 찾을 수 없습니다.");if(epoch!==viewEpoch||shelf.hidden)return;await openFile(f.blob,f.name,item.id,false);}catch(e){fail(e);}};
+      op.onclick=async()=>{try{const f=await txn(["books"],"readonly",t=>t.objectStore("books").get(item.id));if(!f)throw Error("보관 파일을 찾을 수 없습니다.");if(epoch!==viewEpoch||shelf.hidden)return;await openFile(f.blob||new Blob([f.bytes]),f.name,item.id,false);}catch(e){fail(e);}};
       remove.onclick=async()=>{if(!confirm("이 기기에서 ‘"+item.title+"’ 보관본을 삭제할까요? 원본 파일은 남습니다."))return;try{await txn(["meta","books"],"readwrite",t=>{t.objectStore("meta").delete(item.id);t.objectStore("books").delete(item.id);});try{localStorage.removeItem(keyPrefix+":"+resumeKey(item.id));}catch(_){}known.delete(item.id);if(epoch===viewEpoch&&!shelf.hidden){info("");await showShelf();}}catch(e){fail(e);}};
       row.append(op,remove);list.append(row);
     }
@@ -18595,10 +18598,23 @@ document.addEventListener("visibilitychange", () => {
       info("");applyOptions();
       const p=savedPosition(id)||{};
       const index=Number.isInteger(p.chapter)&&p.chapter>=0&&p.chapter<book.sections.length?p.chapter:0;
-      const opened=await showChapter(index,p.ratio);
-      if(!opened||current!==book||!dialog.open)return;
-      if(persistRequested){const pos=epoch;try{await persist(book);if(epoch===pos)info("이 기기에 보관했어요.");}
-        catch(_){if(epoch===pos)info("이번에는 읽을 수 있지만, 기기에 보관하지 못했어요.");}}
+      let writing=null;
+      if(persistRequested){
+        info("이 기기에 보관하는 중…");
+        writing=saveQueue.then(async()=>{
+          // Do not tie a write to chapter rendering: a quick TOC jump must not
+          // cancel the import. Validate the first document before saving it.
+          if(book.readXml)await book.readXml(book.sections[0].p);
+          await persist(book);
+        }).then(()=>true,e=>{console.debug("LBE PERSIST",e?.name,e?.message);return false;});
+        saveQueue=writing;
+      }
+      await showChapter(index,p.ratio);
+      if(writing){
+        const ok=await writing;
+        if(current===book&&dialog.open&&status.textContent==="이 기기에 보관하는 중…")
+          info(ok?"이 기기에 보관했어요.":"이번에는 읽을 수 있지만, 기기에 보관하지 못했어요.");
+      }
     }catch(e){if(token===epoch){loading=false;fail(e);}}
   }
   function applyOptions(){dialog.dataset.theme=theme;body.style.fontSize=font+"px";el("font-down").disabled=font<=15;el("font-up").disabled=font>=30;}
@@ -18612,7 +18628,7 @@ document.addEventListener("visibilitychange", () => {
   scroller.addEventListener("scroll",()=>{clearTimeout(saveTimer);if(!autoRestore)saveTimer=setTimeout(savePosition,180);},{passive:true});
   document.addEventListener("visibilitychange",()=>{if(document.hidden)savePosition();});
   window.addEventListener("pagehide",savePosition);
-  const navigate=i=>{savePosition();info("");void showChapter(i);};
+  const navigate=i=>{savePosition();if(status.textContent!=="이 기기에 보관하는 중…")info("");void showChapter(i);};
   toc.addEventListener("change",()=>navigate(Number(toc.value)));
   el("prev").onclick=()=>navigate(chapter-1);el("next").onclick=()=>navigate(chapter+1);
   function resize(by){savePosition();const ratio=savedPosition(current?.id)?.ratio||0;font=Math.min(30,Math.max(15,font+by));pref("font",font);applyOptions();scroller.scrollTop=(scroller.scrollHeight-scroller.clientHeight)*ratio;}
