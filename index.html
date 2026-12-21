@@ -2703,6 +2703,47 @@ button, .chip, .seg button, .lib-tab { touch-action: manipulation; }
 .lmp-resume-pos{color:#ecd1a0;font-size:11px;font-variant-numeric:tabular-nums;white-space:nowrap}
 @media(min-width:720px){#lmpResumeRows{grid-template-columns:repeat(2,minmax(0,1fr))}#lmpResumeRows > :only-child{grid-column:1/-1}}
 </style>
+<style>
+#lbe-launch{grid-column:1/-1;min-height:46px;display:flex;align-items:center;justify-content:center;gap:9px}
+#lbe-launch small{font-size:11px;opacity:.76}
+#lbe-dialog{--eb-bg:#f8f4ed;--eb-ink:#322727;--eb-edge:#d9ccbf;--eb-bar:#fffaf4;--eb-accent:#653e69;
+  color:var(--eb-ink);background:var(--eb-bg);border:1px solid var(--eb-edge);border-radius:20px;padding:0;
+  width:min(920px,calc(100% - 20px));max-width:100%;height:min(840px,calc(100dvh - 20px));max-height:calc(100dvh - 20px);box-shadow:0 22px 90px #080711a6;overflow:hidden}
+#lbe-dialog[open]{display:flex;flex-direction:column}
+#lbe-dialog::backdrop{background:#080710c4}
+#lbe-dialog[data-theme=night]{--eb-bg:#171825;--eb-ink:#f1edf8;--eb-edge:#3f3a55;--eb-bar:#222034;--eb-accent:#d9bbff}
+#lbe-dialog[data-theme=sepia]{--eb-bg:#efe0c4;--eb-ink:#41301f;--eb-edge:#cbb68f;--eb-bar:#f8eacb;--eb-accent:#6d3b1f}
+#lbe-dialog *{box-sizing:border-box}
+#lbe-dialog [hidden]{display:none!important}
+#lbe-dialog button,#lbe-dialog select{min-height:44px;min-width:44px;border:1px solid var(--eb-edge);padding:7px 10px;border-radius:10px;background:var(--eb-bar);color:var(--eb-ink);font:inherit;touch-action:manipulation;cursor:pointer}
+#lbe-dialog button:disabled{opacity:.38;cursor:default}
+#lbe-dialog :focus-visible{outline:2px solid var(--eb-accent);outline-offset:-2px}
+#lbe-bar{display:flex;align-items:center;gap:9px;padding:8px 10px;border-bottom:1px solid var(--eb-edge);background:var(--eb-bar)}
+#lbe-title{flex:1;min-width:0;font:bold 16px/1.35 system-ui,sans-serif;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;margin:0}
+#lbe-status{margin:0;padding:3px 12px;min-height:0;font:13px/1.4 system-ui,sans-serif;color:var(--eb-accent)}
+#lbe-status:empty{display:none}
+#lbe-shelf{overflow:auto;flex:1;padding:clamp(12px,4vw,28px)}
+#lbe-choose{width:100%;text-align:left;font-weight:700;color:var(--eb-accent)}
+#lbe-list{padding:0;list-style:none}
+#lbe-list li{display:flex;gap:8px;align-items:stretch;margin:8px 0}
+#lbe-list .lbe-open-local{flex:1;text-align:left;min-width:0;overflow-wrap:anywhere}
+#lbe-list small{display:block;color:var(--eb-accent)}
+#lbe-reader{flex:1;min-height:0;display:grid;grid-template-rows:auto 1fr auto;font-family:system-ui,sans-serif}
+#lbe-options,#lbe-footer{display:flex;gap:5px;align-items:center;padding:6px 8px;background:var(--eb-bar)}
+#lbe-options{border-bottom:1px solid var(--eb-edge)}
+#lbe-options select{flex:1;min-width:0}
+#lbe-footer{border-top:1px solid var(--eb-edge);padding-bottom:max(6px,env(safe-area-inset-bottom))}
+#lbe-progress{flex:1;text-align:center;font-size:13px}
+#lbe-scroll{overflow:auto;min-height:0;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-gutter:stable}
+#lbe-body{max-width:42rem;margin:0 auto;padding:22px clamp(16px,4vw,42px) 52px;color:var(--eb-ink);font:19px/1.9 ui-serif,Georgia,serif;overflow-wrap:anywhere;word-break:normal}
+#lbe-body p{margin:0 0 1em}
+#lbe-body h1,#lbe-body h2,#lbe-body h3,#lbe-body h4{line-height:1.4}
+#lbe-body img{max-width:100%;height:auto;vertical-align:middle}
+#lbe-body pre{white-space:pre-wrap}
+#lbe-body .lbe-txt{white-space:pre-wrap}
+#lbe-body .lbe-link{color:var(--eb-accent);text-decoration:underline;cursor:pointer}
+@media(max-width:480px){#lbe-dialog{border-radius:12px;height:calc(100dvh - 12px);max-height:calc(100dvh - 12px);width:calc(100% - 12px)}#lbe-dialog button{padding:5px 7px}}
+</style>
 </head>
 <body>
 <div id="v19Splash" aria-hidden="true"><div class="mark"><b>L</b></div><small>LUNERA VIEWER</small></div>
@@ -2757,7 +2798,7 @@ button, .chip, .seg button, .lib-tab { touch-action: manipulation; }
       <div id="prefixFix" class="prefix-fix hidden"><span></span><button type="button" id="btnPrefixFix">이름 앞 날짜 빼기</button></div>
       <p class="ex-hint" id="photoHint">사진 앱에서 손가락을 밀어 여러 장을 한 번에 선택할 수 있습니다.</p>
       <div id="storageMeter" class="storage-meter"></div>
-      <div style="display:flex;align-items:center;justify-content:center;gap:8px"><img src="icons/pocket-portal-v8-180.png" width="32" height="32" alt="현재 앱 아이콘" style="border-radius:8px;flex:none"><div class="app-ver" id="appVer">LUNERA EDITION · v1.8.21</div><button type="button" class="btn-compact" id="lmpUpdateCheck" data-lmp-update-check style="min-height:44px;flex:none">업데이트 확인</button></div><p class="app-ver" style="text-align:center;margin:0" role="status" data-lmp-update-status></p>
+      <div style="display:flex;align-items:center;justify-content:center;gap:8px"><img src="icons/pocket-portal-v8-180.png" width="32" height="32" alt="현재 앱 아이콘" style="border-radius:8px;flex:none"><div class="app-ver" id="appVer">LUNERA EDITION · v1.8.22</div><button type="button" class="btn-compact" id="lmpUpdateCheck" data-lmp-update-check style="min-height:44px;flex:none">업데이트 확인</button></div><p class="app-ver" style="text-align:center;margin:0" role="status" data-lmp-update-status></p>
     </div>
     <div id="exSelectBar" class="ex-select hidden">
       <button type="button" id="btnSelectAll">전체 선택</button>
@@ -2774,6 +2815,7 @@ button, .chip, .seg button, .lib-tab { touch-action: manipulation; }
     <button type="button" data-studio-open="photo"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 16 5-5 4 4 3-3 6 5"/><circle cx="15.5" cy="9" r="1"/></svg>사진</button>
     <button type="button" data-studio-open="video"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9 5 3-5 3z"/></svg>영상</button>
     <button type="button" data-studio-open="folder"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h7l2 2h9v10H3z"/></svg>폴더</button>
+    <button type="button" id="lbe-launch"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c-3-2-6-2-9-1v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1zM12 6v14"/></svg>전자책 <small>EPUB · TXT</small></button>
   </div>
 </section>
 <section id="lmpResume" aria-labelledby="lmpResumeTitle" hidden>
@@ -6165,7 +6207,7 @@ function applyReaderLook() {
 }
 
 /* ========== Book page curl ========== */
-const PWA_CACHE = "lmp-pwa-v1821-manga-partial";
+const PWA_CACHE = "lmp-pwa-v1822-ebook";
 const TURN_EFFECTS = ["curl", "slide", "none"];
 
 const flip = {
@@ -10131,7 +10173,7 @@ function updateReadProg() {
 }
 
 /* ===== v15: 시리즈·태그/검색, 시크릿 서재(PIN), 자동 넘김, 책갈피 메모 ===== */
-var APP_VER = "v1.8.21";
+var APP_VER = "v1.8.22";
 var META_KEY = "lmp-albummeta-v1", SECRET_KEY = "lmp-secret-v1", RECENT_KEY = "lmp-recent-v1";
 function v15Load(k, d) { try { const v = JSON.parse(localStorage.getItem(k) || "null"); return v && typeof v === "object" ? v : d; } catch (_) { return d; } }
 function v15Save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} }
@@ -18261,6 +18303,321 @@ document.addEventListener("visibilitychange", () => {
     lmpMediaKind = b.dataset.mediaKind;
     renderExplorer();
   });
+})();
+</script>
+
+<dialog id="lbe-dialog" aria-labelledby="lbe-title">
+  <header id="lbe-bar">
+    <h2 id="lbe-title">전자책</h2>
+    <button type="button" id="lbe-shelf-open">서재</button>
+    <button type="button" id="lbe-close">닫기</button>
+  </header>
+  <input id="lbe-file" type="file" accept=".epub,.txt,application/epub+zip,text/plain" hidden>
+  <p id="lbe-status" role="status" aria-live="polite"></p>
+  <section id="lbe-shelf" aria-label="이 기기의 전자책">
+    <button type="button" id="lbe-choose">＋ 전자책 파일 열기 · EPUB / TXT</button>
+    <p>열면 이 기기에 보관하고, 읽던 위치를 기억합니다. 파일은 외부로 전송하지 않습니다.</p>
+    <ul id="lbe-list"></ul>
+  </section>
+  <section id="lbe-reader" aria-label="전자책 읽기 화면" hidden>
+    <nav id="lbe-options" aria-label="읽기 설정">
+      <select id="lbe-toc" aria-label="목차"></select>
+      <button type="button" id="lbe-font-down" aria-label="글자 작게">가−</button>
+      <button type="button" id="lbe-font-up" aria-label="글자 크게">가＋</button>
+      <button type="button" id="lbe-theme" aria-label="배경 테마 변경">배경</button>
+    </nav>
+    <div id="lbe-scroll" tabindex="0" aria-label="전자책 본문"><article id="lbe-body"></article></div>
+    <nav id="lbe-footer" aria-label="장 이동">
+      <button type="button" id="lbe-prev" aria-label="이전 장">‹ 이전</button>
+      <output id="lbe-progress" aria-label="읽기 진행률"></output>
+      <button type="button" id="lbe-next" aria-label="다음 장">다음 ›</button>
+    </nav>
+  </section>
+</dialog>
+<script>
+(() => {
+  "use strict";
+  const el = id => document.getElementById("lbe-" + id);
+  const dialog=el("dialog"), shelf=el("shelf"), list=el("list"), reader=el("reader"), scroller=el("scroll"), body=el("body");
+  const status=el("status"), title=el("title"), toc=el("toc"), progress=el("progress"), input=el("file");
+  if (!dialog || !dialog.showModal) return;
+  const Mi=1024*1024, MAXFILE=40*Mi, MAXSHELF=120*Mi, MAXBOOKS=24;
+  const keyPrefix="lunera-books-v1:"+location.pathname.replace(/index\.html$/,"");
+  const known=new Map(), urls=new Set();
+  let current=null, chapter=0, epoch=0, saveTimer=0, loading=false, autoRestore=false;
+  let font=Number(pref("font"))||19;
+  const themes=["paper","night","sepia"];
+  let theme=themes.includes(pref("theme"))?pref("theme"):"paper";
+  font=Math.min(30,Math.max(15,font));
+  const bytesToText=(bytes,legacy=false)=>{
+    if(bytes[0]===255&&bytes[1]===254) return new TextDecoder("utf-16le").decode(bytes);
+    if(bytes[0]===254&&bytes[1]===255) return new TextDecoder("utf-16be").decode(bytes);
+    try{return new TextDecoder("utf-8",{fatal:true}).decode(bytes);}
+    catch(e){ if(legacy)return new TextDecoder("euc-kr",{fatal:true}).decode(bytes);throw Error("전자책 문자 인코딩을 읽을 수 없습니다."); }
+  };
+  const nodes=(n,tag)=>Array.from(n.getElementsByTagNameNS("*",tag));
+  const cleanTitle=(x,fallback)=>String(x||fallback||"전자책").replace(/\s+/g," ").trim().slice(0,160)||fallback;
+  const own=(s,lang)=>{const n=document.createElement(s);if(lang)n.textContent=lang;return n;};
+  const info=(x)=>{status.textContent=x||"";};
+  const fail=(x)=>{info(x?.message||"전자책을 여는 중 문제가 생겼습니다.");};
+  function pref(k,v){try{if(v!==undefined)localStorage.setItem(keyPrefix+":"+k,String(v));else return localStorage.getItem(keyPrefix+":"+k);}catch(_){}}
+  function resumeKey(id){return "progress:"+id;}
+  function savedPosition(id){try{return JSON.parse(pref(resumeKey(id))||"null");}catch(_){return null;}}
+  function savePosition(){
+    clearTimeout(saveTimer);
+    if(!dialog.open||!current||reader.hidden||loading||autoRestore)return;
+    const max=scroller.scrollHeight-scroller.clientHeight;
+    pref(resumeKey(current.id),JSON.stringify({chapter,ratio:max>0?Math.max(0,Math.min(1,scroller.scrollTop/max)):0}));
+    updateProgress();
+  }
+  function updateProgress(){
+    if(!current||reader.hidden)return;
+    const max=scroller.scrollHeight-scroller.clientHeight;
+    const frac=max>0?Math.max(0,Math.min(1,scroller.scrollTop/max)):1;
+    progress.textContent=(chapter+1)+" / "+current.sections.length+" · "+Math.round((chapter+frac)/current.sections.length*100)+"%";
+  }
+  function releaseImages(){for(const url of urls)URL.revokeObjectURL(url);urls.clear();}
+  function imageUrl(b){const u=URL.createObjectURL(b);urls.add(u);return u;}
+  let dbPromise;
+  function db(){
+    if(!dbPromise)dbPromise=new Promise((resolve,reject)=>{
+      if(!window.indexedDB){reject(Error("기기 저장을 사용할 수 없습니다."));return;}
+      const req=indexedDB.open(keyPrefix,1);
+      req.onupgradeneeded=()=>{const d=req.result;d.createObjectStore("books",{keyPath:"id"});d.createObjectStore("meta",{keyPath:"id"});};
+      req.onsuccess=()=>resolve(req.result);
+      req.onerror=()=>reject(req.error);
+      req.onblocked=()=>reject(Error("기기 저장을 사용할 수 없습니다."));
+    }).catch(e=>{dbPromise=null;throw e;});
+    return dbPromise;
+  }
+  async function txn(stores,mode,action){
+    const d=await db();
+    return new Promise((resolve,reject)=>{
+      const t=d.transaction(stores,mode), result=action(t);
+      t.oncomplete=()=>resolve(result?.result);
+      t.onerror=t.onabort=()=>reject(t.error||Error("기기 저장을 완료하지 못했습니다."));
+    });
+  }
+  async function records(){return txn(["meta"],"readonly",t=>t.objectStore("meta").getAll());}
+  async function persist(book){
+    const all=await records();
+    const others=all.filter(x=>x.id!==book.id);
+    if(others.length>=MAXBOOKS||others.reduce((a,x)=>a+x.size,0)+book.blob.size>MAXSHELF)throw Error("전자책 보관 한도를 넘었습니다.");
+    await txn(["books","meta"],"readwrite",t=>{
+      t.objectStore("books").put({id:book.id,name:book.name,blob:book.blob});
+      t.objectStore("meta").put({id:book.id,name:book.name,title:book.title,size:book.blob.size,updated:Date.now()});
+    });
+  }
+  async function showShelf(){
+    savePosition();epoch++;loading=false;autoRestore=false;current=null;releaseImages();body.replaceChildren();
+    reader.hidden=true;shelf.hidden=false;title.textContent="전자책";progress.textContent="";list.replaceChildren();
+    const viewEpoch=epoch;
+    let all;
+    try{all=await records();}catch(_){if(epoch===viewEpoch)info("기기 보관을 사용할 수 없습니다. 파일은 이번에만 읽을 수 있습니다.");return;}
+    if(epoch!==viewEpoch||shelf.hidden)return;
+    if(!all.length){list.append(own("p","아직 보관한 책이 없어요."));return;}
+    all.sort((a,b)=>b.updated-a.updated);
+    for(const item of all){
+      const row=own("li"), op=own("button",item.title), remove=own("button","삭제");
+      op.className="lbe-open-local";remove.setAttribute("aria-label",item.title+" 삭제");
+      if(savedPosition(item.id))op.append(own("small","이어 읽기"));
+      op.onclick=async()=>{try{const f=await txn(["books"],"readonly",t=>t.objectStore("books").get(item.id));if(!f)throw Error("보관 파일을 찾을 수 없습니다.");if(epoch!==viewEpoch||shelf.hidden)return;await openFile(f.blob,f.name,item.id,false);}catch(e){fail(e);}};
+      remove.onclick=async()=>{if(!confirm("이 기기에서 ‘"+item.title+"’ 보관본을 삭제할까요? 원본 파일은 남습니다."))return;try{await txn(["meta","books"],"readwrite",t=>{t.objectStore("meta").delete(item.id);t.objectStore("books").delete(item.id);});try{localStorage.removeItem(keyPrefix+":"+resumeKey(item.id));}catch(_){}known.delete(item.id);if(epoch===viewEpoch&&!shelf.hidden){info("");await showShelf();}}catch(e){fail(e);}};
+      row.append(op,remove);list.append(row);
+    }
+  }
+  function pathOf(base,href){
+    if(!href||href.length>2000||/^[a-z][a-z0-9+.-]*:|^\/\/|[\\\0]/i.test(href))return null;
+    const h=href.split("#",2), raw=h[0].split("?",1)[0];
+    let parts=raw.startsWith("/")?[]:base.split("/").slice(0,-1);
+    try{
+      if(!raw){return base?{path:base,anchor:decodeURIComponent(h[1]||"")}:null;}
+      for(const v of raw.split("/")){const s=decodeURIComponent(v);if(!s||s===".")continue;if(s===".."){if(!parts.length)return null;parts.pop();}else{if(/[\/\\\0]/.test(s))return null;parts.push(s);}}
+      return {path:parts.join("/"),anchor:decodeURIComponent(h[1]||"")};
+    }catch(_){return null;}
+  }
+  function xml(text){
+    // Parsing in XML mode avoids HTML resource fetching. No external DTD/entity expansion.
+    if(/<!ENTITY\s|<!DOCTYPE[^>]+\[/i.test(text))throw Error("지원하지 않는 전자책 문서 형식입니다.");
+    const d=new DOMParser().parseFromString(text.replace(/<!DOCTYPE[^>]*>/gi,""),"application/xml");
+    if(!d.documentElement||nodes(d,"parsererror").length)throw Error("전자책 문서 형식이 손상되었거나 지원되지 않습니다.");
+    return d;
+  }
+  async function bounded(arc,e,max){
+    if(!e||e.gp&1||e.compSize>max||e.uncompSize>max||![0,8].includes(e.method))throw Error("암호가 있거나 읽기 한도를 넘긴 전자책 항목입니다.");
+    const head=await arc.read(e.localOff,30);
+    if(head.length!==30)throw Error("전자책 압축 항목이 손상되었습니다.");
+    const view=new DataView(head.buffer,head.byteOffset,30);
+    if(view.getUint32(0,true)!==0x04034b50||view.getUint16(8,true)!==e.method)throw Error("전자책 압축 항목이 손상되었습니다.");
+    const off=e.localOff+30+view.getUint16(26,true)+view.getUint16(28,true);
+    if(off+e.compSize>arc.blob.size)throw Error("전자책 압축 항목이 손상되었습니다.");
+    const slice=arc.blob.slice(off,off+e.compSize);
+    if(e.method===0){if(e.compSize!==e.uncompSize)throw Error("전자책 압축 크기가 올바르지 않습니다.");return new Uint8Array(await slice.arrayBuffer());}
+    let stream;
+    try{stream=slice.stream().pipeThrough(new DecompressionStream("deflate-raw"));}catch(_){throw Error("이 브라우저는 EPUB 압축 읽기를 지원하지 않습니다. Safari를 업데이트하거나 TXT를 열어 주세요.");}
+    const rd=stream.getReader(), buf=new Uint8Array(e.uncompSize);let pos=0;
+    try{for(;;){const r=await rd.read();if(r.done)break;if(pos+r.value.length>buf.length){await rd.cancel().catch(()=>{});throw Error("전자책 압축 크기가 올바르지 않습니다.");}buf.set(r.value,pos);pos+=r.value.length;}}
+    finally{rd.releaseLock();}
+    if(pos!==buf.length)throw Error("전자책 압축 크기가 올바르지 않습니다.");
+    return buf;
+  }
+  async function openEpub(blob,name){
+    const arc=await ZipArchive.open(blob,name,0);
+    const entries=new Map();
+    for(const e of arc.entries)if(e.name&&!e.name.endsWith("/")&&!entries.has(e.name))entries.set(e.name,e);
+    const read=(p,max=2*Mi)=>bounded(arc,entries.get(p),max);
+    const readXml=async p=>xml(bytesToText(await read(p)));
+    const meta=await readXml("META-INF/container.xml");
+    const root=nodes(meta,"rootfile").find(n=>n.getAttribute("media-type")==="application/oebps-package+xml")||nodes(meta,"rootfile")[0];
+    const opf=pathOf("",root?.getAttribute("full-path"))?.path;
+    if(!opf||!entries.has(opf))throw Error("EPUB의 책 정보를 찾을 수 없습니다.");
+    const doc=await readXml(opf), manifest=new Map(), media=new Map();
+    for(const n of nodes(doc,"item")){
+      const p=pathOf(opf,n.getAttribute("href"))?.path, id=n.getAttribute("id");
+      if(!p||!id)continue;
+      const item={p,type:n.getAttribute("media-type"),prop:n.getAttribute("properties")||""};
+      manifest.set(id,item);media.set(p,item.type);
+    }
+    if(entries.has("META-INF/encryption.xml")){
+      const enc=await readXml("META-INF/encryption.xml");
+      const fontAlgs=new Set(["http://www.idpf.org/2008/embedding","http://ns.adobe.com/pdf/enc#RC"]);
+      if(nodes(enc,"EncryptionMethod").some(n=>!fontAlgs.has(n.getAttribute("Algorithm"))))throw Error("DRM으로 보호된 EPUB은 열 수 없습니다.");
+    }
+    const spine=nodes(doc,"spine")[0];
+    if(!spine)throw Error("EPUB의 읽기 순서 정보가 없습니다.");
+    const refs=nodes(spine,"itemref"), good=(xs)=>xs.map(n=>manifest.get(n.getAttribute("idref"))).filter(x=>x&&x.type==="application/xhtml+xml"&&entries.has(x.p));
+    const ordered=good(refs.filter(n=>n.getAttribute("linear")!=="no"));if(!ordered.length)ordered.push(...good(refs));
+    if(!ordered.length||ordered.length>1000)throw Error("지원하는 EPUB 본문이 없거나 장이 너무 많습니다.");
+    const names=new Map(), nav=Array.from(manifest.values()).find(x=>x.prop.split(/\s+/).includes("nav"));
+    const ncx=manifest.get(spine.getAttribute("toc"));
+    for(const [navPath,isNCX] of [[nav?.p,false],[ncx?.p,true]]){
+      if(!navPath)continue;
+      try{const d=await readXml(navPath);
+        if(isNCX){for(const p of nodes(d,"navPoint")){const x=pathOf(navPath,nodes(p,"content")[0]?.getAttribute("src"))?.path;const v=nodes(nodes(p,"navLabel")[0]||p,"text")[0]?.textContent;if(x&&v&&!names.has(x))names.set(x,v);}}
+        else{const t=nodes(d,"nav").find(n=>(n.getAttribute("epub:type")||n.getAttributeNS("http://www.idpf.org/2007/ops","type")||"").split(/\s+/).includes("toc"))||nodes(d,"nav")[0]||d;for(const a of nodes(t,"a")){const x=pathOf(navPath,a.getAttribute("href"))?.path;if(x&&!names.has(x))names.set(x,a.textContent);}}
+      }catch(_){}
+    }
+    return {title:cleanTitle(nodes(doc,"title")[0]?.textContent,name), sections:ordered.map(({p},i)=>({p,label:cleanTitle(names.get(p), (i+1)+"장")})), readXml, read,media};
+  }
+  async function openTxt(blob,name){
+    if(blob.size>4*Mi)throw Error("TXT는 4MB까지 읽을 수 있습니다.");
+    const text=bytesToText(new Uint8Array(await blob.arrayBuffer()),true).replace(/\r\n?/g,"\n");
+    if(!text.trim())throw Error("빈 TXT 파일입니다.");
+    const sections=[];let from=0;
+    while(from<text.length){
+      let to=Math.min(text.length,24000+from);
+      if(to<text.length){
+        const b=text.lastIndexOf("\n",to);
+        if(b>from+6000)to=b+1;
+        else if(/[\uD800-\uDBFF]/.test(text[to-1]))to--;
+      }
+      const data=text.slice(from,to);
+      const heading=sections.length===0||from===0||text[from-1]==="\n" ? data.split("\n",1)[0].trim():"";
+      sections.push({p:"txt-"+sections.length,label:cleanTitle(heading.length>=2&&heading.length<=52?heading:"",(sections.length+1)+"구간"),data});
+      from=to;
+    }
+    return {title:cleanTitle(name.replace(/\.txt$/i,""),name),sections};
+  }
+  const allowed=new Set("p div section article h1 h2 h3 h4 h5 h6 strong b em i small span u s del sub sup ruby rb rt rp br hr ol ul li blockquote dl dd dt pre code figure figcaption table thead tbody tr td th caption a img".split(" "));
+  const drop=new Set("script noscript style iframe frame object embed link meta base form input button select textarea svg math video audio source picture head template".split(" "));
+  const raster=new Set(["image/png","image/jpeg","image/gif","image/webp","image/avif"]);
+  async function epubSection(book,item,token){
+    const doc=await book.readXml(item.p), source=nodes(doc,"body")[0];
+    if(!source)throw Error("장 본문을 찾을 수 없습니다.");
+    const out=document.createDocumentFragment(), pics=[];
+    let made=0;
+    function copy(node,dst,depth){
+      if(depth>70||++made>42000)return;
+      if(node.nodeType===3||node.nodeType===4){dst.append(document.createTextNode(node.nodeValue||""));return;}
+      if(node.nodeType!==1)return;
+      const tag=node.localName.toLowerCase();
+      if(drop.has(tag))return;
+      if(!allowed.has(tag)){for(const child of node.childNodes)copy(child,dst,depth+1);return;}
+      const next=own(tag==="a"?"span":tag);
+      const identifier=node.getAttribute("id");if(identifier)next.dataset.lbeAnchor=identifier.slice(0,150);
+      if(tag==="img"){
+        const target=pathOf(item.p,node.getAttribute("src"))?.path, type=book.media.get(target);
+        if(!target||!raster.has(type)||pics.length>=20)return;
+        next.alt=(node.getAttribute("alt")||"").slice(0,200);
+        pics.push({next,target,type});dst.append(next);return;
+      }
+      if(tag==="a"){
+        const target=pathOf(item.p,node.getAttribute("href"));
+        const i=target?book.sections.findIndex(s=>s.p===target.path):-1;
+        if(i!==-1){next.className="lbe-link";next.tabIndex=0;next.setAttribute("role","link");
+          const go=()=>{savePosition();void showChapter(i,0,target.anchor);};
+          next.onclick=go;next.onkeydown=ev=>{if(ev.key==="Enter"||ev.key===" "){ev.preventDefault();go();}};
+        }
+      }
+      dst.append(next);for(const child of node.childNodes)copy(child,next,depth+1);
+    }
+    for(const child of source.childNodes)copy(child,out,0);
+    let total=0;
+    for(const p of pics){
+      if(token!==epoch)break;
+      try{const b=await book.read(p.target,Math.min(5*Mi,20*Mi-total));if(token!==epoch)break;total+=b.byteLength;p.next.src=imageUrl(new Blob([b],{type:p.type}));}
+      catch(_){if(p.next.alt)p.next.replaceWith(own("span",p.next.alt));else p.next.remove();}
+    }
+    return out;
+  }
+  async function showChapter(index,ratio=0,anchor=""){
+    if(!current||index<0||index>=current.sections.length)return false;
+    const thisBook=current, token=++epoch; loading=true;autoRestore=false;chapter=index;
+    const item=thisBook.sections[chapter];
+    releaseImages();body.replaceChildren(own("p","본문을 여는 중…"));scroller.scrollTop=0;
+    toc.value=String(chapter);
+    el("prev").disabled=chapter===0;el("next").disabled=chapter===thisBook.sections.length-1;
+    try{
+      const content=item.data!==undefined?own("div",item.data):await epubSection(thisBook,item,token);
+      if(token!==epoch)return false;
+      if(item.data!==undefined)content.className="lbe-txt";
+      body.replaceChildren(content);loading=false;autoRestore=true;
+      const loaded=Array.from(body.querySelectorAll("img"),img=>img.decode?.().catch(()=>{})||Promise.resolve());
+      await Promise.race([Promise.allSettled(loaded),new Promise(r=>setTimeout(r,900))]);
+      if(token!==epoch)return false;
+      const target=anchor?Array.from(body.querySelectorAll("[data-lbe-anchor]")).find(n=>n.dataset.lbeAnchor===anchor):null;
+      if(target)scroller.scrollTop=target.getBoundingClientRect().top-scroller.getBoundingClientRect().top+scroller.scrollTop;
+      else scroller.scrollTop=(scroller.scrollHeight-scroller.clientHeight)*Math.min(1,Math.max(0,Number(ratio)||0));
+      autoRestore=false;updateProgress();savePosition();return true;
+    }catch(e){if(token===epoch){loading=false;body.replaceChildren(own("p","이 장을 표시할 수 없습니다."));fail(e);}return false;}
+  }
+  async function openFile(blob,name,id,persistRequested){
+    if(!blob||!blob.size||blob.size>MAXFILE){fail(Error("비어 있거나 40MB를 넘는 전자책입니다."));return;}
+    const ext=(name.match(/\.(epub|txt)$/i)||[])[1]?.toLowerCase();
+    if(!ext){fail(Error("EPUB 또는 TXT 파일을 선택해 주세요."));return;}
+    savePosition(); const token=++epoch; loading=true;info("전자책을 불러오는 중…");
+    let book=known.get(id);
+    try{
+      if(!book){const parsed=await (ext==="epub"?openEpub(blob,name):openTxt(blob,name));book={id,name,blob,...parsed};}
+      if(token!==epoch)return;
+      known.clear();known.set(id,book);current=book;reader.hidden=false;shelf.hidden=true;title.textContent=book.title;
+      toc.replaceChildren(...book.sections.map((v,i)=>{const n=own("option",v.label);n.value=String(i);return n;}));
+      info("");applyOptions();
+      const p=savedPosition(id)||{};
+      const index=Number.isInteger(p.chapter)&&p.chapter>=0&&p.chapter<book.sections.length?p.chapter:0;
+      const opened=await showChapter(index,p.ratio);
+      if(!opened||current!==book||!dialog.open)return;
+      if(persistRequested){const pos=epoch;try{await persist(book);if(epoch===pos)info("이 기기에 보관했어요.");}
+        catch(_){if(epoch===pos)info("이번에는 읽을 수 있지만, 기기에 보관하지 못했어요.");}}
+    }catch(e){if(token===epoch){loading=false;fail(e);}}
+  }
+  function applyOptions(){dialog.dataset.theme=theme;body.style.fontSize=font+"px";el("font-down").disabled=font<=15;el("font-up").disabled=font>=30;}
+  el("launch").onclick=()=>{if(!dialog.open){dialog.showModal();applyOptions();info("");void showShelf();}};
+  el("choose").onclick=()=>input.click();
+  el("shelf-open").onclick=()=>{info("");void showShelf();};
+  el("close").onclick=()=>{savePosition();dialog.close();};
+  dialog.addEventListener("cancel",savePosition);
+  dialog.addEventListener("close",()=>{clearTimeout(saveTimer);epoch++;loading=false;autoRestore=false;current=null;known.clear();releaseImages();body.replaceChildren();});
+  input.addEventListener("change",()=>{const f=input.files?.[0];input.value="";if(f)void openFile(f,f.name,JSON.stringify([f.name,f.size,f.lastModified]),true);});
+  scroller.addEventListener("scroll",()=>{clearTimeout(saveTimer);if(!autoRestore)saveTimer=setTimeout(savePosition,180);},{passive:true});
+  document.addEventListener("visibilitychange",()=>{if(document.hidden)savePosition();});
+  window.addEventListener("pagehide",savePosition);
+  const navigate=i=>{savePosition();info("");void showChapter(i);};
+  toc.addEventListener("change",()=>navigate(Number(toc.value)));
+  el("prev").onclick=()=>navigate(chapter-1);el("next").onclick=()=>navigate(chapter+1);
+  function resize(by){savePosition();const ratio=savedPosition(current?.id)?.ratio||0;font=Math.min(30,Math.max(15,font+by));pref("font",font);applyOptions();scroller.scrollTop=(scroller.scrollHeight-scroller.clientHeight)*ratio;}
+  el("font-down").onclick=()=>resize(-1);el("font-up").onclick=()=>resize(1);
+  el("theme").onclick=()=>{theme=themes[(themes.indexOf(theme)+1)%themes.length];pref("theme",theme);applyOptions();};
 })();
 </script>
 </body>
