@@ -2824,7 +2824,7 @@ button, .chip, .seg button, .lib-tab { touch-action: manipulation; }
       <div id="prefixFix" class="prefix-fix hidden"><span></span><button type="button" id="btnPrefixFix">이름 앞 날짜 빼기</button></div>
       <p class="ex-hint" id="photoHint">사진 앱에서 손가락을 밀어 여러 장을 한 번에 선택할 수 있습니다.</p>
       <div id="storageMeter" class="storage-meter"></div>
-      <div style="display:flex;align-items:center;justify-content:center;gap:8px"><img src="icons/pocket-portal-v8-180.png" width="32" height="32" alt="현재 앱 아이콘" style="border-radius:8px;flex:none"><div class="app-ver" id="appVer">LUNERA EDITION · v1.8.24</div><button type="button" class="btn-compact" id="lmpUpdateCheck" data-lmp-update-check style="min-height:44px;flex:none">업데이트 확인</button></div><p class="app-ver" style="text-align:center;margin:0" role="status" data-lmp-update-status></p>
+      <div style="display:flex;align-items:center;justify-content:center;gap:8px"><img src="icons/pocket-portal-v8-180.png" width="32" height="32" alt="현재 앱 아이콘" style="border-radius:8px;flex:none"><div class="app-ver" id="appVer">LUNERA EDITION · v1.8.25</div><button type="button" class="btn-compact" id="lmpUpdateCheck" data-lmp-update-check style="min-height:44px;flex:none">업데이트 확인</button></div><p class="app-ver" style="text-align:center;margin:0" role="status" data-lmp-update-status></p>
     </div>
     <div id="exSelectBar" class="ex-select hidden">
       <button type="button" id="btnSelectAll">전체 선택</button>
@@ -10199,7 +10199,7 @@ function updateReadProg() {
 }
 
 /* ===== v15: 시리즈·태그/검색, 시크릿 서재(PIN), 자동 넘김, 책갈피 메모 ===== */
-var APP_VER = "v1.8.24";
+var APP_VER = "v1.8.25";
 var META_KEY = "lmp-albummeta-v1", SECRET_KEY = "lmp-secret-v1", RECENT_KEY = "lmp-recent-v1";
 function v15Load(k, d) { try { const v = JSON.parse(localStorage.getItem(k) || "null"); return v && typeof v === "object" ? v : d; } catch (_) { return d; } }
 function v15Save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} }
@@ -18352,6 +18352,11 @@ document.addEventListener("visibilitychange", () => {
       <button type="button" id="lbe-font-up" aria-label="글자 크게">가＋</button>
       <button type="button" id="lbe-theme" aria-label="배경 테마 변경">배경</button>
       <button type="button" id="lbe-page-mode" aria-label="한 쪽 넘기기로 전환" aria-pressed="false">스크롤</button>
+      <div id="lbe-auto-settings" style="grid-column:1/-1;min-width:0" hidden><div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:6px 12px">
+      <button id="lbe-auto-toggle" type="button" aria-pressed="false">자동 스크롤 시작</button>
+      <label>속도 <select id="lbe-auto-speed" aria-label="자동 스크롤 속도"><option value="20">느리게 · 20</option><option value="40">보통 · 40</option><option value="60">조금 빠르게 · 60</option><option value="90">빠르게 · 90</option><option value="130">매우 빠르게 · 130</option><option value="180">최고 · 180</option></select></label>
+      <small id="lbe-auto-status" aria-live="polite">스크롤 모드 전용 · px/초</small>
+    </div></div>
     </nav>
     <div id="lbe-scroll" tabindex="0" aria-label="전자책 본문"><article id="lbe-body"></article></div>
     <nav id="lbe-footer" aria-label="장 이동">
@@ -18397,6 +18402,14 @@ document.addEventListener("visibilitychange", () => {
     return current.kind!=="pdf"&&current.type!=="pdf"&&!current.pdf&&!/\.pdf$/i.test(current.name||"");
   }
   function inPageMode(){return pagesAvailable()&&readingMode==="page";}
+  let autoRun=false,autoFrame=0,autoPrevious=null,autoCarry=0,autoLastSave=null;
+  const autoSpeeds=[20,40,60,90,130,180];
+  let autoSpeed=autoSpeeds.includes(Number(pref("auto-speed")))?Number(pref("auto-speed")):40;
+  function autoEligible(){return Boolean(dialog.open&&current&&!reader.hidden&&pagesAvailable()&&!inPageMode()&&!loading&&!autoRestore&&!document.hidden);}
+  function syncAutoScroll(){const box=el("auto-settings"),btn=el("auto-toggle");if(!box||!btn)return;box.hidden=!current||reader.hidden||!pagesAvailable()||inPageMode();btn.disabled=!autoEligible();btn.setAttribute("aria-pressed",String(autoRun));const label=autoRun?"일시정지":"자동 스크롤 시작";if(btn.textContent!==label)btn.textContent=label;}
+  function stopAutoScroll(reason="",save=true){const was=autoRun;autoRun=false;if(autoFrame)cancelAnimationFrame(autoFrame);autoFrame=0;autoPrevious=null;autoCarry=0;autoLastSave=null;if(was&&save)savePosition();if(was)el("auto-status").textContent=reason||"일시정지";syncAutoScroll();}
+  function autoTick(t){autoFrame=0;if(!autoRun)return;if(!autoEligible()){stopAutoScroll("일시정지");return;}const max=Math.max(0,scroller.scrollHeight-scroller.clientHeight);if(scroller.scrollTop>=max-1){stopAutoScroll("이 장의 끝 · 다음 장은 직접 넘기세요.");return;}if(autoPrevious===null){autoPrevious=t;autoLastSave=t;}const dt=Math.max(0,Math.min(100,t-autoPrevious));autoPrevious=t;autoCarry+=autoSpeed*dt/1000;const dy=Math.floor(autoCarry);if(dy>0){autoCarry-=dy;scroller.scrollTop=Math.min(max,scroller.scrollTop+dy);}if(t-autoLastSave>=1000){autoLastSave=t;savePosition();}if(scroller.scrollTop>=max-1){stopAutoScroll("이 장의 끝 · 다음 장은 직접 넘기세요.");return;}autoFrame=requestAnimationFrame(autoTick);}
+  function startAutoScroll(){if(autoRun||!autoEligible())return;const max=Math.max(0,scroller.scrollHeight-scroller.clientHeight);if(scroller.scrollTop>=max-1){el("auto-status").textContent="이 장의 끝 · 다음 장은 직접 넘기세요.";return;}autoRun=true;autoPrevious=null;autoCarry=0;autoLastSave=null;el("auto-status").textContent="자동 스크롤 진행 중";syncAutoScroll();autoFrame=requestAnimationFrame(autoTick);}
   function pageMetrics(){
     const step=Math.max(1,scroller.clientWidth);
     const max=Math.max(0,scroller.scrollWidth-step);
@@ -18433,7 +18446,7 @@ document.addEventListener("visibilitychange", () => {
     updateProgress();
   }
   function updateProgress(){
-    if(!current||reader.hidden)return;
+    syncAutoScroll();if(!current||reader.hidden)return;
     const prev=el("prev"),next=el("next");
     if(inPageMode()){
       const {last,page}=pageMetrics();
@@ -18449,6 +18462,7 @@ document.addEventListener("visibilitychange", () => {
     }
   }
   function applyReadingMode(){
+    if(!pagesAvailable()||inPageMode())stopAutoScroll();syncAutoScroll();
     const btn=el("page-mode"), page=inPageMode(), pdf=Boolean(current?.pdf);
     dialog.dataset.readingMode=page?"page":"scroll";
     if(btn){btn.hidden=!pagesAvailable();btn.textContent=page?"한 쪽":"스크롤";btn.setAttribute("aria-pressed",String(page));btn.setAttribute("aria-label",page?"한 쪽 모드 사용 중 · 스크롤로 전환":"스크롤 모드 사용 중 · 한 쪽 넘기기로 전환");}
@@ -18499,8 +18513,8 @@ document.addEventListener("visibilitychange", () => {
     });
   }
   async function showShelf(){
-    savePosition();epoch++;loading=false;autoRestore=false;current?.pdf?.cancel();current=null;releaseImages();body.replaceChildren();
-    reader.hidden=true;shelf.hidden=false;title.textContent="전자책";progress.textContent="";list.replaceChildren();
+    stopAutoScroll();savePosition();epoch++;loading=false;autoRestore=false;current?.pdf?.cancel();current=null;releaseImages();body.replaceChildren();
+    reader.hidden=true;shelf.hidden=false;syncAutoScroll();title.textContent="전자책";progress.textContent="";list.replaceChildren();
     const viewEpoch=epoch;
     let all;
     try{all=await records();}catch(_){if(epoch===viewEpoch)info("기기 보관을 사용할 수 없습니다. 파일은 이번에만 읽을 수 있습니다.");return;}
@@ -18651,7 +18665,7 @@ document.addEventListener("visibilitychange", () => {
     return out;
   }
   async function showChapter(index,ratio=0,anchor=""){
-    if(!current||index<0||index>=current.sections.length)return false;
+    stopAutoScroll();if(!current||index<0||index>=current.sections.length)return false;
     const thisBook=current, token=++epoch; loading=true;autoRestore=false;chapter=index;
     const item=thisBook.sections[chapter];
     releaseImages();body.replaceChildren(own("p","본문을 여는 중…"));scroller.scrollTop=0;scroller.scrollLeft=0;
@@ -18767,7 +18781,7 @@ document.addEventListener("visibilitychange", () => {
 
 
   async function openFile(blob,name,id,persistRequested){
-    if(!blob||!blob.size||blob.size>MAXFILE){fail(Error("비어 있거나 40MB를 넘는 전자책입니다."));return;}
+    stopAutoScroll();if(!blob||!blob.size||blob.size>MAXFILE){fail(Error("비어 있거나 40MB를 넘는 전자책입니다."));return;}
     const ext=(name.match(/\.(epub|txt|pdf)$/i)||[])[1]?.toLowerCase();
     if(!ext){fail(Error("EPUB, TXT 또는 PDF 파일을 선택해 주세요."));return;}
     savePosition(); const token=++epoch; loading=true;info("전자책을 불러오는 중…");
@@ -18804,10 +18818,13 @@ document.addEventListener("visibilitychange", () => {
   el("launch").onclick=()=>{if(!dialog.open){dialog.showModal();applyOptions();info("");void showShelf();}};
   el("choose").onclick=()=>input.click();
   el("shelf-open").onclick=()=>{info("");void showShelf();};
-  el("close").onclick=()=>{savePosition();dialog.close();};
-  dialog.addEventListener("cancel",savePosition);
-  dialog.addEventListener("close",()=>{clearTimeout(saveTimer);epoch++;loading=false;autoRestore=false;current=null;for(const book of known.values())disposePdf(book);known.clear();releaseImages();body.replaceChildren();});
+  el("close").onclick=()=>{stopAutoScroll();savePosition();dialog.close();};
+  dialog.addEventListener("cancel",()=>{stopAutoScroll();savePosition();});
+  dialog.addEventListener("close",()=>{stopAutoScroll("",false);clearTimeout(saveTimer);epoch++;loading=false;autoRestore=false;current=null;for(const book of known.values())disposePdf(book);known.clear();releaseImages();body.replaceChildren();});
   input.addEventListener("change",()=>{const f=input.files?.[0];input.value="";if(f)void openFile(f,f.name,JSON.stringify([f.name,f.size,f.lastModified]),true);});
+  el("auto-speed").value=String(autoSpeed);el("auto-speed").onchange=()=>{const n=Number(el("auto-speed").value);if(autoSpeeds.includes(n)){autoSpeed=n;pref("auto-speed",n);}};
+  el("auto-toggle").onclick=()=>autoRun?stopAutoScroll():startAutoScroll();
+  for(const event of ["pointerdown","touchstart","wheel","keydown"])scroller.addEventListener(event,()=>{if(autoRun)stopAutoScroll("수동 조작으로 일시정지");},{passive:true});
   scroller.addEventListener("scroll",()=>{
     clearTimeout(saveTimer);
     if(!autoRestore&&!loading){
@@ -18830,12 +18847,12 @@ document.addEventListener("visibilitychange", () => {
       placeAt(lastFraction);savePosition();
     }).observe(scroller);
   }
-  document.addEventListener("visibilitychange",()=>{if(document.hidden)savePosition();});
-  window.addEventListener("pagehide",savePosition);
-  const navigate=(i,ratio=0)=>{if(!current||i<0||i>=current.sections.length)return;savePosition();if(status.textContent!=="이 기기에 보관하는 중…")info("");void showChapter(i,ratio);};
+  document.addEventListener("visibilitychange",()=>{if(document.hidden){stopAutoScroll();savePosition();}else syncAutoScroll();});
+  window.addEventListener("pagehide",()=>{stopAutoScroll();savePosition();});
+  const navigate=(i,ratio=0)=>{stopAutoScroll();if(!current||i<0||i>=current.sections.length)return;savePosition();if(status.textContent!=="이 기기에 보관하는 중…")info("");void showChapter(i,ratio);};
   toc.addEventListener("change",()=>navigate(Number(toc.value)));
   const turn=direction=>{
-    if(!current||loading||autoRestore)return;
+    stopAutoScroll();if(!current||loading||autoRestore)return;
     if(!inPageMode()){navigate(chapter+direction);return;}
     const {page,last,step,max}=pageMetrics(), next=page+direction;
     if(next>=0&&next<=last){scroller.scrollLeft=Math.min(max,next*step);savePosition();}
@@ -18844,7 +18861,7 @@ document.addEventListener("visibilitychange", () => {
   el("prev").onclick=()=>turn(-1);el("next").onclick=()=>turn(1);
   if(el("page-mode"))el("page-mode").onclick=()=>{
     if(!pagesAvailable()||loading||autoRestore)return;
-    const ratio=readingFraction();
+    stopAutoScroll();const ratio=readingFraction();
     readingMode=inPageMode()?"scroll":"page";pref("reading-mode",readingMode);
     applyReadingMode();placeAt(ratio);savePosition();
   };
@@ -18873,7 +18890,7 @@ document.addEventListener("visibilitychange", () => {
     const direction=["ArrowLeft","PageUp"].includes(event.key)?-1:["ArrowRight","PageDown"].includes(event.key)?1:0;
     if(direction){event.preventDefault();event.stopPropagation();turn(direction);}
   });
-  function resize(by){const ratio=readingFraction();font=Math.min(30,Math.max(15,font+by));pref("font",font);applyOptions();placeAt(ratio);savePosition();}
+  function resize(by){stopAutoScroll();const ratio=readingFraction();font=Math.min(30,Math.max(15,font+by));pref("font",font);applyOptions();placeAt(ratio);savePosition();}
   el("font-down").onclick=()=>resize(-1);el("font-up").onclick=()=>resize(1);
   el("theme").onclick=()=>{theme=themes[(themes.indexOf(theme)+1)%themes.length];pref("theme",theme);applyOptions();};
 })();
