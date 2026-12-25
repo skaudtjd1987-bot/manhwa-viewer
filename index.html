@@ -2824,7 +2824,7 @@ button, .chip, .seg button, .lib-tab { touch-action: manipulation; }
       <div id="prefixFix" class="prefix-fix hidden"><span></span><button type="button" id="btnPrefixFix">이름 앞 날짜 빼기</button></div>
       <p class="ex-hint" id="photoHint">사진 앱에서 손가락을 밀어 여러 장을 한 번에 선택할 수 있습니다.</p>
       <div id="storageMeter" class="storage-meter"></div>
-      <div style="display:flex;align-items:center;justify-content:center;gap:8px"><img src="icons/pocket-portal-v8-180.png" width="32" height="32" alt="현재 앱 아이콘" style="border-radius:8px;flex:none"><div class="app-ver" id="appVer">LUNERA EDITION · v1.8.24</div><button type="button" class="btn-compact" id="lmpUpdateCheck" data-lmp-update-check style="min-height:44px;flex:none">업데이트 확인</button></div><p class="app-ver" style="text-align:center;margin:0" role="status" data-lmp-update-status></p>
+      <div style="display:flex;align-items:center;justify-content:center;gap:8px"><img src="icons/pocket-portal-v8-180.png" width="32" height="32" alt="현재 앱 아이콘" style="border-radius:8px;flex:none"><div class="app-ver" id="appVer">LUNERA EDITION · v1.8.26</div><button type="button" class="btn-compact" id="lmpUpdateCheck" data-lmp-update-check style="min-height:44px;flex:none">업데이트 확인</button></div><p class="app-ver" style="text-align:center;margin:0" role="status" data-lmp-update-status></p>
     </div>
     <div id="exSelectBar" class="ex-select hidden">
       <button type="button" id="btnSelectAll">전체 선택</button>
@@ -10199,7 +10199,7 @@ function updateReadProg() {
 }
 
 /* ===== v15: 시리즈·태그/검색, 시크릿 서재(PIN), 자동 넘김, 책갈피 메모 ===== */
-var APP_VER = "v1.8.24";
+var APP_VER = "v1.8.26";
 var META_KEY = "lmp-albummeta-v1", SECRET_KEY = "lmp-secret-v1", RECENT_KEY = "lmp-recent-v1";
 function v15Load(k, d) { try { const v = JSON.parse(localStorage.getItem(k) || "null"); return v && typeof v === "object" ? v : d; } catch (_) { return d; } }
 function v15Save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} }
@@ -18050,8 +18050,14 @@ function daily(index,date){if(!Number.isInteger(index)||index<0||index>=12)throw
 function uniform(n){if(!Number.isInteger(n)||n<1||n>0x100000000)throw Error("invalid range");const limit=Math.floor(0x100000000/n)*n;let v;do{const a=new Uint32Array(1);crypto.getRandomValues(a);v=a[0];}while(v>=limit);return v%n;}
 function sample(size,count,rand=uniform){if(count<0||count>size)throw Error("invalid sample");let a=Array.from({length:size},(_,i)=>i);for(let i=0;i<count;i++){const j=i+rand(size-i);[a[i],a[j]]=[a[j],a[i]];}return a.slice(0,count);}
 function numbers(rand=uniform){return sample(45,6,rand).map(x=>x+1).sort((a,b)=>a-b);}
+function numberList(value,label){const raw=String(value??"").trim();if(!raw)return [];const tokens=raw.split(/[\s,]+/);if(tokens.some(x=>!/^\d{1,2}$/.test(x)))throw Error(label+"에는 1~45 정수만 입력하세요.");const out=tokens.map(Number);if(out.some(x=>x<1||x>45))throw Error(label+"에는 1~45 정수만 입력하세요.");if(new Set(out).size!==out.length)throw Error(label+"에 중복 번호가 있습니다.");return out;}
+function numberStats(values){const odd=values.filter(x=>x%2===1).length,low=values.filter(x=>x<=22).length,sum=values.reduce((s,n)=>s+n,0),bands=new Set(values.map(x=>Math.floor((x-1)/10))).size;let runs=0,maxRun=1,run=1;for(let i=1;i<values.length;i++){if(values[i]===values[i-1]+1){runs++;run++;maxRun=Math.max(maxRun,run);}else run=1;}return {odd,low,sum,bands,runs,maxRun};}
+function numberScore(v,strategy=0){const x=numberStats(v),p=Math.abs(x.odd-3),l=Math.abs(x.low-3),b=5-x.bands,t=Math.abs(x.sum-138)/12,r=Math.max(0,x.maxRun-2);return strategy===1?p*10+l*10+b+t+r:strategy===2?b*10+p+l+t+r:strategy===3?t*6+p+l+b+r:strategy===4?r*8+p+l+b+t:(p*5+l*5+b*4+t*2+r*3);}
+function weightedIndex(weights,rand){let draw=rand(weights.reduce((a,b)=>a+b,0));for(let j=0;j<weights.length;j++){if(draw<weights[j])return j;draw-=weights[j];}throw Error("무작위 선택 오류");}
+function weightedNumbers(preferred,avoid,rand){const pool=Array.from({length:45},(_,i)=>i+1),out=[];for(let i=0;i<6;i++){const w=pool.map(n=>preferred.includes(n)?115:avoid.includes(n)?85:100);out.push(pool.splice(weightedIndex(w,rand),1)[0]);}return out.sort((a,b)=>a-b);}
+function labNumbers(preferredText,avoidText,mode="A",rand=uniform){if(mode==="C")return {values:numbers(rand),strategy:"순수 무작위"};if(mode!=="A"&&mode!=="B")throw Error("추첨 방식을 선택하세요.");const preferred=numberList(preferredText,"선호 번호"),avoid=numberList(avoidText,"회피 번호");if(preferred.some(n=>avoid.includes(n)))throw Error("선호·회피 번호가 겹칩니다.");const strategy=mode==="B"?1+rand(5):0;const labels=["종합 균형","홀짝·저고 균형","번호대 분산","합계 균형","연속수 완화","선호·회피 가중치 중심"];const candidates=Array.from({length:32},()=>weightedNumbers(preferred,avoid,rand));const weights=candidates.map(v=>strategy===5?100:Math.max(30,Math.min(100,Math.round(100/(1+numberScore(v,strategy)/18)))));return {values:candidates[weightedIndex(weights,rand)],strategy:labels[strategy]};}
 function tarot(rand=uniform){return sample(cards.length,3,rand).map(i=>({card:cards[i],reverse:rand(2)===1}));}
-return {animals,dateKey,daily,numbers,tarot};
+return {animals,dateKey,daily,numbers,labNumbers,numberStats,tarot};
 })();
 
 document.addEventListener("DOMContentLoaded",()=>{
@@ -18141,7 +18147,7 @@ const fateScroll=d.querySelector(".fate-body");
 by("lmpFateOpen").addEventListener("click",()=>{renderDaily();if(!d.open)d.showModal();requestAnimationFrame(()=>{if(fateScroll)fateScroll.scrollTop=0;});});
 by("lmpFateClose").addEventListener("click",()=>d.close());
 d.querySelectorAll("[data-fate]").forEach(b=>b.addEventListener("click",()=>{d.querySelectorAll("[data-fate]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));d.querySelectorAll("[data-fate-panel]").forEach(p=>p.hidden=p.dataset.fatePanel!==b.dataset.fate);if(b.dataset.fate==="daily")renderDaily();if(fateScroll)fateScroll.scrollTop=0;}));
-by("lmpFateDraw").addEventListener("click",()=>{try{renderNumbers(LUNERA_FATE.numbers());}catch(_){by("lmpFateNumbers").textContent="무작위 생성기를 사용할 수 없습니다."; }});
+by("lmpFateDraw").addEventListener("click",()=>{const status=by("lmpFateNumberStats"),mode=by("lmpFateNumberMode").value;try{const result=LUNERA_FATE.labNumbers(by("lmpFateFixed").value,by("lmpFateExcluded").value,mode);const v=result.values;renderNumbers(v);const s=LUNERA_FATE.numberStats(v);status.textContent=mode+" · "+result.strategy+" · 홀/짝 "+s.odd+":"+(6-s.odd)+" · 저/고 "+s.low+":"+(6-s.low)+" · 합계 "+s.sum+" · 번호대 "+s.bands+"/5";}catch(e){renderNumbers(null);status.textContent=e instanceof Error?e.message:"번호 추첨을 사용할 수 없습니다.";}});
 by("lmpFateTarotDraw").addEventListener("click",()=>{try{spread=LUNERA_FATE.tarot();renderTarot();}catch(_){by("lmpFateTarot").textContent="카드를 뽑을 수 없습니다."; }});
 renderNumbers(null);renderTarot();
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&d.open)renderDaily();});
@@ -18265,7 +18271,7 @@ document.addEventListener("visibilitychange", () => {
 <div class="fate-hero"><button type="button" id="lmpFateClose" aria-label="운명의 관 닫기">×</button><svg class="fate-orbit" viewBox="0 0 240 170" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor"><circle cx="142" cy="85" r="67" opacity=".3"/><circle cx="142" cy="85" r="56" opacity=".19"/><ellipse cx="142" cy="85" rx="92" ry="33" transform="rotate(-27 142 85)" opacity=".43"/><path d="M142 9v8m0 136v8M63 85h8m142 0h8" opacity=".7"/></g><path fill="currentColor" d="M159 49a40 40 0 1 0 16 60 38 38 0 0 1-16-60Z"/><g fill="currentColor"><circle cx="69" cy="112" r="3"/><circle cx="212" cy="51" r="2.5"/><circle cx="199" cy="121" r="1.5"/></g></svg><div class="fate-hero-copy"><small class="fate-eyebrow">LUNERA</small><h2 id="lmpFateTitle">운명의 관</h2><p class="fate-hero-tag">오늘의 흐름과 당신에게 닿은 메시지</p><span class="fate-offline">오프라인 컬렉션</span></div></div>
 <div class="fate-body"><nav class="fate-tabs" aria-label="운명의 관 기능"><button type="button" data-fate="daily" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3a9 9 0 1 0 7 13A8 8 0 0 1 14 3Z"/><path d="M19 3v5m-2.5-2.5h5"/></svg>띠별 운세<small>ORACLE</small></button><button type="button" data-fate="numbers" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m12 5 2 5 5 2-5 2-2 5-2-5-5-2 5-2Z"/></svg>로또 번호<small>NUMBERS</small></button><button type="button" data-fate="tarot" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="m12 7 3 5-3 5-3-5Z"/></svg>타로<small>TAROT</small></button></nav>
 <section data-fate-panel="daily"><p class="fate-section-kicker">01 · DAILY ORACLE</p><h3 class="fate-section-title">오늘의 운세</h3><p class="fate-note">한국 시간 기준, 하루 한 번 바뀌는 상징과 조언.</p><label for="lmpFateAnimal">나의 띠</label><select id="lmpFateAnimal"></select><p class="fate-date" id="lmpFateDailyDate"></p><div class="fate-reading-grid" id="lmpFateDaily" aria-live="polite"></div></section>
-<section data-fate-panel="numbers" hidden><p class="fate-section-kicker">02 · LUNERA DRAW</p><h3 class="fate-section-title">로또 번호 추첨</h3><p class="fate-note">1~45에서 중복 없이 여섯 숫자를 무작위로 추출합니다.</p><div class="fate-number-stage"><div class="fate-ticket-header"><span>LUNERA DRAW</span><strong>6 / 45</strong></div><div id="lmpFateNumbers" class="fate-balls" aria-live="polite"></div></div><button type="button" id="lmpFateDraw" class="fate-action">번호 6개 뽑기</button><p class="fate-note">오락용 무작위 번호이며 당첨 가능성을 높이지 않습니다.</p></section>
+<section data-fate-panel="numbers" hidden><p class="fate-section-kicker">02 · LUNERA DRAW</p><h3 class="fate-section-title">로또 번호 추첨</h3><p class="fate-note">1~45에서 중복 없는 번호 6개를 추출합니다.</p><div class="fate-reading-grid" style="margin:12px 0;display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr))"><label>선호 번호 (선택)<input id="lmpFateFixed" type="text" inputmode="text" placeholder="예: 3, 12" style="box-sizing:border-box;width:100%;padding:12px;min-width:0;border-radius:8px"></label><label>회피 번호 (선택)<input id="lmpFateExcluded" type="text" inputmode="text" placeholder="예: 7, 29" style="box-sizing:border-box;width:100%;padding:12px;min-width:0;border-radius:8px"></label><label>추첨 방식<select id="lmpFateNumberMode" style="box-sizing:border-box;width:100%;padding:12px;min-width:0;border-radius:8px"><option value="A">A · 종합 분석 (기본)</option><option value="B">B · 전략 다양화</option><option value="C">C · 순수 무작위</option></select></label></div><p class="fate-note">현재 기기에서 과거 당첨 데이터 없이 조합의 균형만 분석합니다. A는 종합 지표, B는 전략 무작위 변경, C는 선호·회피를 무시한 순수 무작위입니다. 선호·회피는 추첨 후보의 제한 없는 가중치(1.15배/0.85배)로만 적용하며 강제 포함·제외하지 않습니다. 홀짝, 저·고(1~22/23~45), 번호대·합계·연속수는 완만한 점수 기준입니다. 모든 번호와 조합은 항상 선택 가능성이 있습니다.</p><div class="fate-number-stage"><div class="fate-ticket-header"><span>LUNERA DRAW</span><strong>6 / 45</strong></div><div id="lmpFateNumbers" class="fate-balls" aria-live="polite"></div></div><button type="button" id="lmpFateDraw" class="fate-action">번호 6개 뽑기</button><p id="lmpFateNumberStats" class="fate-note" role="status" aria-live="polite">번호를 뽑으면 조합 구성을 표시합니다.</p><p class="fate-note">과거 데이터 분석 및 예측 모델이 아니라 조합 형태를 비교하는 오프라인 방식입니다. 공정한 추첨에서는 모든 조합의 실제 당첨 확률이 같습니다.</p></section>
 <section data-fate-panel="tarot" hidden><p class="fate-section-kicker">03 · ARCANA SALON</p><h3 class="fate-section-title">달빛 타로 · 세 장의 카드</h3><p class="fate-note">상징 카드로 지나온 경험, 현재의 상황, 재물과 생활의 방향을 돌아보세요.</p><div class="fate-tarot-stage"><div id="lmpFateTarot" class="fate-cards" aria-live="polite"></div></div><button type="button" id="lmpFateTarotDraw" class="fate-action">카드 세 장 뽑기</button><p class="fate-note">카드 세 장을 뽑고 한 장씩 터치해 공개하세요. 카드의 의미는 자기 성찰을 위한 상징입니다.</p></section>
 <footer class="fate-footer">THE CLOWN ARTS · LUNERA<br>운세와 타로는 오락용이며 실제 미래나 금전 결과를 예측하지 않습니다.</footer></div></dialog>
 <script>(function(){const atlas=document.getElementById("lmpAtlas"),nav=document.getElementById("lmxWorkspace");if(!atlas||!nav)return;const buttons=[...nav.querySelectorAll("[data-work]")],key="lmp-pocket-workspace";function set(v){if(!buttons.some(b=>b.dataset.work===v))v="library";atlas.dataset.work=v;buttons.forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.work===v)));try{localStorage.setItem(key,v)}catch(_){}}let v="library";try{v=localStorage.getItem(key)||v}catch(_){}set(v);buttons.forEach(b=>b.addEventListener("click",()=>set(b.dataset.work)));})();</script>
@@ -18352,6 +18358,11 @@ document.addEventListener("visibilitychange", () => {
       <button type="button" id="lbe-font-up" aria-label="글자 크게">가＋</button>
       <button type="button" id="lbe-theme" aria-label="배경 테마 변경">배경</button>
       <button type="button" id="lbe-page-mode" aria-label="한 쪽 넘기기로 전환" aria-pressed="false">스크롤</button>
+      <div id="lbe-auto-settings" style="grid-column:1/-1;min-width:0" hidden><div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:6px 12px">
+      <button id="lbe-auto-toggle" type="button" aria-pressed="false">자동 스크롤 시작</button>
+      <label>속도 <select id="lbe-auto-speed" aria-label="자동 스크롤 속도"><option value="20">느리게 · 20</option><option value="40">보통 · 40</option><option value="60">조금 빠르게 · 60</option><option value="90">빠르게 · 90</option><option value="130">매우 빠르게 · 130</option><option value="180">최고 · 180</option></select></label>
+      <small id="lbe-auto-status" aria-live="polite">스크롤 모드 전용 · px/초</small>
+    </div></div>
     </nav>
     <div id="lbe-scroll" tabindex="0" aria-label="전자책 본문"><article id="lbe-body"></article></div>
     <nav id="lbe-footer" aria-label="장 이동">
@@ -18397,6 +18408,14 @@ document.addEventListener("visibilitychange", () => {
     return current.kind!=="pdf"&&current.type!=="pdf"&&!current.pdf&&!/\.pdf$/i.test(current.name||"");
   }
   function inPageMode(){return pagesAvailable()&&readingMode==="page";}
+  let autoRun=false,autoFrame=0,autoPrevious=null,autoCarry=0,autoLastSave=null;
+  const autoSpeeds=[20,40,60,90,130,180];
+  let autoSpeed=autoSpeeds.includes(Number(pref("auto-speed")))?Number(pref("auto-speed")):40;
+  function autoEligible(){return Boolean(dialog.open&&current&&!reader.hidden&&pagesAvailable()&&!inPageMode()&&!loading&&!autoRestore&&!document.hidden);}
+  function syncAutoScroll(){const box=el("auto-settings"),btn=el("auto-toggle");if(!box||!btn)return;box.hidden=!current||reader.hidden||!pagesAvailable()||inPageMode();btn.disabled=!autoEligible();btn.setAttribute("aria-pressed",String(autoRun));const label=autoRun?"일시정지":"자동 스크롤 시작";if(btn.textContent!==label)btn.textContent=label;}
+  function stopAutoScroll(reason="",save=true){const was=autoRun;autoRun=false;if(autoFrame)cancelAnimationFrame(autoFrame);autoFrame=0;autoPrevious=null;autoCarry=0;autoLastSave=null;if(was&&save)savePosition();if(was)el("auto-status").textContent=reason||"일시정지";syncAutoScroll();}
+  function autoTick(t){autoFrame=0;if(!autoRun)return;if(!autoEligible()){stopAutoScroll("일시정지");return;}const max=Math.max(0,scroller.scrollHeight-scroller.clientHeight);if(scroller.scrollTop>=max-1){stopAutoScroll("이 장의 끝 · 다음 장은 직접 넘기세요.");return;}if(autoPrevious===null){autoPrevious=t;autoLastSave=t;}const dt=Math.max(0,Math.min(100,t-autoPrevious));autoPrevious=t;autoCarry+=autoSpeed*dt/1000;const dy=Math.floor(autoCarry);if(dy>0){autoCarry-=dy;scroller.scrollTop=Math.min(max,scroller.scrollTop+dy);}if(t-autoLastSave>=1000){autoLastSave=t;savePosition();}if(scroller.scrollTop>=max-1){stopAutoScroll("이 장의 끝 · 다음 장은 직접 넘기세요.");return;}autoFrame=requestAnimationFrame(autoTick);}
+  function startAutoScroll(){if(autoRun||!autoEligible())return;const max=Math.max(0,scroller.scrollHeight-scroller.clientHeight);if(scroller.scrollTop>=max-1){el("auto-status").textContent="이 장의 끝 · 다음 장은 직접 넘기세요.";return;}autoRun=true;autoPrevious=null;autoCarry=0;autoLastSave=null;el("auto-status").textContent="자동 스크롤 진행 중";syncAutoScroll();autoFrame=requestAnimationFrame(autoTick);}
   function pageMetrics(){
     const step=Math.max(1,scroller.clientWidth);
     const max=Math.max(0,scroller.scrollWidth-step);
@@ -18433,7 +18452,7 @@ document.addEventListener("visibilitychange", () => {
     updateProgress();
   }
   function updateProgress(){
-    if(!current||reader.hidden)return;
+    syncAutoScroll();if(!current||reader.hidden)return;
     const prev=el("prev"),next=el("next");
     if(inPageMode()){
       const {last,page}=pageMetrics();
@@ -18449,6 +18468,7 @@ document.addEventListener("visibilitychange", () => {
     }
   }
   function applyReadingMode(){
+    if(!pagesAvailable()||inPageMode())stopAutoScroll();syncAutoScroll();
     const btn=el("page-mode"), page=inPageMode(), pdf=Boolean(current?.pdf);
     dialog.dataset.readingMode=page?"page":"scroll";
     if(btn){btn.hidden=!pagesAvailable();btn.textContent=page?"한 쪽":"스크롤";btn.setAttribute("aria-pressed",String(page));btn.setAttribute("aria-label",page?"한 쪽 모드 사용 중 · 스크롤로 전환":"스크롤 모드 사용 중 · 한 쪽 넘기기로 전환");}
@@ -18499,8 +18519,8 @@ document.addEventListener("visibilitychange", () => {
     });
   }
   async function showShelf(){
-    savePosition();epoch++;loading=false;autoRestore=false;current?.pdf?.cancel();current=null;releaseImages();body.replaceChildren();
-    reader.hidden=true;shelf.hidden=false;title.textContent="전자책";progress.textContent="";list.replaceChildren();
+    stopAutoScroll();savePosition();epoch++;loading=false;autoRestore=false;current?.pdf?.cancel();current=null;releaseImages();body.replaceChildren();
+    reader.hidden=true;shelf.hidden=false;syncAutoScroll();title.textContent="전자책";progress.textContent="";list.replaceChildren();
     const viewEpoch=epoch;
     let all;
     try{all=await records();}catch(_){if(epoch===viewEpoch)info("기기 보관을 사용할 수 없습니다. 파일은 이번에만 읽을 수 있습니다.");return;}
@@ -18651,7 +18671,7 @@ document.addEventListener("visibilitychange", () => {
     return out;
   }
   async function showChapter(index,ratio=0,anchor=""){
-    if(!current||index<0||index>=current.sections.length)return false;
+    stopAutoScroll();if(!current||index<0||index>=current.sections.length)return false;
     const thisBook=current, token=++epoch; loading=true;autoRestore=false;chapter=index;
     const item=thisBook.sections[chapter];
     releaseImages();body.replaceChildren(own("p","본문을 여는 중…"));scroller.scrollTop=0;scroller.scrollLeft=0;
@@ -18767,7 +18787,7 @@ document.addEventListener("visibilitychange", () => {
 
 
   async function openFile(blob,name,id,persistRequested){
-    if(!blob||!blob.size||blob.size>MAXFILE){fail(Error("비어 있거나 40MB를 넘는 전자책입니다."));return;}
+    stopAutoScroll();if(!blob||!blob.size||blob.size>MAXFILE){fail(Error("비어 있거나 40MB를 넘는 전자책입니다."));return;}
     const ext=(name.match(/\.(epub|txt|pdf)$/i)||[])[1]?.toLowerCase();
     if(!ext){fail(Error("EPUB, TXT 또는 PDF 파일을 선택해 주세요."));return;}
     savePosition(); const token=++epoch; loading=true;info("전자책을 불러오는 중…");
@@ -18804,10 +18824,13 @@ document.addEventListener("visibilitychange", () => {
   el("launch").onclick=()=>{if(!dialog.open){dialog.showModal();applyOptions();info("");void showShelf();}};
   el("choose").onclick=()=>input.click();
   el("shelf-open").onclick=()=>{info("");void showShelf();};
-  el("close").onclick=()=>{savePosition();dialog.close();};
-  dialog.addEventListener("cancel",savePosition);
-  dialog.addEventListener("close",()=>{clearTimeout(saveTimer);epoch++;loading=false;autoRestore=false;current=null;for(const book of known.values())disposePdf(book);known.clear();releaseImages();body.replaceChildren();});
+  el("close").onclick=()=>{stopAutoScroll();savePosition();dialog.close();};
+  dialog.addEventListener("cancel",()=>{stopAutoScroll();savePosition();});
+  dialog.addEventListener("close",()=>{stopAutoScroll("",false);clearTimeout(saveTimer);epoch++;loading=false;autoRestore=false;current=null;for(const book of known.values())disposePdf(book);known.clear();releaseImages();body.replaceChildren();});
   input.addEventListener("change",()=>{const f=input.files?.[0];input.value="";if(f)void openFile(f,f.name,JSON.stringify([f.name,f.size,f.lastModified]),true);});
+  el("auto-speed").value=String(autoSpeed);el("auto-speed").onchange=()=>{const n=Number(el("auto-speed").value);if(autoSpeeds.includes(n)){autoSpeed=n;pref("auto-speed",n);}};
+  el("auto-toggle").onclick=()=>autoRun?stopAutoScroll():startAutoScroll();
+  for(const event of ["pointerdown","touchstart","wheel","keydown"])scroller.addEventListener(event,()=>{if(autoRun)stopAutoScroll("수동 조작으로 일시정지");},{passive:true});
   scroller.addEventListener("scroll",()=>{
     clearTimeout(saveTimer);
     if(!autoRestore&&!loading){
@@ -18830,12 +18853,12 @@ document.addEventListener("visibilitychange", () => {
       placeAt(lastFraction);savePosition();
     }).observe(scroller);
   }
-  document.addEventListener("visibilitychange",()=>{if(document.hidden)savePosition();});
-  window.addEventListener("pagehide",savePosition);
-  const navigate=(i,ratio=0)=>{if(!current||i<0||i>=current.sections.length)return;savePosition();if(status.textContent!=="이 기기에 보관하는 중…")info("");void showChapter(i,ratio);};
+  document.addEventListener("visibilitychange",()=>{if(document.hidden){stopAutoScroll();savePosition();}else syncAutoScroll();});
+  window.addEventListener("pagehide",()=>{stopAutoScroll();savePosition();});
+  const navigate=(i,ratio=0)=>{stopAutoScroll();if(!current||i<0||i>=current.sections.length)return;savePosition();if(status.textContent!=="이 기기에 보관하는 중…")info("");void showChapter(i,ratio);};
   toc.addEventListener("change",()=>navigate(Number(toc.value)));
   const turn=direction=>{
-    if(!current||loading||autoRestore)return;
+    stopAutoScroll();if(!current||loading||autoRestore)return;
     if(!inPageMode()){navigate(chapter+direction);return;}
     const {page,last,step,max}=pageMetrics(), next=page+direction;
     if(next>=0&&next<=last){scroller.scrollLeft=Math.min(max,next*step);savePosition();}
@@ -18844,7 +18867,7 @@ document.addEventListener("visibilitychange", () => {
   el("prev").onclick=()=>turn(-1);el("next").onclick=()=>turn(1);
   if(el("page-mode"))el("page-mode").onclick=()=>{
     if(!pagesAvailable()||loading||autoRestore)return;
-    const ratio=readingFraction();
+    stopAutoScroll();const ratio=readingFraction();
     readingMode=inPageMode()?"scroll":"page";pref("reading-mode",readingMode);
     applyReadingMode();placeAt(ratio);savePosition();
   };
@@ -18873,7 +18896,7 @@ document.addEventListener("visibilitychange", () => {
     const direction=["ArrowLeft","PageUp"].includes(event.key)?-1:["ArrowRight","PageDown"].includes(event.key)?1:0;
     if(direction){event.preventDefault();event.stopPropagation();turn(direction);}
   });
-  function resize(by){const ratio=readingFraction();font=Math.min(30,Math.max(15,font+by));pref("font",font);applyOptions();placeAt(ratio);savePosition();}
+  function resize(by){stopAutoScroll();const ratio=readingFraction();font=Math.min(30,Math.max(15,font+by));pref("font",font);applyOptions();placeAt(ratio);savePosition();}
   el("font-down").onclick=()=>resize(-1);el("font-up").onclick=()=>resize(1);
   el("theme").onclick=()=>{theme=themes[(themes.indexOf(theme)+1)%themes.length];pref("theme",theme);applyOptions();};
 })();
