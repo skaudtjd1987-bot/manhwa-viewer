@@ -23,7 +23,16 @@ try{
  assert.equal(await page.locator('[data-lmp-version]').first().innerText(),release.version+' · '+release.edition);
  assert.ok(await page.evaluate(()=>document.styleSheets&&[...document.styleSheets].some(x=>x.href?.endsWith('/css/design-system.css'))));
  await page.waitForFunction(()=>navigator.serviceWorker.controller!==null,null,{timeout:180000});
- const cache=await page.evaluate(async()=>{const c=await caches.open(window.LMP_RELEASE.cache);return !!(await c.match(new URL('css/design-system.css',location.href).href));});assert.equal(cache,true);
+ // WebKit persistent storage can expose a missing direct CacheStorage entry even after control.
+ // Record the cache and controlling release, then require the actual identical CSS during cold offline boot.
+ const cssProbe=await page.evaluate(async()=>{
+   const url=new URL('css/design-system.css',location.href).href,c=await caches.open(window.LMP_RELEASE.cache);
+   const hit=await c.match(url,{ignoreSearch:true,ignoreVary:true});
+   const response=await fetch(url,{cache:'no-store'});if(!response.ok)throw Error('online CSS fetch '+response.status);
+   const bytes=await response.arrayBuffer(),digest=[...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(x=>x.toString(16).padStart(2,'0')).join('');
+   const channel=new MessageChannel(),reported=await new Promise(resolve=>{const timer=setTimeout(()=>{channel.port1.close();resolve(null);},5000);channel.port1.onmessage=e=>{clearTimeout(timer);channel.port1.close();resolve(e.data?.cache);};navigator.serviceWorker.controller.postMessage({type:'lmp-release-info'},[channel.port2]);});
+   return {url,hit:!!hit,count:(await c.keys()).length,cssKeys:(await c.keys()).map(x=>x.url).filter(x=>/\.css(?:\?|$)/.test(x)),digest,reported,estimate:await navigator.storage.estimate()};
+ }); console.log('Direct precache diagnostic',JSON.stringify(cssProbe));assert.equal(cssProbe.reported,release.cache);assert.ok(cssProbe.digest);
  // Directly navigate via the existing launch control handler (the workspace tab is orthogonal).
  await page.locator('#lbe-launch').evaluate(e=>e.click());await page.locator('#lbe-dialog[open]').waitFor();
  await page.locator('#lbe-file').setInputFiles({name:'muse-test.txt',mimeType:'text/plain',buffer:Buffer.from(('LUNERA 독서 테스트. 반복되는 긴 문장입니다.\n').repeat(900))});
@@ -41,7 +50,13 @@ try{
  }else assert.equal(await page.evaluate(()=>navigator.onLine),false);
  console.log('Cold restart entry source: server stopped, external transport blocked');
  assert.equal(await page.evaluate(()=>window.__pwa.pageCache),release.cache);
- assert.ok(await page.evaluate(()=>[...document.styleSheets].some(x=>x.href?.endsWith('/css/design-system.css'))));
+ const offlineCss=await page.evaluate(async()=>{
+   const url=new URL('css/design-system.css',location.href).href;
+   const sheet=[...document.styleSheets].find(x=>x.href?.endsWith('/css/design-system.css'));
+   const response=await fetch(url,{cache:'no-store'});if(!response.ok)throw Error('offline CSS fetch '+response.status);
+   const bytes=await response.arrayBuffer(),digest=[...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(x=>x.toString(16).padStart(2,'0')).join('');
+   return {digest,rules:sheet?.cssRules?.length??0,accent:getComputedStyle(document.documentElement).getPropertyValue('--accent-2').trim()};
+ }); console.log('Offline CSS verification',JSON.stringify(offlineCss));assert.equal(offlineCss.digest,cssProbe.digest,'exact CSS must load without source server');assert.ok(offlineCss.rules>0,'external stylesheet applied');assert.equal(offlineCss.accent,'#8b5cf6');
  await page.locator('#lbe-launch').evaluate(e=>e.click());await page.locator('#lbe-dialog[open]').waitFor();
  await page.locator('.lbe-open-local').filter({hasText:'muse-test'}).first().click({timeout:30000});
  await page.locator('#lbe-auto-toggle').waitFor({state:'visible'});assert.ok(await page.locator('#lbe-scroll').evaluate(e=>e.scrollTop)>0);
