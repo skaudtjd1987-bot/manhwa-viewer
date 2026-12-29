@@ -1,0 +1,29 @@
+name: MUSE DOT integration QA — iPhone
+on:
+  push:
+    branches: [muse-dot-iphone-1831-20261229]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  candidate-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    env:
+      LUNERA_BROWSER: ${{ matrix.browser }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save --no-package-lock playwright@1.56.1
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - run: node tests/muse-integration.mjs
+      - run: node tests/iphone-runtime-pin.mjs
+      - run: node tests/iphone-offline-storage.mjs
+      - run: node tests/iphone-offline.mjs --shell-only --drop-shell-cache
+      - run: node tests/iphone-offline.mjs

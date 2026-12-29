@@ -1,0 +1,40 @@
+/* LUNERA SUPER MULTIPLAYER — Design System v1, 원본 이식판 (2026-12-29 MUSE)
+   출처: super-upgrade/css/design-system.css 토큰. 원본 id/클래스 계약 보존을 위해
+   전역 body 패딩·버튼 크기 강제 없이 토큰 매핑 + 표면 폴리시만 적용한다.
+   리테마는 :root 토큰만 교체. */
+:root{
+  color-scheme:dark;
+  --bg-0:#08060f; --bg-1:#0d0a18;
+  --surface-1:#141021; --surface-2:#1b1530; --surface-3:#241b40;
+  --line:rgba(196,181,253,.13); --line-strong:rgba(196,181,253,.24);
+  --text-1:#f5f2ff; --text-2:#c9bfe6; --text-3:#9d8fc4;
+  --accent:#ff4d7e; --accent-2:#8b5cf6;
+  --accent-grad:linear-gradient(120deg,var(--accent),var(--accent-2));
+  --accent-soft:rgba(255,77,126,.14); --accent-ring:rgba(255,77,126,.55);
+  --ok:#34d399; --warn:#fbbf24; --danger:#f87171;
+  --glass:rgba(16,12,28,.72); --glass-blur:saturate(160%) blur(18px);
+  --r-sm:10px; --r-md:14px; --r-lg:20px; --r-xl:26px; --r-full:999px;
+  --shadow-card:0 1px 0 rgba(255,255,255,.04) inset,0 12px 32px rgba(0,0,0,.38);
+  --ease:cubic-bezier(.32,.72,.24,1); --dur-fast:140ms; --dur:220ms;
+  /* 원본 변수 매핑 — 기존 규칙이 새 팔레트를 그대로 쓴다 */
+  --bg:var(--bg-0); --surface:var(--surface-1); --surface2:var(--surface-2);
+  --elev:var(--glass); --border:var(--line); --text:var(--text-1); --muted:var(--text-3);
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{transition:none!important;animation:none!important}
+}
+:focus-visible{outline:2px solid var(--accent-ring);outline-offset:2px;border-radius:var(--r-sm)}
+.topbar{background:var(--glass);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);border-bottom:1px solid var(--line)}
+.screen{background:radial-gradient(110% 46% at 50% -6%,rgba(139,92,246,.16),transparent 62%),var(--bg-0)}
+button{transition:background var(--dur-fast) var(--ease),transform var(--dur-fast) var(--ease),opacity var(--dur-fast)}
+button:active{transform:scale(.97)}
+button:disabled{opacity:.42}
+button[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent-ring)}
+#lmpAtlas .lmp-atlas-hero{border-radius:var(--r-xl)!important;border:1px solid var(--line-strong)!important;box-shadow:var(--shadow-card)!important}
+#lmpAtlas .lmp-version{color:var(--text-2)!important;border-color:var(--line-strong)!important;border-radius:var(--r-full)}
+#lbe-dialog{border-radius:var(--r-xl);box-shadow:var(--shadow-card)}
+#lbe-dialog button,#lbe-dialog select{min-height:44px;border-radius:var(--r-md)}
+#lbe-auto-toggle[aria-pressed="true"]{background:var(--accent-grad);color:#fff;border-color:transparent}
+@media (min-width:900px){ :root{--fs-display:34px} }
+
+#lbe-auto-next{width:20px;height:20px;vertical-align:middle;accent-color:var(--accent)}

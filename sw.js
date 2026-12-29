@@ -1,6 +1,6 @@
 /* LUNERA MULTIPLAYER service worker: cache-first, versioned, engine precache with progress */
 importScripts("./vendor/model-storage.js");
-const CACHE_VERSION = "lmp-pwa-v1829-lotto-lab-history-ebook-auto-pinball";
+const CACHE_VERSION = "lmp-pwa-v1831-muse-lotto-ebook-pinball";
 self.addEventListener("message", event => {
   if (event.data?.type === "lmp-release-info") event.ports[0]?.postMessage({cache:CACHE_VERSION});
   if (event.data?.type === "lmp-apply-release") event.waitUntil(self.skipWaiting());
@@ -55,6 +55,7 @@ const APP_ASSETS = [
   "./assets/fate/21.webp",
   "./assets/fate/manifest.json",
   "./index.html",
+  "./css/design-system.css",
   "./manifest.webmanifest",
   "./lunera-catalog.json",
   "./fonts/PretendardSub.woff2",
