@@ -31,7 +31,7 @@ try{
    const response=await fetch(url,{cache:'no-store'});if(!response.ok)throw Error('online CSS fetch '+response.status);
    const bytes=await response.arrayBuffer(),digest=[...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(x=>x.toString(16).padStart(2,'0')).join('');
    const channel=new MessageChannel(),reported=await new Promise(resolve=>{const timer=setTimeout(()=>{channel.port1.close();resolve(null);},5000);channel.port1.onmessage=e=>{clearTimeout(timer);channel.port1.close();resolve(e.data?.cache);};navigator.serviceWorker.controller.postMessage({type:'lmp-release-info'},[channel.port2]);});
-   return {url,hit:!!hit,count:(await c.keys()).length,cssKeys:(await c.keys()).map(x=>x.url).filter(x=>/\.css(?:\?|$)/.test(x)),digest,reported,estimate:await navigator.storage.estimate()};
+   return {url,hit:!!hit,count:(await c.keys()).length,cssKeys:(await c.keys()).map(x=>x.url).filter(x=>/\.css(?:\?|$)/.test(x)),digest,reported,estimate:navigator.storage?.estimate?await navigator.storage.estimate():null};
  }); console.log('Direct precache diagnostic',JSON.stringify(cssProbe));assert.equal(cssProbe.reported,release.cache);assert.ok(cssProbe.digest);
  // Directly navigate via the existing launch control handler (the workspace tab is orthogonal).
  await page.locator('#lbe-launch').evaluate(e=>e.click());await page.locator('#lbe-dialog[open]').waitFor();
