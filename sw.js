@@ -1,5 +1,5 @@
 /* LUNERA MULTIPLAYER service worker: cache-first, versioned, engine precache with progress */
-const CACHE_VERSION = "lmx-pwa-v2526-muse-lotto-ebook-pinball";
+const CACHE_VERSION = "lmx-pwa-v2527-muse-lotto-ebook-pinball";
 self.addEventListener("message", event => {
   if (event.data?.type === "lmp-release-info") event.ports[0]?.postMessage({cache:CACHE_VERSION});
   if (event.data?.type === "lmp-apply-release") event.waitUntil(self.skipWaiting());
@@ -49,7 +49,6 @@ const APP_ASSETS = [
   "./assets/fate/20.webp",
   "./assets/fate/21.webp",
   "./assets/fate/manifest.json",
-  "./",
   "./index.html",
   "./css/design-system.css",
   "./manifest.webmanifest",
@@ -76,7 +75,67 @@ const ENGINE_ASSETS = [
 ];
 
 function toAbs(path) {
-  return new URL(path, self.location).href;
+  return new URL(path, self.registration.scope).href;
+}
+
+// Persist one validated copy of the entry page independently of CacheStorage.
+const SHELL_DB = "lmx-offline-shell-v1";
+const shellPrefix = self.registration.scope + "|";
+const shellBuild = shellPrefix + CACHE_VERSION + "|";
+const shellKey = url => shellBuild + url;
+const shellUrls = new Set([...APP_ASSETS, ...ENGINE_ASSETS.filter(path => path.startsWith("./vendor/tesseract-"))].map(toAbs));
+const shellIndex = toAbs("./index.html");
+
+async function shellStore(mode, run) {
+  const db = await new Promise((resolve, reject) => {
+    const open = indexedDB.open(SHELL_DB, 1);
+    open.onupgradeneeded = () => open.result.createObjectStore("pages");
+    open.onsuccess = () => resolve(open.result);
+    open.onerror = () => reject(open.error);
+  });
+  try {
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction("pages", mode);
+      const request = run(tx.objectStore("pages"));
+      tx.oncomplete = () => resolve(request.result);
+      tx.onabort = () => reject(tx.error);
+      tx.onerror = () => reject(tx.error);
+    });
+  } finally { db.close(); }
+}
+
+async function saveShellAsset(cache, url) {
+  // Fetch once. Some WebKit CacheStorage responses have metadata but an
+  // unreadable body even immediately after a successful addAll().
+  const response = await fetch(url, {cache: "reload"});
+  if (!response.ok || response.status !== 200 || response.headers.has("content-range")) throw Error("Invalid offline asset: " + url);
+  const bytes = await response.arrayBuffer();
+  if (!bytes.byteLength) throw Error("Empty offline asset: " + url);
+  const headers = new Headers(response.headers);
+  for (const key of ["content-length", "content-encoding", "transfer-encoding"]) headers.delete(key);
+  if (/^text\/html\b/i.test(headers.get("Content-Type") || "") !== (url === shellIndex)) throw Error("Unexpected asset type: " + url);
+  const stored = {bytes, headers: [...headers]};
+  await shellStore("readwrite", store => store.put(stored, shellKey(url)))
+    .catch(error => console.warn("Offline asset backup unavailable", url, error));
+  const keep = async key => cache.put(key, new Response(bytes, {status: 200, headers}));
+  await keep(url);
+  if (url === shellIndex) await keep(toAbs("./"));
+}
+
+async function readShellBackup(url, navigation) {
+  try {
+    const saved = await shellStore("readonly", store => store.get(shellKey(url)));
+    if (!saved?.bytes?.byteLength) return null;
+    const headers = new Headers(saved.headers);
+    if (navigation) headers.set("X-Lunera-Shell", "indexeddb");
+    return new Response(saved.bytes, { status: 200, headers });
+  } catch (_) { return null; }
+}
+
+async function trimShellBackups() {
+  const keys = await shellStore("readonly", store => store.getAllKeys());
+  await Promise.all(keys.filter(key => typeof key === "string" && key.startsWith(shellPrefix) && !key.startsWith(shellBuild))
+    .map(key => shellStore("readwrite", store => store.delete(key))));
 }
 
 async function broadcast(data) {
@@ -124,16 +183,18 @@ async function cacheWithProgress(cache, url, info) {
 self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_VERSION);
-    const appUrls = APP_ASSETS.map(toAbs);
-    // bypass the HTTP cache so the new app shell is really the new one
-    await cache.addAll(appUrls.map((u) => new Request(u, { cache: "reload" })));
+    // Store validated shell bytes separately from WebKit CacheStorage.
+    const appUrls = [...shellUrls];
+    for (let i = 0; i < appUrls.length; i += 3) {
+      await Promise.all(appUrls.slice(i, i + 3).map(url => saveShellAsset(cache, url)));
+    }
 
     // reuse unchanged engine files from an older cache
     const reused = new Set();
     try {
       const olds = (await caches.keys()).filter((k) => k.startsWith("lmx-pwa-") && k !== CACHE_VERSION);
       for (const rel of ENGINE_ASSETS) {
-        if (ENGINE_CHANGED.has(rel)) continue;
+        if (ENGINE_CHANGED.has(rel) || shellUrls.has(toAbs(rel))) continue;
         const url = toAbs(rel);
         for (const k of olds) {
           const hit = await (await caches.open(k)).match(url, { ignoreSearch: true });
@@ -143,7 +204,7 @@ self.addEventListener("install", (event) => {
     } catch (_) {}
     await broadcast({ type: "precache-start", files: ENGINE_ASSETS.length });
 
-    const todo = ENGINE_ASSETS.filter((rel) => !reused.has(rel));
+    const todo = ENGINE_ASSETS.filter((rel) => !reused.has(rel) && !shellUrls.has(toAbs(rel)));
     // Each streamed GET reports its length. Avoid a second network round trip per file.
     let bytesLoaded = 0;
     for (let i = 0; i < todo.length; i++) {
@@ -169,6 +230,7 @@ self.addEventListener("activate", (event) => {
     const keys = await caches.keys();
     const keepCache = (k) => k === CACHE_VERSION || k === BGM_CACHE || ML_CACHE_PREFIXES.some((p) => k === p || k.startsWith(p));
     await Promise.all(keys.filter((k) => k.startsWith("lmx-pwa-") && !keepCache(k)).map((k) => caches.delete(k)));
+    await trimShellBackups().catch(() => {});
     await self.clients.claim();
     await broadcast({ type: "sw-activated", cache: CACHE_VERSION });
   })());
@@ -230,30 +292,38 @@ self.addEventListener("fetch", (event) => {
   if (/\/bgm\/[^/]+\.(mp3|jpg)$/i.test(url.pathname)) { event.respondWith(bgmResponse(event)); return; }
 
   event.respondWith((async () => {
-    const cache = await caches.open(CACHE_VERSION);
-    const cached = await cache.match(event.request, { ignoreSearch: true });
-    if (cached) return cached;
+    const navigation = event.request.mode === "navigate";
+    const cache = await caches.open(CACHE_VERSION).catch(() => null);
+    const cached = await cache?.match(event.request, { ignoreSearch: true }).catch(() => null);
+    const cleanUrl = new URL(url.pathname, url.origin).href;
+    const durableAsset = !navigation && shellUrls.has(cleanUrl);
+    if (!navigation && !durableAsset && cached) return cached;
 
-    // Navigation fallback to the app shell
-    if (event.request.mode === "navigate") {
-      const shell = await cache.match(toAbs("./index.html")) || await cache.match(toAbs("./"));
-      if (shell) return shell;
+    if (navigation || durableAsset) {
+      const shell = cached || (navigation && (await cache?.match(shellIndex).catch(() => null)
+        || await cache?.match(toAbs("./")).catch(() => null)));
+      if (shell) {
+        // Read the cached navigation body here so a broken on-disk entry
+        // can still use the independent backup instead of failing mid-load.
+        try {
+          const bytes = await shell.arrayBuffer();
+          if (bytes.byteLength) {
+            const headers = new Headers(shell.headers);
+            for (const key of ["content-length", "content-encoding", "transfer-encoding"]) headers.delete(key);
+            return new Response(bytes, {status: shell.status, statusText: shell.statusText, headers});
+          }
+        } catch (_) {}
+      }
+      const backup = await readShellBackup(navigation ? shellIndex : cleanUrl, navigation);
+      if (backup) return backup;
     }
 
     if(Date.now()<aiOfflineUntil)return new Response("Offline test: local asset not cached",{status:503});
-    try {
-      const res = await fetch(event.request);
-      if (res && res.ok && url.origin === self.location.origin) {
-        try { await cache.put(event.request, res.clone()); } catch (_) {}
-      }
-      return res;
-    } catch (err) {
-      if (event.request.mode === "navigate") {
-        const shell = await cache.match(toAbs("./index.html")) || await cache.match(toAbs("./"));
-        if (shell) return shell;
-      }
-      throw err;
+    const res = await fetch(event.request);
+    if (res.ok && url.origin === self.location.origin) {
+      try { await cache?.put(event.request, res.clone()); } catch (_) {}
     }
+    return res;
   })());
 });
 

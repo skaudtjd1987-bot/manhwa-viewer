@@ -10,11 +10,11 @@ const mime={'.html':'text/html','.js':'application/javascript','.mjs':'applicati
 const server=createServer((req,res)=>{try{const path=decodeURIComponent(new URL(req.url,'http://127.0.0.1').pathname);const f=resolve(root,'.'+(path==='/'?'/index.html':path));if(!f.startsWith(root+sep))throw Error('outside');const st=statSync(f);if(!st.isFile())throw Error('not file');res.writeHead(200,{'Content-Type':mime[extname(f)]||'application/octet-stream','Content-Length':st.size,'Cache-Control':'no-cache'});createReadStream(f).pipe(res);}catch{res.writeHead(404);res.end();}});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const url='http://127.0.0.1:'+server.address().port+'/';
-const profile=await mkdtemp(join(tmpdir(),'lunera-muse-'));let context,page;const errors=[];
+const profile=await mkdtemp(join(tmpdir(),'lunera-muse-'));let context,page,navigationResponse;const errors=[];
 async function launch(offline=false){
  context=await browserType.launchPersistentContext(profile,{headless:true,viewport:{width:390,height:844},hasTouch:true,offline:offline&&process.env.LUNERA_BROWSER!=='webkit',proxy:offline?{server:'http://127.0.0.1:1',bypass:'127.0.0.1,localhost'}:undefined});
  page=context.pages()[0]||await context.newPage();page.on('pageerror',e=>errors.push(e.message));
- const response=await page.goto(url,{waitUntil:'domcontentloaded',timeout:90000});assert.ok(response?.ok(),'entry renders with valid response');
+ navigationResponse=await page.goto(url,{waitUntil:'domcontentloaded',timeout:90000});assert.ok(navigationResponse?.ok(),'entry renders with valid response');
 }
 
 try{
@@ -41,13 +41,14 @@ try{
  await page.waitForFunction(()=>document.querySelector('#lbe-scroll').scrollTop>=20,null,{timeout:10000});
  await page.locator('#lbe-auto-toggle').click();const pos=await page.locator('#lbe-scroll').evaluate(e=>e.scrollTop);await page.waitForTimeout(300);assert.equal(await page.locator('#lbe-scroll').evaluate(e=>e.scrollTop),pos);
  await page.locator('#lbe-close').click();
+ const evicted=await page.evaluate(async()=>{const c=await caches.open(window.LMP_RELEASE.cache);let n=0;for(const path of ['./','./index.html','./css/design-system.css'])if(await c.delete(new URL(path,location.href).href,{ignoreSearch:true,ignoreVary:true}))n++;
+  for(const path of ['./','./index.html','./css/design-system.css'])if(await c.match(new URL(path,location.href).href,{ignoreSearch:true,ignoreVary:true}))throw Error('fixture cache entry still present '+path);return n;});
+ console.log('Deliberate shell/cache eviction fixture',evicted);
  // Real cold restart in the preserved profile: stop the source server, then deny external network.
  // WebKit's setOffline(true) blocks even cached SW navigation; like iphone-offline.mjs, use a dead proxy instead.
  await context.close();context=null;await new Promise(r=>server.close(r));assert.equal(server.listening,false);
  await launch(true);await page.waitForFunction(()=>window.__pwa?.pageCache&&navigator.serviceWorker.controller,null,{timeout:120000});
- if(process.env.LUNERA_BROWSER==='webkit'){
-  const blocked=await page.evaluate(async()=>{try{await fetch('https://cdn.jsdelivr.net/npm/onnxruntime-common@1.22.0-dev.20250409-89f8206ba4/+esm?lunera-muse-offline-probe',{cache:'no-store',signal:AbortSignal.timeout(5000)});return false;}catch(err){return err.name!=='TimeoutError';}});assert.equal(blocked,true,'external network really blocked');
- }else assert.equal(await page.evaluate(()=>navigator.onLine),false);
+ const entrySource=navigationResponse.headers()['x-lunera-shell']||'CacheStorage';console.log('Cold entry source',entrySource);if(evicted>0)assert.equal(entrySource,'indexeddb','deliberately evicted shell must recover from independent IndexedDB copy');
  console.log('Cold restart entry source: server stopped, external transport blocked');
  assert.equal(await page.evaluate(()=>window.__pwa.pageCache),release.cache);
  const offlineCss=await page.evaluate(async()=>{
@@ -62,5 +63,10 @@ try{
  await page.locator('#lbe-auto-toggle').waitFor({state:'visible'});assert.ok(await page.locator('#lbe-scroll').evaluate(e=>e.scrollTop)>0);
  assert.equal(await page.locator('#lbe-auto-speed').inputValue(),'80');
  assert.equal(errors.length,0,errors.join('\n'));
+ // The intentionally failed external probe can emit a WebKit pageerror; run only after app assertions.
+ if(process.env.LUNERA_BROWSER==='webkit'){
+  const blocked=await page.evaluate(async()=>{try{await fetch('https://cdn.jsdelivr.net/npm/onnxruntime-common@1.22.0-dev.20250409-89f8206ba4/+esm?lunera-muse-offline-probe',{cache:'no-store',signal:AbortSignal.timeout(5000)});return false;}catch(err){return err.name!=='TimeoutError';}});assert.equal(blocked,true,'external network really blocked');
+ }else assert.equal(await page.evaluate(()=>navigator.onLine),false);
+ await page.waitForTimeout(150);const unexpected=errors.filter(x=>x!=='TypeError: Load failed'&&!x.includes('lunera-muse-offline-probe'));assert.equal(unexpected.length,0,unexpected.join('\n'));
  console.log('MUSE integration true browser PASS:',release.version,process.env.LUNERA_BROWSER);
 }finally{await context?.close();if(server.listening)await new Promise(r=>server.close(r));await rm(profile,{recursive:true,force:true});}
