@@ -57,7 +57,10 @@ try{
  await page.locator('#lbe-auto-speed').selectOption('45');await page.locator('#lbe-auto-toggle').click();await menu.waitFor({state:'hidden'});
  const pos=await sc.evaluate(e=>e.scrollTop);await page.waitForFunction(p=>document.querySelector('#lbe-scroll').scrollTop>p+15,pos,{timeout:10000});
  await double();await menu.waitFor({state:'visible'});await page.locator('#lbe-auto-toggle').click();
- await page.locator('#lbe-close').click();assert.equal(await page.locator('canvas.lbe-pdf-page').count(),0);
+ await page.locator('#lbe-close').click();
+ // HTMLDialogElement queues its close event; wait for the actual cleanup, not click completion.
+ await page.waitForFunction(()=>!document.querySelector('#lbe-dialog').open&&!document.querySelector('canvas.lbe-pdf-page')&&!document.querySelector('.lbe-pdf-slot'),{},{timeout:10000});
+ assert.equal(await page.locator('canvas.lbe-pdf-page').count(),0);
  await page.locator('#lbe-launch').evaluate(e=>e.click());await page.locator('.lbe-open-local').filter({hasText:'Lunera QA'}).first().click({timeout:30000});
  await page.locator('[data-pdf-index="519"] canvas').waitFor({state:'visible',timeout:30000});
  assert.equal(await slots.count(),533);assert.ok(await page.locator('canvas.lbe-pdf-page').count()<=10);
