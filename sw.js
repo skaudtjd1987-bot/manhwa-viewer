@@ -186,6 +186,36 @@ async function cacheWithProgress(cache, url, info) {
   return loaded;
 }
 
+// A cache entry can retain HTTP metadata after its body was evicted or
+// corrupted (notably in WebKit). Only reuse a readable, full engine asset.
+async function reuseEngineAsset(cache, url, hit) {
+  if (!hit || hit.status !== 200 || hit.headers.has("content-range")) return false;
+  const type = (hit.headers.get("content-type") || "").toLowerCase();
+  if (type.includes("text/html") || type.includes("application/json")) return false;
+  try {
+    // Blob-backed storage avoids duplicating a large WASM as an ArrayBuffer.
+    const blob = await hit.blob();
+    if (!blob.size) return false;
+    const declared = hit.headers.get("content-length");
+    const encoding = hit.headers.get("content-encoding");
+    if (declared !== null && (!encoding || encoding.toLowerCase() === "identity")
+        && (!/^\d+$/.test(declared) || Number(declared) !== blob.size)) return false;
+    if (url.endsWith(".wasm")) {
+      const magic = new Uint8Array(await blob.slice(0, 8).arrayBuffer());
+      if (magic.length !== 8 || ![0,97,115,109,1,0,0,0].every((byte, i) => magic[i] === byte)) return false;
+    } else {
+      const start = (await blob.slice(0, 512).text()).trimStart();
+      if (/^<(?:!doctype\b|html\b|head\b|body\b)/i.test(start)) return false;
+    }
+    const headers = new Headers(hit.headers);
+    for (const key of ["content-length", "content-encoding", "transfer-encoding"]) headers.delete(key);
+    await cache.put(url, new Response(blob, {status: 200, headers}));
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
 self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_VERSION);
@@ -203,8 +233,10 @@ self.addEventListener("install", (event) => {
         if (ENGINE_CHANGED.has(rel) || shellUrls.has(toAbs(rel))) continue;
         const url = toAbs(rel);
         for (const k of olds) {
-          const hit = await (await caches.open(k)).match(url, { ignoreSearch: true });
-          if (hit && hit.ok) { await cache.put(url, hit); reused.add(rel); break; }
+          try {
+            const hit = await (await caches.open(k)).match(url, { ignoreSearch: true });
+            if (await reuseEngineAsset(cache, url, hit)) { reused.add(rel); break; }
+          } catch (_) { /* Try another old cache, then download fresh. */ }
         }
       }
     } catch (_) {}
