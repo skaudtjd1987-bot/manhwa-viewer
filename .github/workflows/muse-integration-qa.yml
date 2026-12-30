@@ -1,7 +1,7 @@
 name: MUSE DOT integration QA — iPhone
 on:
   push:
-    branches: [muse-dot-iphone-1831-20261229]
+    branches: [muse-dot-iphone-1831-20261229, dot-iphone-engine-cache-guard-20261230]
   workflow_dispatch:
 permissions:
   contents: read
