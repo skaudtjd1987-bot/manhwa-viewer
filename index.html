@@ -18386,7 +18386,7 @@ document.addEventListener("visibilitychange", () => {
       <button type="button" id="lbe-page-mode" aria-label="한 쪽 넘기기로 전환" aria-pressed="false">스크롤</button>
       <div id="lbe-auto-settings" style="grid-column:1/-1;min-width:0" hidden><div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:6px 12px">
       <button id="lbe-auto-toggle" type="button" aria-pressed="false">자동 스크롤 시작</button>
-      <label>속도 <select id="lbe-auto-speed" aria-label="자동 스크롤 속도"><option value="10">10px/s</option><option value="15">15px/s</option><option value="20">20px/s</option><option value="30">30px/s</option><option value="40">40px/s</option><option value="50">50px/s</option><option value="60">60px/s</option><option value="80">80px/s</option><option value="90">90px/s</option><option value="130">130px/s</option><option value="180">180px/s</option></select></label>
+      <label>속도 <select id="lbe-auto-speed" aria-label="자동 스크롤 속도"><option value="10">10px/s</option><option value="15">15px/s</option><option value="20">20px/s</option><option value="25">25px/s</option><option value="30">30px/s</option><option value="35">35px/s</option><option value="40">40px/s</option><option value="45">45px/s</option><option value="50">50px/s</option><option value="55">55px/s</option><option value="60">60px/s</option><option value="65">65px/s</option><option value="70">70px/s</option><option value="75">75px/s</option><option value="80">80px/s</option><option value="85">85px/s</option><option value="90">90px/s</option><option value="95">95px/s</option><option value="100">100px/s</option><option value="105">105px/s</option><option value="110">110px/s</option><option value="115">115px/s</option><option value="120">120px/s</option><option value="125">125px/s</option><option value="130">130px/s</option><option value="135">135px/s</option><option value="140">140px/s</option><option value="145">145px/s</option><option value="150">150px/s</option><option value="155">155px/s</option><option value="160">160px/s</option><option value="165">165px/s</option><option value="170">170px/s</option><option value="175">175px/s</option><option value="180">180px/s</option></select></label>
       <label><input type="checkbox" id="lbe-auto-next"> 다음 장 자동 넘김</label>
       <small id="lbe-auto-status" aria-live="polite">스크롤 모드 전용 · px/초</small><small id="lbe-wake-status" role="status" hidden></small>
     </div></div>
@@ -18522,7 +18522,7 @@ document.addEventListener("visibilitychange", () => {
     queueAutoResume();
   }
 
-  const autoSpeeds=[10,15,20,30,40,50,60,80,90,130,180];
+  const autoSpeeds=Array.from({length:35},(_,i)=>10+i*5);
   let autoSpeed=autoSpeeds.includes(Number(pref("auto-speed")))?Number(pref("auto-speed")):40;
   function autoEligible(){return Boolean(dialog.open&&current&&!reader.hidden&&pagesAvailable()&&!inPageMode()&&!loading&&!autoRestore&&!document.hidden);}
   function syncAutoScroll(){const box=el("auto-settings"),btn=el("auto-toggle");if(!box||!btn)return;box.hidden=!current||reader.hidden||!pagesAvailable()||inPageMode();btn.disabled=!autoEligible();btn.setAttribute("aria-pressed",String(autoRun));const label=autoRun?"일시정지":"자동 스크롤 시작";if(btn.textContent!==label)btn.textContent=label;}
