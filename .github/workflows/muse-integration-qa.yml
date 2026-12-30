@@ -27,3 +27,5 @@ jobs:
       - run: node tests/iphone-offline-storage.mjs
       - run: node tests/iphone-offline.mjs --shell-only --drop-shell-cache
       - run: node tests/iphone-offline.mjs
+      - run: node tests/sw-engine-cache-reuse.test.cjs
+      - run: node tests/sw-engine-cache-upgrade.mjs

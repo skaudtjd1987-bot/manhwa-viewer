@@ -1,6 +1,6 @@
 /* LUNERA MULTIPLAYER service worker: cache-first, versioned, engine precache with progress */
 importScripts("./vendor/model-storage.js");
-const CACHE_VERSION = "lmp-pwa-v1831-muse-lotto-ebook-pinball";
+const CACHE_VERSION = "lmp-pwa-v1832-engine-cache-guard";
 self.addEventListener("message", event => {
   if (event.data?.type === "lmp-release-info") event.ports[0]?.postMessage({cache:CACHE_VERSION});
   if (event.data?.type === "lmp-apply-release") event.waitUntil(self.skipWaiting());
@@ -186,6 +186,16 @@ async function cacheWithProgress(cache, url, info) {
   return loaded;
 }
 
+// Exact byte sizes from the vendored Git blobs in this build. CI verifies
+// these values against the actual files; unknown assets simply download fresh.
+const ENGINE_REUSE_BYTES = new Map(Object.entries({
+  "vendor/ffmpeg-core.js": 112059,
+  "vendor/ffmpeg-core.wasm": 32232419,
+  "vendor/libarchive-factory.js": 133680,
+  "vendor/libarchive-worker.js": 5084,
+  "vendor/libarchive.wasm": 1002547
+}).map(([path,size]) => [toAbs("./"+path),size]));
+
 // A cache entry can retain HTTP metadata after its body was evicted or
 // corrupted (notably in WebKit). Only reuse a readable, full engine asset.
 async function reuseEngineAsset(cache, url, hit) {
@@ -195,7 +205,7 @@ async function reuseEngineAsset(cache, url, hit) {
   try {
     // Blob-backed storage avoids duplicating a large WASM as an ArrayBuffer.
     const blob = await hit.blob();
-    if (!blob.size) return false;
+    if (!blob.size || blob.size !== ENGINE_REUSE_BYTES.get(url)) return false;
     const declared = hit.headers.get("content-length");
     const encoding = hit.headers.get("content-encoding");
     if (declared !== null && (!encoding || encoding.toLowerCase() === "identity")
