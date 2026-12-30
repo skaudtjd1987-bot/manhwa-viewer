@@ -1,7 +1,7 @@
 name: MUSE DOT integration QA — iPhone
 on:
   push:
-    branches: [muse-dot-iphone-1831-20261229, dot-iphone-engine-cache-guard-20261230, dot-iphone-ebook-focus-20261230, dot-iphone-ebook-auto-resume-20261230]
+    branches: [muse-dot-iphone-1831-20261229, dot-iphone-engine-cache-guard-20261230, dot-iphone-ebook-focus-20261230, dot-iphone-ebook-auto-resume-20261230, dot-iphone-ebook-wake-20261231]
   workflow_dispatch:
 permissions:
   contents: read
@@ -22,6 +22,7 @@ jobs:
           node-version: 22
       - run: npm install --no-save --no-package-lock playwright@1.56.1
       - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - run: node tests/ebook-wake.mjs
       - run: node tests/muse-integration.mjs
       - run: node tests/iphone-runtime-pin.mjs
       - run: node tests/iphone-offline-storage.mjs
