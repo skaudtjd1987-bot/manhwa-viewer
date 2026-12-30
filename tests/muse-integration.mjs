@@ -33,13 +33,33 @@ try{
    const channel=new MessageChannel(),reported=await new Promise(resolve=>{const timer=setTimeout(()=>{channel.port1.close();resolve(null);},5000);channel.port1.onmessage=e=>{clearTimeout(timer);channel.port1.close();resolve(e.data?.cache);};navigator.serviceWorker.controller.postMessage({type:'lmp-release-info'},[channel.port2]);});
    return {url,hit:!!hit,count:(await c.keys()).length,cssKeys:(await c.keys()).map(x=>x.url).filter(x=>/\.css(?:\?|$)/.test(x)),digest,reported,estimate:navigator.storage?.estimate?await navigator.storage.estimate():null};
  }); console.log('Direct precache diagnostic',JSON.stringify(cssProbe));assert.equal(cssProbe.reported,release.cache);assert.ok(cssProbe.digest);
+ // Real double-touch menu toggle and full-screen geometry (390x844 touch viewport).
+ async function doubleTap(){
+  const b=await page.locator('#lbe-scroll').boundingBox();assert.ok(b);
+  const x=b.x+b.width/2,y=b.y+b.height*0.56;
+  await page.touchscreen.tap(x,y);await page.touchscreen.tap(x,y);
+ }
+ async function readerBox(){return page.locator('#lbe-scroll').evaluate(e=>({width:e.clientWidth,height:e.clientHeight,top:e.getBoundingClientRect().top,scrollTop:e.scrollTop,scrollLeft:e.scrollLeft}));}
+ async function menuHidden(){await page.locator('#lbe-chrome').waitFor({state:'hidden'});await page.locator('#lbe-footer').waitFor({state:'hidden'});}
+ async function menuVisible(){await page.locator('#lbe-chrome').waitFor({state:'visible'});await page.locator('#lbe-footer').waitFor({state:'visible'});}
  // Directly navigate via the existing launch control handler (the workspace tab is orthogonal).
  await page.locator('#lbe-launch').evaluate(e=>e.click());await page.locator('#lbe-dialog[open]').waitFor();
  await page.locator('#lbe-file').setInputFiles({name:'muse-test.txt',mimeType:'text/plain',buffer:Buffer.from(('LUNERA 독서 테스트. 반복되는 긴 문장입니다.\n').repeat(900))});
+ await page.locator('#lbe-body .lbe-txt').waitFor({state:'visible',timeout:30000});
+ await menuHidden();const full=await readerBox();assert.ok(full.height>=800&&full.width>=380,'reader actually fills viewport '+JSON.stringify(full));
+ await doubleTap();await menuVisible();const open=await readerBox();assert.equal(open.height,full.height);assert.equal(open.width,full.width);assert.equal(open.top,full.top);
+ await doubleTap();await menuHidden();assert.equal((await readerBox()).scrollTop,full.scrollTop);
+ await doubleTap();await menuVisible();
+ await page.locator('#lbe-page-mode').click();
+ await page.locator('#lbe-dialog[data-reading-mode=page]').waitFor();const pageBox=await readerBox();await doubleTap();await menuHidden();assert.equal((await readerBox()).height,pageBox.height);assert.equal((await readerBox()).scrollLeft,pageBox.scrollLeft);
+ await doubleTap();await menuVisible();await page.locator('#lbe-page-mode').click();
  await page.locator('#lbe-auto-toggle').waitFor({state:'visible',timeout:30000});
- await page.locator('#lbe-auto-speed').selectOption('80');await page.locator('#lbe-auto-toggle').click();
+ await page.locator('#lbe-auto-speed').selectOption('80');await page.locator('#lbe-auto-toggle').click();await menuHidden();
  await page.waitForFunction(()=>document.querySelector('#lbe-scroll').scrollTop>=20,null,{timeout:10000});
- await page.locator('#lbe-auto-toggle').click();const pos=await page.locator('#lbe-scroll').evaluate(e=>e.scrollTop);await page.waitForTimeout(300);assert.equal(await page.locator('#lbe-scroll').evaluate(e=>e.scrollTop),pos);
+ await doubleTap();await menuVisible();assert.equal(await page.locator('#lbe-auto-toggle').getAttribute('aria-pressed'),'true','double tap does not interrupt autoscroll');
+ await page.locator('#lbe-auto-toggle').click();const pos=await page.locator('#lbe-scroll').evaluate(e=>e.scrollTop);await page.waitForTimeout(400);assert.equal(await page.locator('#lbe-scroll').evaluate(e=>e.scrollTop),pos);
+ await doubleTap();await menuHidden();assert.equal((await readerBox()).scrollTop,pos,'menu toggle does not reset reading position');await doubleTap();await menuVisible();
+ console.log('Reader focus PASS: real touch double tap, full viewport, fixed geometry, page mode, continuous auto-scroll');
  await page.locator('#lbe-close').click();
  const evicted=await page.evaluate(async()=>{const c=await caches.open(window.LMP_RELEASE.cache);let n=0;for(const path of ['./','./index.html','./css/design-system.css'])if(await c.delete(new URL(path,location.href).href,{ignoreSearch:true,ignoreVary:true}))n++;
   for(const path of ['./','./index.html','./css/design-system.css'])if(await c.match(new URL(path,location.href).href,{ignoreSearch:true,ignoreVary:true}))throw Error('fixture cache entry still present '+path);return n;});
@@ -60,8 +80,10 @@ try{
  }); console.log('Offline CSS verification',JSON.stringify(offlineCss));assert.equal(offlineCss.digest,cssProbe.digest,'exact CSS must load without source server');assert.ok(offlineCss.rules>0,'external stylesheet applied');assert.equal(offlineCss.accent,'#8b5cf6');
  await page.locator('#lbe-launch').evaluate(e=>e.click());await page.locator('#lbe-dialog[open]').waitFor();
  await page.locator('.lbe-open-local').filter({hasText:'muse-test'}).first().click({timeout:30000});
- await page.locator('#lbe-auto-toggle').waitFor({state:'visible'});assert.ok(await page.locator('#lbe-scroll').evaluate(e=>e.scrollTop)>0);
- assert.equal(await page.locator('#lbe-auto-speed').inputValue(),'80');
+ await page.locator('#lbe-body .lbe-txt').waitFor({state:'visible'});await menuHidden();
+ await page.waitForFunction(()=>document.querySelector('#lbe-scroll').scrollTop>0);
+ await doubleTap();await menuVisible();await page.locator('#lbe-auto-toggle').waitFor({state:'visible'});assert.ok(await page.locator('#lbe-scroll').evaluate(e=>e.scrollTop)>0);
+ assert.equal(await page.locator('#lbe-auto-speed').inputValue(),'80');console.log('Reader focus cold restart PASS');
  assert.equal(errors.length,0,errors.join('\n'));
  // The intentionally failed external probe can emit a WebKit pageerror; run only after app assertions.
  if(process.env.LUNERA_BROWSER==='webkit'){

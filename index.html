@@ -2735,6 +2735,18 @@ button, .chip, .seg button, .lib-tab { touch-action: manipulation; }
 @media(max-width:480px){#lbe-dialog{border-radius:12px;height:calc(100dvh - 12px);max-height:calc(100dvh - 12px);width:calc(100% - 12px)}#lbe-dialog button{padding:5px 7px}#lbe-options{grid-template-columns:repeat(4,minmax(0,1fr))}#lbe-toc{grid-column:1/-1}#lbe-body{padding-inline:16px}}
 
 
+
+/* Full viewport reader: controls overlay rather than resize/reflow text. */
+#lbe-chrome{flex:0 0 auto;min-width:0;background:var(--eb-bar)}
+#lbe-dialog:not([data-lbe-reading]) #lbe-options,#lbe-dialog:not([data-lbe-reading]) #lbe-hide-menu{display:none}
+#lbe-dialog[data-lbe-reading]{position:fixed;inset:0;margin:0;width:100%;max-width:100%;height:100dvh;max-height:100dvh;border:0;border-radius:0;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+#lbe-dialog[data-lbe-reading] #lbe-reader{position:relative;display:grid;grid-template: minmax(0,1fr) / minmax(0,1fr)}
+#lbe-dialog[data-lbe-reading] #lbe-scroll{grid-row:1;grid-column:1;min-height:0;scrollbar-gutter:auto}
+#lbe-dialog[data-lbe-reading] #lbe-chrome{position:absolute;z-index:4;top:env(safe-area-inset-top,0px);left:env(safe-area-inset-left,0px);right:env(safe-area-inset-right,0px);max-height:70%;overflow:auto;overscroll-behavior:contain;box-shadow:0 12px 24px #08071054}
+#lbe-dialog[data-lbe-reading] #lbe-footer{position:absolute;z-index:4;bottom:0;left:0;right:0;padding-bottom:8px;box-shadow:0 -8px 24px #08071054}
+#lbe-dialog[data-lbe-reading]:not([data-lbe-menu]) #lbe-chrome,#lbe-dialog[data-lbe-reading]:not([data-lbe-menu]) #lbe-footer{display:none}
+#lbe-hide-menu{font-size:13px}
+
 /* Keep EPUB/UTF text intact in real viewport-height columns. */
 #lbe-dialog[data-reading-mode=page] #lbe-scroll{
   overflow-x:auto;overflow-y:hidden;touch-action:pan-y pinch-zoom;
@@ -2761,7 +2773,7 @@ button, .chip, .seg button, .lib-tab { touch-action: manipulation; }
 #lbe-body .lbe-pdf-page{display:block;max-width:100%;height:auto;background:#fff;box-shadow:0 1px 8px #0003}
 </style>
 <script>/* 버전 단일 소스 (2026-12-29 MUSE): 표시·APP_VER·PWA_CACHE는 여기서만 파생. sw.js CACHE_VERSION은 같은 cache 문자열을 유지할 것(감사: INTEGRATION_REPORT). */
-window.LMP_RELEASE={version:"v2.5.28",cache:"lmx-pwa-v2528-engine-cache-guard",edition:"IPAD STUDIO"};
+window.LMP_RELEASE={version:"v2.5.29",cache:"lmx-pwa-v2529-ebook-focus",edition:"IPAD STUDIO"};
 document.addEventListener("DOMContentLoaded",()=>{document.querySelectorAll("[data-lmp-version]").forEach(e=>e.textContent=window.LMP_RELEASE.version+" · "+window.LMP_RELEASE.edition);});</script>
 <link rel="stylesheet" href="css/design-system.css">
 </head>
@@ -2818,7 +2830,7 @@ document.addEventListener("DOMContentLoaded",()=>{document.querySelectorAll("[da
       <div id="prefixFix" class="prefix-fix hidden"><span></span><button type="button" id="btnPrefixFix">이름 앞 날짜 빼기</button></div>
       <p class="ex-hint" id="photoHint">사진 앱에서 손가락을 밀어 여러 장을 한 번에 선택할 수 있습니다.</p>
       <div id="storageMeter" class="storage-meter"></div>
-      <div style="display:flex;align-items:center;justify-content:center;gap:8px"><img src="icons/studio-portal-v8-180.png" width="32" height="32" alt="현재 앱 아이콘" style="border-radius:8px;flex:none"><div class="app-ver" id="appVer">LUNERA EDITION · v2.5.28</div><button type="button" class="btn-compact" id="lmpUpdateCheck" data-lmp-update-check style="min-height:44px;flex:none">업데이트 확인</button></div><p class="app-ver" style="text-align:center;margin:0" role="status" data-lmp-update-status></p>
+      <div style="display:flex;align-items:center;justify-content:center;gap:8px"><img src="icons/studio-portal-v8-180.png" width="32" height="32" alt="현재 앱 아이콘" style="border-radius:8px;flex:none"><div class="app-ver" id="appVer">LUNERA EDITION · v2.5.29</div><button type="button" class="btn-compact" id="lmpUpdateCheck" data-lmp-update-check style="min-height:44px;flex:none">업데이트 확인</button></div><p class="app-ver" style="text-align:center;margin:0" role="status" data-lmp-update-status></p>
     </div>
     <div id="exSelectBar" class="ex-select hidden">
       <button type="button" id="btnSelectAll">전체 선택</button>
@@ -2828,7 +2840,7 @@ document.addEventListener("DOMContentLoaded",()=>{document.querySelectorAll("[da
       <button type="button" id="btnCancelSelect">취소</button>
     </div>
     <div id="exScroll" class="scroll">
-      <section id="lmpAtlas" class="lmp-atlas" aria-label="루네라 미디어 스테이션"><div class="lmp-atlas-hero"><svg class="lmp-moon" viewBox="0 0 140 140" aria-hidden="true"><circle cx="70" cy="70" r="61" stroke="#a8b9df" stroke-opacity=".3" fill="none"/><circle cx="70" cy="70" r="53" stroke="#d9c48c" stroke-opacity=".6" fill="none" stroke-dasharray="1 6"/><path d="M83 20A51 51 0 1 0 119 100 43 43 0 0 1 83 20Z" fill="#e9dcb9"/><path d="M104 30v24m-12-12h24M25 19v12m-6-6h12M119 74v12m-6-6h12" stroke="#f3e6c7" stroke-width="1.5"/></svg><div><span class="lmp-kicker">THE CLOWN ARTS · ORIGINAL</span><h2>LUNERA<br>MULTIPLEX</h2><p class="lmp-sub">IPAD STUDIO EDITION</p><p class="lmp-caption">나만의 미디어 서재. 읽고, 보고, 듣고, 통역하다.</p><span class="lmp-version" data-lmp-version>v2.5.28 · IPAD STUDIO</span></div></div><nav id="lmxWorkspace" class="lmx-workspace" aria-label="작업 공간"><button type="button" data-work="all" aria-pressed="true">통합 스튜디오</button><button type="button" data-work="library" aria-pressed="false">내 서재</button><button type="button" data-work="tools" aria-pressed="false">미디어 도구</button></nav><section id="lmpStudioActions" class="lmp-studio-actions" aria-label="빠른 열기">
+      <section id="lmpAtlas" class="lmp-atlas" aria-label="루네라 미디어 스테이션"><div class="lmp-atlas-hero"><svg class="lmp-moon" viewBox="0 0 140 140" aria-hidden="true"><circle cx="70" cy="70" r="61" stroke="#a8b9df" stroke-opacity=".3" fill="none"/><circle cx="70" cy="70" r="53" stroke="#d9c48c" stroke-opacity=".6" fill="none" stroke-dasharray="1 6"/><path d="M83 20A51 51 0 1 0 119 100 43 43 0 0 1 83 20Z" fill="#e9dcb9"/><path d="M104 30v24m-12-12h24M25 19v12m-6-6h12M119 74v12m-6-6h12" stroke="#f3e6c7" stroke-width="1.5"/></svg><div><span class="lmp-kicker">THE CLOWN ARTS · ORIGINAL</span><h2>LUNERA<br>MULTIPLEX</h2><p class="lmp-sub">IPAD STUDIO EDITION</p><p class="lmp-caption">나만의 미디어 서재. 읽고, 보고, 듣고, 통역하다.</p><span class="lmp-version" data-lmp-version>v2.5.29 · IPAD STUDIO</span></div></div><nav id="lmxWorkspace" class="lmx-workspace" aria-label="작업 공간"><button type="button" data-work="all" aria-pressed="true">통합 스튜디오</button><button type="button" data-work="library" aria-pressed="false">내 서재</button><button type="button" data-work="tools" aria-pressed="false">미디어 도구</button></nav><section id="lmpStudioActions" class="lmp-studio-actions" aria-label="빠른 열기">
   <header class="lmp-studio-head"><b>빠른 열기</b><small>이 기기의 파일</small></header>
   <div class="lmp-studio-grid">
     <button type="button" data-studio-open="file"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v5h4M9 13h6M9 17h6"/></svg>파일</button>
@@ -18081,19 +18093,15 @@ document.addEventListener("visibilitychange", () => {
 </script>
 
 <dialog id="lbe-dialog" aria-labelledby="lbe-title">
+  <div id="lbe-chrome">
   <header id="lbe-bar">
     <h2 id="lbe-title">전자책</h2>
     <button type="button" id="lbe-shelf-open">서재</button>
+    <button type="button" id="lbe-hide-menu" aria-label="읽기 메뉴 숨기기">숨기기</button>
     <button type="button" id="lbe-close">닫기</button>
   </header>
   <input id="lbe-file" type="file" accept=".epub,.txt,.pdf,application/epub+zip,text/plain,application/pdf" hidden>
   <p id="lbe-status" role="status" aria-live="polite"></p>
-  <section id="lbe-shelf" aria-label="이 기기의 전자책">
-    <button type="button" id="lbe-choose">＋ 전자책 파일 열기 · EPUB / TXT / PDF</button>
-    <p>열면 이 기기에 보관하고, 읽던 위치를 기억합니다. 파일은 외부로 전송하지 않습니다.</p>
-    <ul id="lbe-list"></ul>
-  </section>
-  <section id="lbe-reader" aria-label="전자책 읽기 화면" hidden>
     <nav id="lbe-options" aria-label="읽기 설정">
       <select id="lbe-toc" aria-label="목차"></select>
       <button type="button" id="lbe-font-down" aria-label="글자 작게">가−</button>
@@ -18107,7 +18115,14 @@ document.addEventListener("visibilitychange", () => {
       <small id="lbe-auto-status" aria-live="polite">스크롤 모드 전용 · px/초</small>
     </div></div>
     </nav>
-    <div id="lbe-scroll" tabindex="0" aria-label="전자책 본문"><article id="lbe-body"></article></div>
+  </div>
+  <section id="lbe-shelf" aria-label="이 기기의 전자책">
+    <button type="button" id="lbe-choose">＋ 전자책 파일 열기 · EPUB / TXT / PDF</button>
+    <p>열면 이 기기에 보관하고, 읽던 위치를 기억합니다. 본문을 두 번 터치하면 메뉴가 열리고 다시 두 번 터치하면 숨습니다. 파일은 외부로 전송하지 않습니다.</p>
+    <ul id="lbe-list"></ul>
+  </section>
+  <section id="lbe-reader" aria-label="전자책 읽기 화면" hidden>
+    <div id="lbe-scroll" tabindex="0" aria-label="전자책 본문 · 두 번 터치 또는 M 키로 메뉴 표시"><article id="lbe-body"></article></div>
     <nav id="lbe-footer" aria-label="장 이동">
       <button type="button" id="lbe-prev" aria-label="이전 장">‹ 이전</button>
       <output id="lbe-progress" aria-label="읽기 진행률"></output>
@@ -18280,7 +18295,7 @@ document.addEventListener("visibilitychange", () => {
   }
   async function showShelf(){
     stopAutoScroll();savePosition();epoch++;loading=false;autoRestore=false;current?.pdf?.cancel();current=null;releaseImages();body.replaceChildren();
-    reader.hidden=true;shelf.hidden=false;syncAutoScroll();title.textContent="전자책";progress.textContent="";list.replaceChildren();
+    reader.hidden=true;shelf.hidden=false;setReaderSurface(false);syncAutoScroll();title.textContent="전자책";progress.textContent="";list.replaceChildren();
     const viewEpoch=epoch;
     let all;
     try{all=await records();}catch(_){if(epoch===viewEpoch)info("기기 보관을 사용할 수 없습니다. 파일은 이번에만 읽을 수 있습니다.");return;}
@@ -18448,7 +18463,7 @@ document.addEventListener("visibilitychange", () => {
       const target=anchor?Array.from(body.querySelectorAll("[data-lbe-anchor]")).find(n=>n.dataset.lbeAnchor===anchor):null;
       placeAt(ratio,target);
       autoRestore=false;updateProgress();savePosition();return true;
-    }catch(e){if(token===epoch){loading=false;body.replaceChildren(own("p","이 장을 표시할 수 없습니다."));fail(e);}return false;}
+    }catch(e){if(token===epoch){loading=false;body.replaceChildren(own("p","이 장을 표시할 수 없습니다."));setReaderMenu(true);fail(e);}return false;}
   }
   // Local PDF reader. Inline into the existing ebook.js closure.
   const pdfBase=new URL("pdf-vendor/",document.currentScript?.src||document.baseURI);
@@ -18556,7 +18571,7 @@ document.addEventListener("visibilitychange", () => {
       if(!book){const parsed=await (ext==="epub"?openEpub(blob,name):ext==="pdf"?openPdf(blob,name):openTxt(blob,name));book={id,name,blob,kind:ext,...parsed};}
       if(token!==epoch){if(book.pdf&&known.get(id)!==book)disposePdf(book);return;}
       for(const previous of known.values())if(previous!==book)disposePdf(previous);
-      known.clear();known.set(id,book);current=book;reader.hidden=false;shelf.hidden=true;title.textContent=book.title;
+      known.clear();known.set(id,book);current=book;reader.hidden=false;shelf.hidden=true;title.textContent=book.title;setReaderSurface(true);
       toc.replaceChildren(...book.sections.map((v,i)=>{const n=own("option",v.label);n.value=String(i);return n;}));
       info("");applyOptions();applyReadingMode();
       const p=savedPosition(id)||{};
@@ -18586,12 +18601,50 @@ document.addEventListener("visibilitychange", () => {
   el("shelf-open").onclick=()=>{info("");void showShelf();};
   el("close").onclick=()=>{stopAutoScroll();savePosition();dialog.close();};
   dialog.addEventListener("cancel",()=>{stopAutoScroll();savePosition();});
-  dialog.addEventListener("close",()=>{stopAutoScroll("",false);clearTimeout(saveTimer);epoch++;loading=false;autoRestore=false;current=null;for(const book of known.values())disposePdf(book);known.clear();releaseImages();body.replaceChildren();});
+  dialog.addEventListener("close",()=>{setReaderSurface(false);stopAutoScroll("",false);clearTimeout(saveTimer);epoch++;loading=false;autoRestore=false;current=null;for(const book of known.values())disposePdf(book);known.clear();releaseImages();body.replaceChildren();});
   input.addEventListener("change",()=>{const f=input.files?.[0];input.value="";if(f)void openFile(f,f.name,JSON.stringify([f.name,f.size,f.lastModified]),true);});
   el("auto-speed").value=String(autoSpeed);el("auto-speed").onchange=()=>{const n=Number(el("auto-speed").value);if(autoSpeeds.includes(n)){autoSpeed=n;pref("auto-speed",n);}};
   el("auto-next").checked=pref("auto-next")==="true";el("auto-next").onchange=()=>pref("auto-next",el("auto-next").checked);
-  el("auto-toggle").onclick=()=>autoRun?stopAutoScroll():startAutoScroll();
-  for(const event of ["pointerdown","touchstart","wheel","keydown"])scroller.addEventListener(event,()=>{if(autoRun)stopAutoScroll("수동 조작으로 일시정지");},{passive:true});
+  el("auto-toggle").onclick=()=>{if(autoRun)stopAutoScroll();else{startAutoScroll();if(autoRun)setReaderMenu(false);}};
+
+  // Tap twice to show/hide controls without disrupting automatic scrolling.
+  // Real drag/pan/wheel still pauses. A single tap pauses only after the double-tap window.
+  let tapStart=null,lastTap=null,tapTimer=0;
+  const clearReaderTap=()=>{clearTimeout(tapTimer);tapTimer=0;tapStart=null;lastTap=null;};
+  function setReaderMenu(show){
+    if(!dialog.hasAttribute("data-lbe-reading"))return;
+    dialog.toggleAttribute("data-lbe-menu",show);
+    if(!show&&document.activeElement!==scroller)scroller.focus({preventScroll:true});
+  }
+  function setReaderSurface(on){clearReaderTap();dialog.toggleAttribute("data-lbe-reading",on);dialog.removeAttribute("data-lbe-menu");if(on)scroller.focus({preventScroll:true});}
+  const manualReader=()=>{clearReaderTap();if(autoRun)stopAutoScroll("수동 조작으로 일시정지");};
+  const readerControl=target=>target instanceof Element&&Boolean(target.closest("a, .lbe-link, button, input, textarea, select"));
+  scroller.addEventListener("pointerdown",event=>{
+    if(!event.isPrimary||event.button!==0||readerControl(event.target)){manualReader();return;}
+    tapStart={id:event.pointerId,x:event.clientX,y:event.clientY,t:performance.now()};
+  },{passive:true});
+  scroller.addEventListener("pointermove",event=>{
+    if(tapStart?.id===event.pointerId&&Math.hypot(event.clientX-tapStart.x,event.clientY-tapStart.y)>16)manualReader();
+  },{passive:true});
+  scroller.addEventListener("pointercancel",manualReader,{passive:true});
+  scroller.addEventListener("pointerup",event=>{
+    const start=tapStart;tapStart=null;
+    if(!start||start.id!==event.pointerId||readerControl(event.target))return;
+    const now=performance.now();
+    if(now-start.t>320||Math.hypot(event.clientX-start.x,event.clientY-start.y)>16){manualReader();return;}
+    if(lastTap&&now-lastTap.t<=360&&Math.hypot(event.clientX-lastTap.x,event.clientY-lastTap.y)<=42){
+      clearReaderTap();setReaderMenu(!dialog.hasAttribute("data-lbe-menu"));return;
+    }
+    clearTimeout(tapTimer);lastTap={x:event.clientX,y:event.clientY,t:now};
+    tapTimer=setTimeout(manualReader,365);
+  },{passive:true});
+  scroller.addEventListener("wheel",manualReader,{passive:true});
+  scroller.addEventListener("keydown",event=>{
+    if(event.key.toLowerCase()==="m"&&!event.altKey&&!event.ctrlKey&&!event.metaKey){event.preventDefault();event.stopPropagation();clearReaderTap();setReaderMenu(!dialog.hasAttribute("data-lbe-menu"));return;}
+    manualReader();
+  });
+  el("hide-menu").onclick=()=>setReaderMenu(false);
+
   scroller.addEventListener("scroll",()=>{
     clearTimeout(saveTimer);
     if(!autoRestore&&!loading){
