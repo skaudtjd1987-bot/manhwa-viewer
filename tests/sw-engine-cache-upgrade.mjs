@@ -41,11 +41,36 @@ await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const url='http://127.0.0.1:'+server.address().port+'/';
 const browser=await (browserName==='webkit'?webkit:chromium).launch({headless:true});
 let context;
+async function readRelease(page){
+  return await page.evaluate(async()=>{
+    const registration=await navigator.serviceWorker.getRegistration();
+    const controller=navigator.serviceWorker.controller;
+    if(!controller)return {cache:null,active:registration?.active?.state||null,controller:null};
+    const ch=new MessageChannel();
+    const cache=await new Promise(resolve=>{
+      const timeout=setTimeout(()=>{ch.port1.close();resolve(null)},1000);
+      ch.port1.onmessage=e=>{clearTimeout(timeout);ch.port1.close();resolve(e.data?.cache||null)};
+      controller.postMessage({type:'lmp-release-info'},[ch.port2]);
+    });
+    return {cache,active:registration?.active?.state||null,controller:controller.state};
+  });
+}
+async function awaitRelease(page,wanted,timeoutMs){
+  const deadline=Date.now()+timeoutMs;let seen;
+  // Playwright waitForFunction can treat the async predicate's Promise as
+  // truthy. Await each resolved handshake in Node instead of polling promises.
+  do {
+    seen=await readRelease(page);
+    if(seen.cache===wanted&&seen.active==='activated'&&seen.controller==='activated')return seen;
+    await new Promise(resolve=>setTimeout(resolve,200));
+  }while(Date.now()<deadline);
+  assert.fail('Timed out awaiting activated controller '+wanted+': '+JSON.stringify(seen));
+}
 try{
  context=await browser.newContext({serviceWorkers:'allow'});const page=await context.newPage();
  await page.goto(url);
  await page.evaluate(async()=>{await navigator.serviceWorker.register('/sw.js');await navigator.serviceWorker.ready;});
- await page.waitForFunction(()=>!!navigator.serviceWorker.controller,null,{timeout:30000});
+ const oldReport=await awaitRelease(page,previous,30000); console.log('Confirmed old activated controller',JSON.stringify(oldReport));
  const before=await page.evaluate(async({old,paths,bytes})=>{
    const c=await caches.open(old);
    // Old cache contains a valid engine, a valid-WASM-header truncated body,
@@ -64,11 +89,10 @@ try{
  assert.deepEqual(before,[full[healthy].length,8,full[falseHtml].length,0],'real old CacheStorage fixtures present');
  console.log('Actual old CacheStorage fixture sizes',JSON.stringify(before));
  upgrade=true;await page.evaluate(async()=>{const r=await navigator.serviceWorker.getRegistration();await r.update()});
- await page.waitForFunction(async wanted=>{
-   if(!navigator.serviceWorker.controller)return false;
-   const ch=new MessageChannel();
-   return await new Promise(resolve=>{const timeout=setTimeout(()=>{ch.port1.close();resolve(false)},1000);ch.port1.onmessage=e=>{clearTimeout(timeout);ch.port1.close();resolve(e.data?.cache===wanted)};navigator.serviceWorker.controller.postMessage({type:'lmp-release-info'},[ch.port2]);});
- },release,{timeout:180000});
+ const newReport=await awaitRelease(page,release,180000);
+ assert.notEqual(newReport.cache,oldReport.cache,'new worker, not static fixture controller');
+ assert.equal(newReport.cache,release);assert.equal(newReport.active,'activated');assert.equal(newReport.controller,'activated');
+ console.log('Confirmed new activated controller',JSON.stringify(newReport), 'HTTP request counts',JSON.stringify(hitCounts));
  for(const p of [shortWasm,falseHtml,empty])assert.equal(hitCounts[p],1,'invalid cached engine was fetched exactly once: '+p);
  assert.equal(hitCounts[healthy]||0,0,'healthy pinned engine reused without download');
  console.log('Repair vs reuse actual HTTP GET counts',JSON.stringify(Object.fromEntries(testPaths.map(p=>[p,hitCounts[p]||0]))));
