@@ -56,10 +56,26 @@ try{
  await page.locator('#lbe-auto-toggle').waitFor({state:'visible',timeout:30000});
  await page.locator('#lbe-auto-speed').selectOption('80');await page.locator('#lbe-auto-toggle').click();await menuHidden();
  await page.waitForFunction(()=>document.querySelector('#lbe-scroll').scrollTop>=20,null,{timeout:10000});
- await doubleTap();await menuVisible();assert.equal(await page.locator('#lbe-auto-toggle').getAttribute('aria-pressed'),'true','double tap does not interrupt autoscroll');
+ // Single real touch stops immediately. A second touch restarts the three-second timer.
+ const tapAtBody=async()=>{const b=await page.locator('#lbe-scroll').boundingBox();await page.touchscreen.tap(b.x+b.width/2,b.y+b.height*.56);};
+ await tapAtBody();const paused=(await readerBox()).scrollTop;await page.waitForTimeout(1600);assert.equal((await readerBox()).scrollTop,paused,'single touch pauses immediately');
+ await tapAtBody();await page.waitForTimeout(2650);assert.equal((await readerBox()).scrollTop,paused,'second touch resets the three second countdown');
+ await page.waitForFunction(pos=>document.querySelector('#lbe-scroll').scrollTop>pos,paused,{timeout:4000});
+ // Actual double touch opens the overlay and holds indefinitely, even after 3 seconds.
+ await doubleTap();await menuVisible();assert.equal(await page.locator('#lbe-auto-toggle').getAttribute('aria-pressed'),'true','temporary pause remains armed');
+ const menuPos=(await readerBox()).scrollTop;await page.waitForTimeout(3300);assert.equal((await readerBox()).scrollTop,menuPos,'open menu never auto-resumes');
+ await doubleTap();await menuHidden();await page.waitForTimeout(2650);assert.equal((await readerBox()).scrollTop,menuPos,'full screen waits three seconds');
+ await page.waitForFunction(pos=>document.querySelector('#lbe-scroll').scrollTop>pos,menuPos,{timeout:4000});
+ // Long press (actual pointer hold) cannot resume until released.
+ const heldBox=await page.locator('#lbe-scroll').boundingBox();await page.mouse.move(heldBox.x+heldBox.width/2,heldBox.y+heldBox.height*.56);await page.mouse.down();
+ const held=(await readerBox()).scrollTop;await page.waitForTimeout(3300);assert.equal((await readerBox()).scrollTop,held,'held pointer remains paused');await page.mouse.up();
+ await page.waitForTimeout(2650);assert.equal((await readerBox()).scrollTop,held,'release waits three seconds');await page.waitForFunction(pos=>document.querySelector('#lbe-scroll').scrollTop>pos,held,{timeout:4000});
+ await doubleTap();await menuVisible();
  await page.locator('#lbe-auto-toggle').click();const pos=await page.locator('#lbe-scroll').evaluate(e=>e.scrollTop);await page.waitForTimeout(400);assert.equal(await page.locator('#lbe-scroll').evaluate(e=>e.scrollTop),pos);
+ await doubleTap();await menuHidden();await page.waitForTimeout(3300);assert.equal((await readerBox()).scrollTop,pos,'explicit pause cannot auto-resume');await doubleTap();await menuVisible();
+ console.log('Reader auto-resume PASS: single touch, reset, held pointer, menu hold, 3s on hide, explicit pause cancellation');
  await doubleTap();await menuHidden();assert.equal((await readerBox()).scrollTop,pos,'menu toggle does not reset reading position');await doubleTap();await menuVisible();
- console.log('Reader focus PASS: real touch double tap, full viewport, fixed geometry, page mode, continuous auto-scroll');
+ console.log('Reader focus PASS: real touch double tap, full viewport, fixed geometry, page mode, automatic scrolling');
  await page.locator('#lbe-close').click();
  const evicted=await page.evaluate(async()=>{const c=await caches.open(window.LMP_RELEASE.cache);let n=0;for(const path of ['./','./index.html','./css/design-system.css'])if(await c.delete(new URL(path,location.href).href,{ignoreSearch:true,ignoreVary:true}))n++;
   for(const path of ['./','./index.html','./css/design-system.css'])if(await c.match(new URL(path,location.href).href,{ignoreSearch:true,ignoreVary:true}))throw Error('fixture cache entry still present '+path);return n;});
