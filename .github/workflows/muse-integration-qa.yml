@@ -1,7 +1,7 @@
 name: MUSE DOT integration QA — iPad
 on:
   push:
-    branches: [muse-dot-ipad-2526-20261229]
+    branches: [muse-dot-ipad-2526-20261229, dot-ipad-engine-cache-guard-20261230]
   workflow_dispatch:
 permissions:
   contents: read
