@@ -25,3 +25,5 @@ jobs:
       - run: node tests/muse-integration.mjs
       - if: matrix.browser == 'chromium'
         run: node tests/offline-manga.mjs
+      - run: node tests/sw-engine-cache-reuse.test.cjs
+      - run: node tests/sw-engine-cache-upgrade.mjs
