@@ -26,12 +26,12 @@ try{
  const double=async()=>{await tap();await tap()};
  const state=()=>page.evaluate(()=>({requested:__wakeQA.requested,released:__wakeQA.released,active:__wakeQA.active.filter(x=>!x.released).length}));
  await double();await menu.waitFor({state:'visible'});let base=(await state()).requested;
- await speed.selectOption('40');await toggle.click();await menu.waitFor({state:'hidden'});await page.waitForFunction(()=>document.querySelector('#lbe-wake-status').dataset.state==='held');
+ assert.deepEqual(await speed.locator('option').evaluateAll(os=>os.map(o=>Number(o.value))),Array.from({length:35},(_,i)=>10+i*5));await speed.selectOption('40');await toggle.click();await menu.waitFor({state:'hidden'});await page.waitForFunction(()=>document.querySelector('#lbe-wake-status').dataset.state==='held');
  assert.equal((await state()).requested,base+1);
  // Lower-zone horizontal gestures from both directions adjust persisted speed without opening menu.
  const swipe=async(x1,x2,y)=>{const b=await sc.boundingBox();await page.mouse.move(b.x+x1,b.y+y);await page.mouse.down();await page.mouse.move(b.x+x2,b.y+y,{steps:6});await page.mouse.up()};
  const b=await sc.boundingBox();
- await swipe(90,160,b.height-65);assert.equal(await speed.inputValue(),'50');await page.locator('#lbe-speed-toast').waitFor({state:'visible'});
+ await swipe(90,160,b.height-65);assert.equal(await speed.inputValue(),'45');await page.locator('#lbe-speed-toast').waitFor({state:'visible'});
  await swipe(170,100,b.height-65);assert.equal(await speed.inputValue(),'40');
  await swipe(90,160,b.height*.4);assert.equal(await speed.inputValue(),'40');assert.equal(await menu.isVisible(),false);
  await tap();assert.equal((await state()).active,1);await page.waitForTimeout(450);
