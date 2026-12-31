@@ -2775,9 +2775,14 @@ button, .chip, .seg button, .lib-tab { touch-action: manipulation; }
 #lbe-dialog[data-reading-mode=page] #lbe-body h3{break-after:avoid}
 #lbe-dialog[data-reading-mode=page] #lbe-body table{table-layout:fixed;width:100%}
 
-/* Local PDF pages are fitted as a single canvas. */
-#lbe-dialog.lbe-pdf #lbe-font-down,#lbe-dialog.lbe-pdf #lbe-font-up{display:none}
-#lbe-dialog.lbe-pdf #lbe-options{grid-template-columns:minmax(0,1fr) max-content}
+/* PDF: width-fit by default; optional enlarged digital pages. The menu occupies its own space only while open. */
+#lbe-dialog.lbe-pdf #lbe-options{grid-template-columns:minmax(0,1fr) repeat(4,max-content)}
+#lbe-dialog.lbe-pdf[data-lbe-reading][data-lbe-menu] #lbe-chrome{position:relative;inset:auto;max-height:48dvh;flex-shrink:0;box-shadow:none}
+#lbe-dialog.lbe-pdf[data-lbe-reading][data-lbe-menu] #lbe-reader{grid-template:minmax(0,1fr) auto / minmax(0,1fr)}
+#lbe-dialog.lbe-pdf[data-lbe-reading][data-lbe-menu] #lbe-footer{position:relative;inset:auto;grid-row:2;grid-column:1;box-shadow:none}
+#lbe-dialog.lbe-pdf[data-pdf-zoomed] #lbe-scroll{overflow-x:auto;touch-action:pan-y pinch-zoom;overscroll-behavior-x:contain}
+#lbe-dialog.lbe-pdf[data-pdf-zoomed] #lbe-body{width:var(--lbe-pdf-width,100%);min-width:100%;margin:0;box-sizing:border-box}
+#lbe-dialog.lbe-pdf[data-pdf-zoomed][data-reading-mode=pdf-page] #lbe-body{align-content:start}
 #lbe-dialog.lbe-pdf #lbe-toc{grid-column:auto}
 #lbe-dialog.lbe-pdf #lbe-body{padding:10px 10px 12px;max-width:none;display:grid;justify-items:center}
 #lbe-body .lbe-pdf-page{display:block;max-width:100%;height:auto;background:#fff;box-shadow:0 1px 8px #0003}
@@ -2789,7 +2794,7 @@ button, .chip, .seg button, .lib-tab { touch-action: manipulation; }
 #lbe-dialog[data-reading-mode=pdf-page] #lbe-body{min-height:100%;align-content:center}
 </style>
 <script>/* 버전 단일 소스 (2026-12-29 MUSE): 표시·APP_VER·PWA_CACHE는 여기서만 파생. sw.js CACHE_VERSION은 같은 cache 문자열을 유지할 것(감사: INTEGRATION_REPORT). */
-window.LMP_RELEASE={version:"v1.8.35",cache:"lmp-pwa-v1835-ebook-awake-pdf",edition:"POCKET EDITION"};
+window.LMP_RELEASE={version:"v1.8.36",cache:"lmp-pwa-v1836-pdf-zoom",edition:"POCKET EDITION"};
 document.addEventListener("DOMContentLoaded",()=>{document.querySelectorAll("[data-lmp-version]").forEach(e=>e.textContent=window.LMP_RELEASE.version+" · "+window.LMP_RELEASE.edition);});</script>
 <link rel="stylesheet" href="css/design-system.css">
 </head>
@@ -2846,7 +2851,7 @@ document.addEventListener("DOMContentLoaded",()=>{document.querySelectorAll("[da
       <div id="prefixFix" class="prefix-fix hidden"><span></span><button type="button" id="btnPrefixFix">이름 앞 날짜 빼기</button></div>
       <p class="ex-hint" id="photoHint">사진 앱에서 손가락을 밀어 여러 장을 한 번에 선택할 수 있습니다.</p>
       <div id="storageMeter" class="storage-meter"></div>
-      <div style="display:flex;align-items:center;justify-content:center;gap:8px"><img src="icons/pocket-portal-v8-180.png" width="32" height="32" alt="현재 앱 아이콘" style="border-radius:8px;flex:none"><div class="app-ver" id="appVer">LUNERA EDITION · v1.8.35</div><button type="button" class="btn-compact" id="lmpUpdateCheck" data-lmp-update-check style="min-height:44px;flex:none">업데이트 확인</button></div><p class="app-ver" style="text-align:center;margin:0" role="status" data-lmp-update-status></p>
+      <div style="display:flex;align-items:center;justify-content:center;gap:8px"><img src="icons/pocket-portal-v8-180.png" width="32" height="32" alt="현재 앱 아이콘" style="border-radius:8px;flex:none"><div class="app-ver" id="appVer">LUNERA EDITION · v1.8.36</div><button type="button" class="btn-compact" id="lmpUpdateCheck" data-lmp-update-check style="min-height:44px;flex:none">업데이트 확인</button></div><p class="app-ver" style="text-align:center;margin:0" role="status" data-lmp-update-status></p>
     </div>
     <div id="exSelectBar" class="ex-select hidden">
       <button type="button" id="btnSelectAll">전체 선택</button>
@@ -2856,7 +2861,7 @@ document.addEventListener("DOMContentLoaded",()=>{document.querySelectorAll("[da
       <button type="button" id="btnCancelSelect">취소</button>
     </div>
     <div id="exScroll" class="scroll">
-      <section id="lmpAtlas" class="lmp-atlas" aria-label="루네라 미디어 스테이션"><div class="lmp-atlas-hero"><svg class="lmp-moon" viewBox="0 0 140 140" aria-hidden="true"><circle cx="70" cy="70" r="61" stroke="#a8b9df" stroke-opacity=".3" fill="none"/><circle cx="70" cy="70" r="53" stroke="#d9c48c" stroke-opacity=".6" fill="none" stroke-dasharray="1 6"/><path d="M83 20A51 51 0 1 0 119 100 43 43 0 0 1 83 20Z" fill="#e9dcb9"/><path d="M104 30v24m-12-12h24M25 19v12m-6-6h12M119 74v12m-6-6h12" stroke="#f3e6c7" stroke-width="1.5"/></svg><div><span class="lmp-kicker">THE CLOWN ARTS · ORIGINAL</span><h2>LUNERA<br>VIEWER</h2><p class="lmp-sub">POCKET EDITION</p><p class="lmp-caption">나만의 미디어 서재. 읽고, 보고, 듣고, 통역하다.</p><span class="lmp-version" data-lmp-version>v1.8.35 · POCKET EDITION</span></div></div><nav id="lmxWorkspace" class="lmx-workspace" aria-label="작업 공간"><button type="button" data-work="library" aria-pressed="true">내 서재</button><button type="button" data-work="all" aria-pressed="false">전체 도구</button></nav><section id="lmpStudioActions" class="lmp-studio-actions" aria-label="빠른 열기">
+      <section id="lmpAtlas" class="lmp-atlas" aria-label="루네라 미디어 스테이션"><div class="lmp-atlas-hero"><svg class="lmp-moon" viewBox="0 0 140 140" aria-hidden="true"><circle cx="70" cy="70" r="61" stroke="#a8b9df" stroke-opacity=".3" fill="none"/><circle cx="70" cy="70" r="53" stroke="#d9c48c" stroke-opacity=".6" fill="none" stroke-dasharray="1 6"/><path d="M83 20A51 51 0 1 0 119 100 43 43 0 0 1 83 20Z" fill="#e9dcb9"/><path d="M104 30v24m-12-12h24M25 19v12m-6-6h12M119 74v12m-6-6h12" stroke="#f3e6c7" stroke-width="1.5"/></svg><div><span class="lmp-kicker">THE CLOWN ARTS · ORIGINAL</span><h2>LUNERA<br>VIEWER</h2><p class="lmp-sub">POCKET EDITION</p><p class="lmp-caption">나만의 미디어 서재. 읽고, 보고, 듣고, 통역하다.</p><span class="lmp-version" data-lmp-version>v1.8.36 · POCKET EDITION</span></div></div><nav id="lmxWorkspace" class="lmx-workspace" aria-label="작업 공간"><button type="button" data-work="library" aria-pressed="true">내 서재</button><button type="button" data-work="all" aria-pressed="false">전체 도구</button></nav><section id="lmpStudioActions" class="lmp-studio-actions" aria-label="빠른 열기">
   <header class="lmp-studio-head"><b>빠른 열기</b><small>이 기기의 파일</small></header>
   <div class="lmp-studio-grid">
     <button type="button" data-studio-open="file"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v5h4M9 13h6M9 17h6"/></svg>파일</button>
@@ -18425,6 +18430,7 @@ document.addEventListener("visibilitychange", () => {
   let current=null, chapter=0, epoch=0, saveTimer=0, loading=false, autoRestore=false, saveQueue=Promise.resolve();
   let readingMode=pref("reading-mode")==="page"?"page":"scroll", lastFraction=0, lastSize="";
   let font=Number(pref("font"))||19;
+  let pdfZoom=Math.min(3,Math.max(1,Number(pref("pdf-zoom"))||1));
   const themes=["paper","night","sepia"];
   let theme=themes.includes(pref("theme"))?pref("theme"):"paper";
   font=Math.min(30,Math.max(15,font));
@@ -18621,8 +18627,14 @@ document.addEventListener("visibilitychange", () => {
     lastSize=scroller.clientWidth+":"+scroller.clientHeight;scroller.style.setProperty("--lbe-page-img-max",Math.max(52,scroller.clientHeight-42)+"px");
   }
   function disposePdf(book){if(book?.pdf)Promise.resolve(book.pdf.destroy()).catch(()=>{});}
+  // Preserve the full-screen fit when the menu opens. Pixel allocation is capped in the PDF engine.
+  const pdfBaseWidth=()=>Math.max(150,scroller.clientWidth-20);
+  function syncPdfZoomLayout(){
+    const pdf=Boolean(current?.pdf);dialog.toggleAttribute("data-pdf-zoomed",pdf&&pdfZoom>1);
+    body.style.setProperty("--lbe-pdf-width",(pdfZoom*100)+"%");
+  }
   async function renderPdfPage(book,index){
-    const canvas=await book.pdf.render(index,Math.max(150,scroller.clientWidth-28),Math.max(150,scroller.clientHeight-22));
+    const canvas=await book.pdf.render(index,Math.max(150,scroller.clientWidth-28)*pdfZoom,Math.max(150,dialog.clientHeight-22)*pdfZoom);
     if(!canvas)return document.createDocumentFragment();
     canvas.classList.add("lbe-pdf-page");canvas.setAttribute("role","img");canvas.setAttribute("aria-label","PDF "+(index+1)+"쪽");return canvas;
   }
@@ -18864,7 +18876,7 @@ document.addEventListener("visibilitychange", () => {
     if(pdfWindow!==window||window.live.has(index)||window.failed.has(index))return;
     const slot=window.slots[index];
     try{
-      const canvas=await window.book.pdf.render(index,Math.max(150,scroller.clientWidth-20),2200);
+      const canvas=await window.book.pdf.render(index,pdfBaseWidth()*pdfZoom,2200*pdfZoom);
       if(pdfWindow!==window||!canvas){if(canvas)canvas.width=canvas.height=0;return;}
       const reading=pdfPosition(),height=Math.max(1,Math.round(parseFloat(canvas.style.width)*canvas.height/canvas.width)),oldHeight=slot.offsetHeight;
       slot.style.height=height+"px";slot.append(canvas);slot.classList.add("ready");window.live.add(index);
@@ -18877,7 +18889,7 @@ document.addEventListener("visibilitychange", () => {
     try{
       while(pdfWindow===window){
         const from=pdfIndexAt(scroller.scrollTop+2,window.slots),to=pdfIndexAt(scroller.scrollTop+scroller.clientHeight,window.slots);
-        const lo=Math.max(0,from-2),hi=Math.min(window.slots.length-1,Math.min(to+2,from+7));
+        const lo=Math.max(0,from-2),hi=Math.min(window.slots.length-1,Math.min(to+2,from+(pdfZoom>1?3:7)));
         for(const i of [...window.live])if(i<lo||i>hi)pdfReleaseCanvas(window,i);
         const wanted=Array.from({length:hi-lo+1},(_,i)=>lo+i).sort((a,b)=>Math.abs(a-from)-Math.abs(b-from));
         const next=wanted.find(i=>!window.live.has(i)&&!window.failed.has(i));if(next===undefined)break;
@@ -18891,7 +18903,7 @@ document.addEventListener("visibilitychange", () => {
       pdfGo(index,ratio);chapter=index;updateProgress();savePosition();void queuePdfRender();return true;
     }
     clearPdfWindow();releaseImages();const token=++epoch;loading=true;autoRestore=true;chapter=index;
-    const width=Math.max(150,Math.min(1800,scroller.clientWidth-20)),height=Math.min(2200,Math.round(width*1.4142));
+    const width=Math.max(150,Math.min(5400,pdfBaseWidth()*pdfZoom)),height=Math.min(6600,Math.round(width*1.4142));
     const fragment=document.createDocumentFragment(),slots=[];
     for(let i=0;i<book.sections.length;i++){
       const slot=own("div");slot.className="lbe-pdf-slot";slot.style.height=height+"px";slot.dataset.pdfIndex=String(i);
@@ -18961,11 +18973,11 @@ document.addEventListener("visibilitychange", () => {
         if(disposed||id!==sequence)return null;
         const base=page.getViewport({scale:1});
         if(!Number.isFinite(base.width)||!Number.isFinite(base.height)||base.width<=0||base.height<=0)throw new Error("PDF 쪽 크기가 올바르지 않아요.");
-        const width=Number.isFinite(maxWidth)?Math.max(1,Math.min(1800,maxWidth)):768;
-        const height=Number.isFinite(maxHeight)?Math.max(1,Math.min(2200,maxHeight)):900;
+        const width=Number.isFinite(maxWidth)?Math.max(1,Math.min(5400,maxWidth)):768;
+        const height=Number.isFinite(maxHeight)?Math.max(1,Math.min(6600,maxHeight)):900;
         const scale=Math.min(width/base.width,height/base.height);
         const viewport=page.getViewport({scale});
-        const pixelRatio=Math.min(window.devicePixelRatio||1,2,Math.sqrt(3_600_000/(viewport.width*viewport.height)));
+        const pixelRatio=Math.min(window.devicePixelRatio||1,2,Math.sqrt((pdfZoom>1?1_800_000:3_600_000)/(viewport.width*viewport.height)));
         const canvas=document.createElement("canvas");
         canvas.className="lbe-pdf-page";
         canvas.setAttribute("role","img");
@@ -19035,7 +19047,7 @@ document.addEventListener("visibilitychange", () => {
       }
     }catch(e){if(token===epoch){loading=false;fail(e);}}
   }
-  function applyOptions(){dialog.classList.toggle("lbe-pdf",Boolean(current?.pdf));dialog.dataset.theme=theme;body.style.fontSize=font+"px";el("font-down").disabled=font<=15;el("font-up").disabled=font>=30;}
+  function applyOptions(){const pdf=Boolean(current?.pdf);dialog.classList.toggle("lbe-pdf",pdf);syncPdfZoomLayout();dialog.dataset.theme=theme;body.style.fontSize=font+"px";const down=el("font-down"),up=el("font-up");down.disabled=pdf?pdfZoom<=1:font<=15;up.disabled=pdf?pdfZoom>=3:font>=30;down.textContent=pdf?"−":"가−";up.textContent=pdf?Math.round(pdfZoom*100)+"%＋":"가＋";down.setAttribute("aria-label",pdf?"PDF 축소":"글자 작게");up.setAttribute("aria-label",pdf?"PDF 확대 · 현재 "+Math.round(pdfZoom*100)+"%":"글자 크게");}
   el("launch").onclick=()=>{if(!dialog.open){dialog.showModal();applyOptions();info("");void showShelf();}};
   el("choose").onclick=()=>input.click();
   el("shelf-open").onclick=()=>{info("");void showShelf();};
@@ -19140,9 +19152,10 @@ document.addEventListener("visibilitychange", () => {
     new ResizeObserver(()=>{
       const size=scroller.clientWidth+":"+scroller.clientHeight;
       if(lastSize===size)return;
+      const widthChanged=lastSize.split(":")[0]!==String(scroller.clientWidth);
       lastSize=size;scroller.style.setProperty("--lbe-page-img-max",Math.max(52,scroller.clientHeight-42)+"px");
       if(current?.pdf&&pdfContinuous()&&pdfWindow&&!autoRestore&&!loading){
-        const pos=pdfPosition();stopAutoScroll();clearPdfWindow();void showPdfContinuous(pos.index,pos.ratio);return;
+        if(widthChanged){const pos=pdfPosition();stopAutoScroll();clearPdfWindow();void showPdfContinuous(pos.index,pos.ratio);}else void queuePdfRender();return;
       }
       if(!current||reader.hidden||!dialog.open||autoRestore||loading||!inPageMode())return;
       placeAt(lastFraction);savePosition();
@@ -19168,12 +19181,27 @@ document.addEventListener("visibilitychange", () => {
     readingMode=inPageMode()?"scroll":"page";pref("reading-mode",readingMode);
     applyReadingMode();placeAt(ratio);savePosition();
   };
-  let swipe=null;
+  let swipe=null,pdfPan=null;
+  // Horizontal pan while enlarged. Keep the lower speed gesture and fit-mode page turns intact.
+  scroller.addEventListener("touchstart",event=>{
+    pdfPan=null;if(!current?.pdf||pdfZoom<=1||event.touches.length!==1)return;
+    const t=event.touches[0],rect=scroller.getBoundingClientRect();
+    if(autoRun&&!readerMenuOpen()&&t.clientY>=rect.bottom-Math.min(125,rect.height*.22))return;
+    pdfPan={id:t.identifier,x:t.clientX,y:t.clientY,left:scroller.scrollLeft,max:Math.max(0,scroller.scrollWidth-scroller.clientWidth)};
+  },{passive:true});
+  scroller.addEventListener("touchmove",event=>{
+    if(!pdfPan||event.touches.length!==1){pdfPan=null;return;}
+    const t=Array.from(event.touches).find(t=>t.identifier===pdfPan.id);if(!t)return;
+    const dx=t.clientX-pdfPan.x,dy=t.clientY-pdfPan.y;if(Math.abs(dx)<10||Math.abs(dx)<Math.abs(dy)*1.35)return;
+    if(event.cancelable)event.preventDefault();scroller.scrollLeft=Math.max(0,Math.min(pdfPan.max,pdfPan.left-dx));
+  },{passive:false});
+  scroller.addEventListener("touchend",()=>{pdfPan=null;},{passive:true});
+  scroller.addEventListener("touchcancel",()=>{pdfPan=null;},{passive:true});
   scroller.addEventListener("touchstart",event=>{
     swipe=null;
     if(!(inPageMode()||current?.pdf&&pdfSingle)||event.touches.length!==1||event.target.closest("a, button, input, textarea, select")||String(window.getSelection()||""))return;
     const touch=event.touches[0];
-    swipe={id:touch.identifier,x:touch.clientX,y:touch.clientY};
+    swipe={id:touch.identifier,x:touch.clientX,y:touch.clientY,left:scroller.scrollLeft,max:Math.max(0,scroller.scrollWidth-scroller.clientWidth)};
   },{passive:true});
   scroller.addEventListener("touchcancel",()=>{swipe=null;},{passive:true});
   scroller.addEventListener("touchend",event=>{
@@ -19184,6 +19212,7 @@ document.addEventListener("visibilitychange", () => {
     if(!t)return;
     const dx=t.clientX-start.x, dy=t.clientY-start.y;
     if(Math.abs(dx)>=42&&Math.abs(dx)>Math.abs(dy)*1.35){
+      if(current?.pdf&&pdfZoom>1&&((dx<0&&start.left<start.max-2)||(dx>0&&start.left>2)))return;
       if(event.cancelable)event.preventDefault();
       turn(dx<0?1:-1);
     }
@@ -19193,7 +19222,7 @@ document.addEventListener("visibilitychange", () => {
     const direction=["ArrowLeft","PageUp"].includes(event.key)?-1:["ArrowRight","PageDown"].includes(event.key)?1:0;
     if(direction){event.preventDefault();event.stopPropagation();turn(direction);}
   });
-  function resize(by){stopAutoScroll();const ratio=readingFraction();font=Math.min(30,Math.max(15,font+by));pref("font",font);applyOptions();placeAt(ratio);savePosition();}
+  function resize(by){if(loading||autoRestore)return;stopAutoScroll();const ratio=readingFraction();if(current?.pdf){const index=chapter;pdfZoom=Math.min(3,Math.max(1,Math.round((pdfZoom+by*.2)*10)/10));pref("pdf-zoom",pdfZoom);clearPdfWindow();applyOptions();void showChapter(index,ratio);return;}font=Math.min(30,Math.max(15,font+by));pref("font",font);applyOptions();placeAt(ratio);savePosition();}
   el("font-down").onclick=()=>resize(-1);el("font-up").onclick=()=>resize(1);
   el("theme").onclick=()=>{theme=themes[(themes.indexOf(theme)+1)%themes.length];pref("theme",theme);applyOptions();};
 })();
