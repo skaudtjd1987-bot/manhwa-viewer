@@ -18401,7 +18401,7 @@ document.addEventListener("visibilitychange", () => {
     reader.hidden=true;shelf.hidden=false;setReaderSurface(false);syncAutoScroll();title.textContent="전자책";progress.textContent="";list.replaceChildren();
     const viewEpoch=epoch;
     let all;
-    try{all=await records();}catch(_){if(epoch===viewEpoch)info("기기 보관을 사용할 수 없습니다. 파일은 이번에만 읽을 수 있습니다.");return;}
+    try{await saveQueue;if(epoch!==viewEpoch||shelf.hidden)return;all=await records();}catch(_){if(epoch===viewEpoch)info("기기 보관을 사용할 수 없습니다. 파일은 이번에만 읽을 수 있습니다.");return;}
     if(epoch!==viewEpoch||shelf.hidden)return;
     if(!all.length){list.append(own("p","아직 보관한 책이 없어요."));return;}
     all.sort((a,b)=>b.updated-a.updated);
@@ -18776,7 +18776,7 @@ document.addEventListener("visibilitychange", () => {
   el("shelf-open").onclick=()=>{info("");void showShelf();};
   el("close").onclick=()=>{stopAutoScroll();savePosition();dialog.close();};
   dialog.addEventListener("cancel",()=>{stopAutoScroll();savePosition();});
-  dialog.addEventListener("close",()=>{setReaderSurface(false);stopAutoScroll("",false);clearTimeout(saveTimer);epoch++;loading=false;autoRestore=false;current=null;for(const book of known.values())disposePdf(book);known.clear();releaseImages();body.replaceChildren();});
+  dialog.addEventListener("close",()=>{if(dialog.open)return;setReaderSurface(false);stopAutoScroll("",false);clearTimeout(saveTimer);epoch++;loading=false;autoRestore=false;current=null;for(const book of known.values())disposePdf(book);known.clear();releaseImages();body.replaceChildren();});
   input.addEventListener("change",()=>{const f=input.files?.[0];input.value="";if(f)void openFile(f,f.name,JSON.stringify([f.name,f.size,f.lastModified]),true);});
   el("auto-speed").value=String(autoSpeed);el("auto-speed").onchange=()=>{const n=Number(el("auto-speed").value);setAutoSpeed(n);};
   el("auto-next").checked=pref("auto-next")==="true";el("auto-next").onchange=()=>pref("auto-next",el("auto-next").checked);
