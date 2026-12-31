@@ -23,6 +23,8 @@ jobs:
       - run: npm install --no-save --no-package-lock playwright@1.56.1
       - run: npx playwright install --with-deps ${{ matrix.browser }}
       - run: node tests/ebook-wake.mjs
+      - run: node tests/ebook-touch.mjs
+      - run: node tests/ebook-pdf-visible-short.mjs
       - run: node tests/ebook-pdf-scroll.mjs
       - run: node tests/muse-integration.mjs
       - if: matrix.browser == 'chromium'
