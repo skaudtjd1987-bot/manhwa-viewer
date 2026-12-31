@@ -22,6 +22,9 @@ try{
  assert.equal(await auto.isVisible(),true,'auto must remain visible in page mode');
  await tap('#lbe-close');await page.waitForFunction(()=>!document.querySelector('#lbe-dialog').open);
  await page.locator('#lbe-launch').evaluate(e=>e.click());await page.locator('.lbe-open-local').filter({hasText:'Touch QA'}).first().click();await page.locator('#lbe-body .lbe-txt').waitFor({state:'visible'});
+ // The immediate reopen above must await in-flight storage. Now test a real page reload as well.
+ await dbl();await menu.waitFor({state:'visible'});await tap('#lbe-close');await page.waitForFunction(()=>!document.querySelector('#lbe-dialog').open&&!document.querySelector('#lbe-body .lbe-txt'));
+ await page.reload({waitUntil:'domcontentloaded'});await page.locator('#lbe-launch').evaluate(e=>e.click());await page.locator('.lbe-open-local').filter({hasText:'Touch QA'}).first().click();await page.locator('#lbe-body .lbe-txt').waitFor({state:'visible'});
  await dbl();await menu.waitFor({state:'visible'});await check();assert.equal(await mode.getAttribute('aria-pressed'),'true');assert.equal(await auto.isVisible(),true);
  await tap('#lbe-auto-toggle');await menu.waitFor({state:'hidden'});await page.waitForFunction(()=>document.querySelector('#lbe-dialog').dataset.readingMode==='scroll');assert.equal(await auto.getAttribute('aria-pressed'),'true');
  const pos=await sc.evaluate(e=>e.scrollTop);await page.waitForFunction(p=>document.querySelector('#lbe-scroll').scrollTop>p+10,pos);

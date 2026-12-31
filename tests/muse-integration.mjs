@@ -47,11 +47,11 @@ try{
  await page.locator('#lbe-file').setInputFiles({name:'muse-test.txt',mimeType:'text/plain',buffer:Buffer.from(('LUNERA 독서 테스트. 반복되는 긴 문장입니다.\n').repeat(900))});
  await page.locator('#lbe-body .lbe-txt').waitFor({state:'visible',timeout:30000});
  await menuHidden();const full=await readerBox();assert.ok(full.height>=800&&full.width>=380,'reader actually fills viewport '+JSON.stringify(full));
- await doubleTap();await menuVisible();const open=await readerBox();assert.equal(open.height,full.height);assert.equal(open.width,full.width);assert.equal(open.top,full.top);
- await doubleTap();await menuHidden();assert.equal((await readerBox()).scrollTop,full.scrollTop);
+ await doubleTap();await menuVisible();const open=await readerBox(),chrome=await page.locator("#lbe-chrome").boundingBox(),footer=await page.locator("#lbe-footer").boundingBox();assert.ok(open.height<full.height&&open.height>0,"controls reserve their own space");assert.equal(open.width,full.width);assert.ok(open.top>=chrome.y+chrome.height-1&&open.top+open.height<=footer.y+1,"menu/footer do not overlap reader hit area");
+ await doubleTap();await menuHidden();const restored=await readerBox();assert.equal(restored.scrollTop,full.scrollTop);assert.equal(restored.height,full.height);assert.equal(restored.top,full.top);
  await doubleTap();await menuVisible();
  await page.locator('#lbe-page-mode').click();
- await page.locator('#lbe-dialog[data-reading-mode=page]').waitFor();const pageBox=await readerBox();await doubleTap();await menuHidden();assert.equal((await readerBox()).height,pageBox.height);assert.equal((await readerBox()).scrollLeft,pageBox.scrollLeft);
+ await page.locator('#lbe-dialog[data-reading-mode=page]').waitFor();const pageBox=await readerBox();await doubleTap();await menuHidden();assert.equal((await readerBox()).height,full.height);assert.ok((await readerBox()).height>pageBox.height);assert.equal((await readerBox()).scrollLeft,pageBox.scrollLeft);
  await doubleTap();await menuVisible();await page.locator('#lbe-page-mode').click();
  await page.locator('#lbe-auto-toggle').waitFor({state:'visible',timeout:30000});
  await page.locator('#lbe-auto-speed').selectOption('80');await page.locator('#lbe-auto-toggle').click();await menuHidden();
@@ -75,7 +75,7 @@ try{
  await doubleTap();await menuHidden();await page.waitForTimeout(3300);assert.equal((await readerBox()).scrollTop,pos,'explicit pause cannot auto-resume');await doubleTap();await menuVisible();
  console.log('Reader auto-resume PASS: single touch, reset, held pointer, menu hold, 3s on hide, explicit pause cancellation');
  await doubleTap();await menuHidden();assert.equal((await readerBox()).scrollTop,pos,'menu toggle does not reset reading position');await doubleTap();await menuVisible();
- console.log('Reader focus PASS: real touch double tap, full viewport, fixed geometry, page mode, automatic scrolling');
+ console.log('Reader focus PASS: real touch double tap, full viewport, nonoverlapping menu, page mode, automatic scrolling');
  await page.locator('#lbe-close').click();
  const evicted=await page.evaluate(async()=>{const c=await caches.open(window.LMP_RELEASE.cache);let n=0;for(const path of ['./','./index.html','./css/design-system.css'])if(await c.delete(new URL(path,location.href).href,{ignoreSearch:true,ignoreVary:true}))n++;
   for(const path of ['./','./index.html','./css/design-system.css'])if(await c.match(new URL(path,location.href).href,{ignoreSearch:true,ignoreVary:true}))throw Error('fixture cache entry still present '+path);return n;});
