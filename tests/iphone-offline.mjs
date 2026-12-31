@@ -49,6 +49,9 @@ async function launch(offline) {
     proxy: proxy ? { server: proxy, bypass: "127.0.0.1,localhost" } : undefined,
   });
   const page = context.pages()[0] || await context.newPage();
+  page.on("pageerror", error => console.error("Page error", error.message));
+  page.on("crash", () => console.error("Page crashed"));
+  page.on("worker", worker => console.log("Worker started", worker.url()));
   context.on("requestfailed", req => console.error("Fetch failed", new URL(req.url()).pathname, req.failure()?.errorText));
   const navigation = await page.goto(url, { waitUntil: "domcontentloaded", timeout: 90000 });
   assert.ok(navigation?.ok(), "entry page returns a usable HTTP response");
@@ -235,6 +238,11 @@ try {
     assert.match(ko[1],/빨리/);assert.match(ko[1],/집에 돌아가자/);
     assert.deepEqual(semantic.checks,["이제 집에 돌아가자","같이 집에 돌아가자","",""]);
   } else {
+    page.on("console", msg => { if(msg.text().startsWith("QA inference trace:")) console.log(msg.text()); });
+    await page.evaluate(() => {
+      setInterval(() => console.log("QA inference trace:", JSON.stringify(lmpReadTrace().slice(-5))), 30000);
+    });
+    console.log("Offline OCR inference starting");
     const ocr = await page.evaluate(async () => {
       const canvas = document.createElement("canvas");
       canvas.width = 1000; canvas.height = 300;
@@ -248,12 +256,15 @@ try {
         return result.bubbles.map(b => b.text).join(" ");
       } finally { await mgReleaseOCR(); }
     });
+    console.log("Offline OCR inference completed", ocr);
     assert.match(ocr, /HELLO\s+WORLD/i); assert.match(ocr, /GOOD\s+MORNING/i);
     if (full) {
+      console.log("Offline pivot translation starting");
       const ko = await page.evaluate(async () => {
         if (await lmpMangaRoute("ja") !== "pivot") throw Error("iPhone pivot unavailable");
         return lmpMangaPivot(["こんにちは。ありがとう。", "今日はいい天気です。"], "ja");
       });
+      console.log("Offline pivot translation completed");
       assert.equal(ko.length, 2); assert.match(ko[0], /안녕|감사|고마/); assert.match(ko[1], /날씨|날|오늘/);
       console.log("Offline Korean", ko);
     }
