@@ -15,6 +15,9 @@ try{
  const sc=page.locator('#lbe-scroll'),menu=page.locator('#lbe-chrome'),auto=page.locator('#lbe-auto-toggle');
  const open=async()=>{await page.locator('#lbe-launch').evaluate(e=>e.click());};
  const double=async()=>{await sc.focus();await sc.press('m');await menu.waitFor({state:'visible'});};
+ // A dialog.close() schedules a separate close event; wait for real cleanup
+ // before reopening or replacing persisted data, as a cold app session would.
+ const close=async()=>{await page.locator('#lbe-close').click();await page.waitForFunction(()=>!document.querySelector('#lbe-dialog').open&&document.querySelector('#lbe-body').childElementCount===0);};
  const fixture=Array.from({length:800},(_,i)=>('LINE '+String(i).padStart(4,'0')+' — '+'The quick brown fox jumps over a slow reading line. '.repeat(4)+'\n')).join('');
  await open();await page.locator('#lbe-file').setInputFiles({name:'Resume QA.txt',mimeType:'text/plain',buffer:Buffer.from(fixture)});
  await page.locator('#lbe-body .lbe-txt').waitFor({state:'visible'});
@@ -30,12 +33,12 @@ try{
   return {line:t.data.slice(0,lo).split('\n').length,offset:lo,heading:next?next.getBoundingClientRect().top-v.top:null,relative:n.getBoundingClientRect().top-v.top,scroll:s.scrollTop};
  },section);
  const before=await read();console.log('before',before);assert.ok(before.heading>50&&before.heading<150);
- await double();await page.locator('#lbe-close').click();await page.waitForFunction(()=>!document.querySelector('#lbe-dialog').open);
+ await double();await close();
  await open();await page.locator('.lbe-open-local').filter({hasText:'Resume QA'}).first().click();
  await page.waitForFunction(()=>document.querySelector('[data-lbe-section="0"] .lbe-txt'));await page.waitForTimeout(500);
  const after=await read();console.log('after',after);assert.ok(Math.abs(after.relative-before.relative)<=40&&Math.abs(after.line-before.line)<=1,'must reopen at same reading line');
  // A rotated reopen must preserve the same logical line, not an old pixel coordinate.
- await double();await page.locator('#lbe-close').click();
+ await double();await close();
  await page.setViewportSize(tablet?{width:1366,height:1024}:{width:844,height:390});
  await open();await page.locator('.lbe-open-local').filter({hasText:'Resume QA'}).first().click();
  await page.waitForFunction(()=>document.querySelector('[data-lbe-section="0"] .lbe-txt'));await page.waitForTimeout(500);
@@ -48,7 +51,7 @@ try{
  const liveRotated=await read();console.log('live rotated',liveRotated);
  assert.ok(Math.abs(liveRotated.line-before.line)<=1,'live rotation must preserve reading line');
  // Legacy saved positions have no flow field; reopening must still work.
- await double();await page.locator('#lbe-close').click();
+ await double();await close();
  await page.evaluate(()=>{const k=Object.keys(localStorage).find(x=>x.startsWith('lunera-books-v1:')&&x.includes(':progress:'));if(!k)throw Error('no progress key');localStorage.setItem(k,JSON.stringify({chapter:0,ratio:.42}));});
  await open();await page.locator('.lbe-open-local').filter({hasText:'Resume QA'}).first().click();
  await page.waitForFunction(()=>document.querySelector('[data-lbe-section="0"] .lbe-txt'));await page.waitForTimeout(500);
@@ -61,7 +64,7 @@ try{
  await page.waitForFunction(()=>document.querySelector('[data-lbe-section="3"]'));
  await sc.evaluate(e=>{const n=document.querySelector('[data-lbe-section="3"]');e.scrollTop+=n.getBoundingClientRect().top-e.getBoundingClientRect().top-100;});
  await page.waitForTimeout(400);const later=await read(2);assert.ok(later.heading>50&&later.heading<150);
- await double();await page.locator('#lbe-close').click();await open();await page.locator('.lbe-open-local').filter({hasText:'Resume QA'}).first().click();
+ await double();await close();await open();await page.locator('.lbe-open-local').filter({hasText:'Resume QA'}).first().click();
  await page.waitForFunction(()=>document.querySelector('[data-lbe-section="2"]')&&document.querySelector('[data-lbe-section="1"]')&&document.querySelector('[data-lbe-section="3"]'));await page.waitForTimeout(500);
  const laterAfter=await read(2);console.log('later seam',later,laterAfter);assert.ok(Math.abs(later.relative-laterAfter.relative)<=40&&Math.abs(later.line-laterAfter.line)<=1,'later chapter seam must retain reading line');
  console.log('PASS seam resume, rotated reopen, legacy bookmark, later seam',tablet?'iPad':'iPhone',engine.name());
