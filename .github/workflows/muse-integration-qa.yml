@@ -1,7 +1,7 @@
 name: MUSE DOT integration QA — iPad
 on:
   push:
-    branches: [muse-dot-ipad-2526-20261229, dot-ipad-engine-cache-guard-20261230, dot-ipad-ebook-focus-20261230, dot-ipad-ebook-auto-resume-20261230, dot-ipad-ebook-wake-20261231]
+    branches: [muse-dot-ipad-2526-20261229, dot-ipad-engine-cache-guard-20261230, dot-ipad-ebook-focus-20261230, dot-ipad-ebook-auto-resume-20261230, dot-ipad-ebook-wake-20261231, dot-ipad-ebook-font-anchor-20270101]
   workflow_dispatch:
 permissions:
   contents: read
@@ -27,6 +27,8 @@ jobs:
       - run: node tests/ebook-bidirectional.mjs
       - run: node tests/ebook-scroll-stability.mjs
       - run: node tests/ebook-resume-seam.mjs
+      - run: node tests/ebook-font-seam.mjs
+      - run: node tests/ebook-txt-font-seam.mjs
       - run: node tests/ebook-touch.mjs
       - run: node tests/ebook-storage.mjs
       - run: node tests/ebook-pdf-visible-short.mjs
