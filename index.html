@@ -2795,7 +2795,7 @@ button, .chip, .seg button, .lib-tab { touch-action: manipulation; }
 #lbe-dialog[data-reading-mode=pdf-page] #lbe-body{min-height:100%;align-content:center}
 </style>
 <script>/* 버전 단일 소스 (2026-12-29 MUSE): 표시·APP_VER·PWA_CACHE는 여기서만 파생. sw.js CACHE_VERSION은 같은 cache 문자열을 유지할 것(감사: INTEGRATION_REPORT). */
-window.LMP_RELEASE={version:"v1.8.38",cache:"lmp-pwa-v1838-reader-flow",edition:"POCKET EDITION"};
+window.LMP_RELEASE={version:"v1.8.39",cache:"lmp-pwa-v1839-reader-biflow",edition:"POCKET EDITION"};
 document.addEventListener("DOMContentLoaded",()=>{document.querySelectorAll("[data-lmp-version]").forEach(e=>e.textContent=window.LMP_RELEASE.version+" · "+window.LMP_RELEASE.edition);});</script>
 <link rel="stylesheet" href="css/design-system.css">
 </head>
@@ -2852,7 +2852,7 @@ document.addEventListener("DOMContentLoaded",()=>{document.querySelectorAll("[da
       <div id="prefixFix" class="prefix-fix hidden"><span></span><button type="button" id="btnPrefixFix">이름 앞 날짜 빼기</button></div>
       <p class="ex-hint" id="photoHint">사진 앱에서 손가락을 밀어 여러 장을 한 번에 선택할 수 있습니다.</p>
       <div id="storageMeter" class="storage-meter"></div>
-      <div style="display:flex;align-items:center;justify-content:center;gap:8px"><img src="icons/pocket-portal-v8-180.png" width="32" height="32" alt="현재 앱 아이콘" style="border-radius:8px;flex:none"><div class="app-ver" id="appVer">LUNERA EDITION · v1.8.38</div><button type="button" class="btn-compact" id="lmpUpdateCheck" data-lmp-update-check style="min-height:44px;flex:none">업데이트 확인</button></div><p class="app-ver" style="text-align:center;margin:0" role="status" data-lmp-update-status></p>
+      <div style="display:flex;align-items:center;justify-content:center;gap:8px"><img src="icons/pocket-portal-v8-180.png" width="32" height="32" alt="현재 앱 아이콘" style="border-radius:8px;flex:none"><div class="app-ver" id="appVer">LUNERA EDITION · v1.8.39</div><button type="button" class="btn-compact" id="lmpUpdateCheck" data-lmp-update-check style="min-height:44px;flex:none">업데이트 확인</button></div><p class="app-ver" style="text-align:center;margin:0" role="status" data-lmp-update-status></p>
     </div>
     <div id="exSelectBar" class="ex-select hidden">
       <button type="button" id="btnSelectAll">전체 선택</button>
@@ -2862,7 +2862,7 @@ document.addEventListener("DOMContentLoaded",()=>{document.querySelectorAll("[da
       <button type="button" id="btnCancelSelect">취소</button>
     </div>
     <div id="exScroll" class="scroll">
-      <section id="lmpAtlas" class="lmp-atlas" aria-label="루네라 미디어 스테이션"><div class="lmp-atlas-hero"><svg class="lmp-moon" viewBox="0 0 140 140" aria-hidden="true"><circle cx="70" cy="70" r="61" stroke="#a8b9df" stroke-opacity=".3" fill="none"/><circle cx="70" cy="70" r="53" stroke="#d9c48c" stroke-opacity=".6" fill="none" stroke-dasharray="1 6"/><path d="M83 20A51 51 0 1 0 119 100 43 43 0 0 1 83 20Z" fill="#e9dcb9"/><path d="M104 30v24m-12-12h24M25 19v12m-6-6h12M119 74v12m-6-6h12" stroke="#f3e6c7" stroke-width="1.5"/></svg><div><span class="lmp-kicker">THE CLOWN ARTS · ORIGINAL</span><h2>LUNERA<br>VIEWER</h2><p class="lmp-sub">POCKET EDITION</p><p class="lmp-caption">나만의 미디어 서재. 읽고, 보고, 듣고, 통역하다.</p><span class="lmp-version" data-lmp-version>v1.8.38 · POCKET EDITION</span></div></div><nav id="lmxWorkspace" class="lmx-workspace" aria-label="작업 공간"><button type="button" data-work="library" aria-pressed="true">내 서재</button><button type="button" data-work="all" aria-pressed="false">전체 도구</button></nav><section id="lmpStudioActions" class="lmp-studio-actions" aria-label="빠른 열기">
+      <section id="lmpAtlas" class="lmp-atlas" aria-label="루네라 미디어 스테이션"><div class="lmp-atlas-hero"><svg class="lmp-moon" viewBox="0 0 140 140" aria-hidden="true"><circle cx="70" cy="70" r="61" stroke="#a8b9df" stroke-opacity=".3" fill="none"/><circle cx="70" cy="70" r="53" stroke="#d9c48c" stroke-opacity=".6" fill="none" stroke-dasharray="1 6"/><path d="M83 20A51 51 0 1 0 119 100 43 43 0 0 1 83 20Z" fill="#e9dcb9"/><path d="M104 30v24m-12-12h24M25 19v12m-6-6h12M119 74v12m-6-6h12" stroke="#f3e6c7" stroke-width="1.5"/></svg><div><span class="lmp-kicker">THE CLOWN ARTS · ORIGINAL</span><h2>LUNERA<br>VIEWER</h2><p class="lmp-sub">POCKET EDITION</p><p class="lmp-caption">나만의 미디어 서재. 읽고, 보고, 듣고, 통역하다.</p><span class="lmp-version" data-lmp-version>v1.8.39 · POCKET EDITION</span></div></div><nav id="lmxWorkspace" class="lmx-workspace" aria-label="작업 공간"><button type="button" data-work="library" aria-pressed="true">내 서재</button><button type="button" data-work="all" aria-pressed="false">전체 도구</button></nav><section id="lmpStudioActions" class="lmp-studio-actions" aria-label="빠른 열기">
   <header class="lmp-studio-head"><b>빠른 열기</b><small>이 기기의 파일</small></header>
   <div class="lmp-studio-grid">
     <button type="button" data-studio-open="file"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v5h4M9 13h6M9 17h6"/></svg>파일</button>
@@ -18461,45 +18461,59 @@ document.addEventListener("visibilitychange", () => {
   function canAutoScroll(){return pdfContinuous()||pagesAvailable()&&!inPageMode();}
   let autoRun=false,autoFrame=0,autoPrevious=null,autoCarry=0,autoLastSave=null,autoGeneration=0,autoWaitStart=null;
 
-  // The current text section and a small adjacent window share one scroll surface.
-  // Do not replace the visible chapter at an automatic boundary.
+  // Maintain a bidirectional chapter window. Prepend and remove offscreen
+  // sections with pixel compensation, so the visible reading line never jumps.
   let textFlow=null;
   const flowTop=node=>node.getBoundingClientRect().top-scroller.getBoundingClientRect().top+scroller.scrollTop;
+  const flowPadding=side=>Number.parseFloat(getComputedStyle(body)[side])||0;
   function flowPosition(){
     const f=textFlow;if(!f||!f.parts.length)return null;
-    const y=scroller.scrollTop;
+    const y=scroller.scrollTop,pad=flowPadding("paddingTop");
     let part=f.parts[0];
-    for(const candidate of f.parts){if(flowTop(candidate.node)<=y+2)part=candidate;else break;}
-    const top=flowTop(part.node),padding=Number.parseFloat(getComputedStyle(body).paddingBottom)||0;
-    const extent=Math.max(1,part.node.offsetHeight-scroller.clientHeight+padding);
+    for(const candidate of f.parts){if(flowTop(candidate.node)<=y+pad+2)part=candidate;else break;}
+    const top=flowTop(part.node)-pad;
+    const extent=Math.max(1,part.node.offsetHeight-scroller.clientHeight+pad+flowPadding("paddingBottom"));
     return {index:part.index,ratio:clampFraction((y-top)/extent),part};
   }
   function releaseFlowUrls(owned){for(const url of owned){URL.revokeObjectURL(url);urls.delete(url);}}
   function endTextFlow(){textFlow=null;scroller.removeAttribute("data-lbe-flow");}
   function beginTextFlow(){
-    if(textFlow||!pagesAvailable()||inPageMode()||!el("auto-next").checked)return;
+    if(textFlow||!pagesAvailable()||inPageMode()||!el("auto-next").checked||loading||autoRestore)return;
     const node=own("section");node.className="lbe-flow-section";node.dataset.lbeSection=String(chapter);
     const y=scroller.scrollTop;
     while(body.firstChild)node.append(body.firstChild);body.append(node);
     scroller.setAttribute("data-lbe-flow","");
     scroller.scrollTop=y;
-    textFlow={book:current,token:epoch,parts:[{index:chapter,node,owned:new Set(urls)}],pending:null,failed:false};
+    textFlow={book:current,token:epoch,parts:[{index:chapter,node,owned:new Set(urls)}],pending:null,failedNext:false,failedPrev:false,lastY:scroller.scrollTop};
+  }
+  // Mutating the window can clamp scrollTop; compare the same surviving element
+  // before and after mutation rather than assuming the removed node's height.
+  function compensateTextFlow(f,anchor,change){
+    const before=anchor.getBoundingClientRect().top;
+    change();
+    scroller.scrollTop+=anchor.getBoundingClientRect().top-before;
+    f.lastY=scroller.scrollTop;
   }
   function trimTextFlow(){
     const f=textFlow,pos=flowPosition();if(!f||!pos)return;
-    // Keep the immediately previous chapter for a short backward swipe.
+    // Keep a neighbour on both sides; never remove anything still on screen.
     while(f.parts.length>2&&f.parts[0].index<pos.index-1){
-      const first=f.parts.shift(),anchor=f.parts[0].node;
-      const before=anchor.getBoundingClientRect().top;
-      first.node.remove();releaseFlowUrls(first.owned);
-      scroller.scrollTop+=anchor.getBoundingClientRect().top-before;
+      const first=f.parts[0];
+      if(first.node.getBoundingClientRect().bottom>scroller.getBoundingClientRect().top+1)break;
+      f.parts.shift();const anchor=f.parts[0].node;
+      compensateTextFlow(f,anchor,()=>first.node.remove());releaseFlowUrls(first.owned);
+    }
+    while(f.parts.length>2&&f.parts.at(-1).index>pos.index+1){
+      const last=f.parts.at(-1);
+      if(last.node.getBoundingClientRect().top<scroller.getBoundingClientRect().bottom+1)break;
+      f.parts.pop();last.node.remove();releaseFlowUrls(last.owned);f.lastY=scroller.scrollTop;
     }
   }
-  async function appendTextFlow(){
-    const f=textFlow;
-    if(!f||f.pending||f.failed||!autoRun||!el("auto-next").checked)return;
-    const index=f.parts.at(-1).index+1;
-    if(index>=f.book.sections.length)return;
+  async function loadTextFlow(direction){
+    const f=textFlow,reverse=direction<0;
+    if(!f||f.pending||(reverse?f.failedPrev:f.failedNext)||!el("auto-next").checked||loading||autoRestore)return;
+    const index=reverse?f.parts[0].index-1:f.parts.at(-1).index+1;
+    if(index<0||index>=f.book.sections.length)return;
     const owned=new Set(),node=own("section");node.className="lbe-flow-section";node.dataset.lbeSection=String(index);
     const task=(async()=>{
       try{
@@ -18507,16 +18521,29 @@ document.addEventListener("visibilitychange", () => {
         const content=item.data!==undefined?own("div",item.data):await epubSection(f.book,item,f.token,owned);
         if(item.data!==undefined)content.className="lbe-txt";
         node.append(content);
-        // Decode offscreen before attaching so late image sizing cannot move the visible lines.
         const imgs=Array.from(node.querySelectorAll("img"),img=>img.decode?.().catch(()=>{})||Promise.resolve());
         await Promise.allSettled(imgs);
-        if(textFlow!==f||epoch!==f.token||current!==f.book||!dialog.open){releaseFlowUrls(owned);return;}
-        const y=scroller.scrollTop;
-        body.append(node);f.parts.push({index,node,owned});scroller.scrollTop=y;
-      }catch(error){releaseFlowUrls(owned);if(textFlow===f){f.failed=true;el("auto-status").textContent="다음 장을 열 수 없어요.";}}
+        if(textFlow!==f||epoch!==f.token||current!==f.book||!dialog.open||index!==(reverse?f.parts[0].index-1:f.parts.at(-1).index+1)){releaseFlowUrls(owned);return;}
+        if(reverse){
+          const anchor=f.parts[0].node;
+          compensateTextFlow(f,anchor,()=>{body.prepend(node);f.parts.unshift({index,node,owned});});
+        }else{
+          const y=scroller.scrollTop;body.append(node);f.parts.push({index,node,owned});scroller.scrollTop=y;f.lastY=scroller.scrollTop;
+        }
+        updateProgress();savePosition();
+      }catch(error){releaseFlowUrls(owned);if(textFlow===f){if(reverse)f.failedPrev=true;else f.failedNext=true;el("auto-status").textContent=reverse?"이전 장을 열 수 없어요.":"다음 장을 열 수 없어요.";}}
       finally{if(textFlow===f)f.pending=null;}
     })();
     f.pending=task;await task;
+  }
+  const appendTextFlow=()=>loadTextFlow(1);
+  const prependTextFlow=()=>loadTextFlow(-1);
+  function maintainTextFlow(direction=0){
+    const f=textFlow;if(!f||loading||autoRestore)return;
+    trimTextFlow();
+    const y=scroller.scrollTop,near=Math.max(80,scroller.clientHeight*1.5);
+    if(direction<=0&&y<near&&f.parts[0].index>0){void prependTextFlow();return;}
+    if(direction>=0&&scroller.scrollHeight-scroller.clientHeight-y<near){void appendTextFlow();}
   }
 
   // Keep a separate screen wake lock for the armed e-book session; other media locks are independent.
@@ -18606,7 +18633,7 @@ document.addEventListener("visibilitychange", () => {
     if(pdfContinuous()){stopAutoScroll("마지막 쪽 · 읽기 완료");return;}
     const f=textFlow;
     if(!el("auto-next").checked||!f){stopAutoScroll(chapter===current.sections.length-1?"마지막 장 · 읽기 완료":"이 장의 끝 · 다음 장은 직접 넘기세요.");return;}
-    if(f.failed){stopAutoScroll("다음 장을 열 수 없어요.");return;}
+    if(f.failedNext){stopAutoScroll("다음 장을 열 수 없어요.");return;}
     if(f.parts.at(-1).index>=current.sections.length-1){stopAutoScroll("마지막 장 · 읽기 완료");return;}
     // Leave the old text visible while decoding. The next frame continues from
     // the very same pixels instead of jumping to a fresh chapter at y=0.
@@ -18615,7 +18642,7 @@ document.addEventListener("visibilitychange", () => {
   }
   function autoTick(t){
     autoFrame=0;if(!autoRun||autoSuspended)return;if(!autoEligible()){stopAutoScroll("일시정지");return;}
-    if(textFlow){trimTextFlow();if(scroller.scrollHeight-scroller.clientHeight-scroller.scrollTop<scroller.clientHeight*1.5)void appendTextFlow();}
+    if(textFlow)maintainTextFlow(1);
     const max=Math.max(0,scroller.scrollHeight-scroller.clientHeight);
     if(scroller.scrollTop>=max-1){autoBoundary(t,max);return;}
     if(autoPrevious===null){autoPrevious=t;autoLastSave=t;}
@@ -18625,7 +18652,7 @@ document.addEventListener("visibilitychange", () => {
     if(scroller.scrollTop>=max-1){autoBoundary(t,max);return;}
     autoFrame=requestAnimationFrame(autoTick);
   }
-  function startAutoScroll(){if(autoRun||!autoEligible())return;const max=Math.max(0,scroller.scrollHeight-scroller.clientHeight);if(scroller.scrollTop>=max-1&&(pdfContinuous()||!el("auto-next").checked)){el("auto-status").textContent="이 장의 끝 · 다음 장은 직접 넘기세요.";return;}autoGeneration++;autoWaitStart=null;autoRun=true;autoSuspended=false;clearAutoResume();beginTextFlow();void ebookWakeSync();autoPrevious=null;autoCarry=0;autoLastSave=null;el("auto-status").textContent="자동 스크롤 진행 중";syncAutoScroll();autoFrame=requestAnimationFrame(autoTick);}
+  function startAutoScroll(){if(autoRun||!autoEligible())return;const max=Math.max(0,scroller.scrollHeight-scroller.clientHeight);if(scroller.scrollTop>=max-1&&(pdfContinuous()||!el("auto-next").checked)){el("auto-status").textContent="이 장의 끝 · 다음 장은 직접 넘기세요.";return;}autoGeneration++;autoWaitStart=null;autoRun=true;autoSuspended=false;clearAutoResume();beginTextFlow();if(textFlow&&textFlow.parts[0].index>0)void prependTextFlow();void ebookWakeSync();autoPrevious=null;autoCarry=0;autoLastSave=null;el("auto-status").textContent="자동 스크롤 진행 중";syncAutoScroll();autoFrame=requestAnimationFrame(autoTick);}
   function pageMetrics(){
     const step=Math.max(1,scroller.clientWidth);
     const max=Math.max(0,scroller.scrollWidth-step);
@@ -18919,7 +18946,7 @@ document.addEventListener("visibilitychange", () => {
       if(token!==epoch)return false;
       const target=anchor?Array.from(body.querySelectorAll("[data-lbe-anchor]")).find(n=>n.dataset.lbeAnchor===anchor):null;
       placeAt(ratio,target);
-      autoRestore=false;updateProgress();savePosition();return true;
+      autoRestore=false;updateProgress();savePosition();if(pagesAvailable()&&!inPageMode()&&el("auto-next").checked){beginTextFlow();if(textFlow&&chapter>0)void prependTextFlow();}return true;
     }catch(e){if(token===epoch){loading=false;body.replaceChildren(own("p","이 장을 표시할 수 없습니다."));setReaderMenu(true);fail(e);}return false;}
   }
   // Virtual PDF pages retain their height while only nearby canvases exist.
@@ -19133,7 +19160,7 @@ document.addEventListener("visibilitychange", () => {
   dialog.addEventListener("close",()=>{if(dialog.open)return;setReaderSurface(false);stopAutoScroll("",false);clearTimeout(saveTimer);epoch++;loading=false;autoRestore=false;current=null;for(const book of known.values())disposePdf(book);known.clear();releaseImages();body.replaceChildren();});
   input.addEventListener("change",()=>{const f=input.files?.[0];input.value="";if(f)void openFile(f,f.name,JSON.stringify([f.name,f.size,f.lastModified]),true);});
   el("auto-speed").value=String(autoSpeed);el("auto-speed").onchange=()=>{const n=Number(el("auto-speed").value);setAutoSpeed(n);};
-  el("auto-next").checked=pref("auto-next")==="true";el("auto-next").onchange=()=>{pref("auto-next",el("auto-next").checked);if(!el("auto-next").checked&&textFlow){const ratio=readingFraction(),index=chapter;stopAutoScroll();void showChapter(index,ratio);}};
+  el("auto-next").checked=pref("auto-next")==="true";el("auto-next").onchange=()=>{pref("auto-next",el("auto-next").checked);if(!el("auto-next").checked&&textFlow){const ratio=readingFraction(),index=chapter;stopAutoScroll();void showChapter(index,ratio);}else if(el("auto-next").checked){beginTextFlow();if(textFlow&&textFlow.parts[0].index>0)void prependTextFlow();}};
   el("auto-toggle").onclick=async()=>{
     if(autoRun){stopAutoScroll();return;}
     if(!current||loading||autoRestore||!dialog.open)return;
@@ -19196,11 +19223,11 @@ document.addEventListener("visibilitychange", () => {
     if(!show)focusReader();syncReaderViewport();
   }
   function setReaderSurface(on){clearPdfWindow();endTextFlow();clearReaderTap();speedSwipe=null;hideSpeedToast();readerPointers.clear();readerTouches=0;dialog.toggleAttribute("data-lbe-reading",on);dialog.removeAttribute("data-lbe-menu");if(on){syncReaderViewport();focusReader();}else for(const name of ["width","height","top","left"])dialog.style.removeProperty("--lbe-vv-"+name);}
-  const manualReader=()=>{clearReaderTap();suspendAutoScroll();};
+  const manualReader=()=>{clearReaderTap();suspendAutoScroll();if(textFlow&&scroller.scrollTop<scroller.clientHeight*1.5&&textFlow.parts[0].index>0)void prependTextFlow();};
   const readerControl=target=>target instanceof Element&&Boolean(target.closest("a, .lbe-link, button, input, textarea, select"));
   scroller.addEventListener("pointerdown",event=>{
     if(event.button!==0)return;
-    readerPointers.add(event.pointerId);suspendAutoScroll();
+    readerPointers.add(event.pointerId);suspendAutoScroll();if(textFlow&&scroller.scrollTop<scroller.clientHeight*1.5&&textFlow.parts[0].index>0)void prependTextFlow();
     if(!event.isPrimary||readerControl(event.target)){speedSwipe=null;clearReaderTap();return;}
     const rect=scroller.getBoundingClientRect();
     speedSwipe=autoRun&&!readerMenuOpen()&&!inPageMode()&&event.clientY>=rect.bottom-Math.min(125,rect.height*.22)
@@ -19245,6 +19272,7 @@ document.addEventListener("visibilitychange", () => {
     clearTimeout(saveTimer);
     if(!autoRestore&&!loading){
       lastFraction=readingFraction();updateProgress();if(pdfContinuous())void queuePdfRender();
+      if(textFlow){const f=textFlow,delta=scroller.scrollTop-f.lastY;f.lastY=scroller.scrollTop;if(delta!==0)maintainTextFlow(Math.sign(delta));}
       saveTimer=setTimeout(()=>{
         if(inPageMode()&&!autoRestore&&!loading){
           const {page,step,max}=pageMetrics(), x=Math.min(page*step,max);
@@ -19285,7 +19313,7 @@ document.addEventListener("visibilitychange", () => {
     if(!pagesAvailable())return;
     stopAutoScroll();const ratio=readingFraction(),index=chapter,flow=Boolean(textFlow);
     readingMode=inPageMode()?"scroll":"page";pref("reading-mode",readingMode);
-    applyReadingMode();if(flow){void showChapter(index,ratio);return;}placeAt(ratio);savePosition();
+    applyReadingMode();if(flow||!inPageMode()&&el("auto-next").checked){void showChapter(index,ratio);return;}placeAt(ratio);savePosition();
   };
   let swipe=null,pdfPan=null;
   // Horizontal pan while enlarged. Keep the lower speed gesture and fit-mode page turns intact.

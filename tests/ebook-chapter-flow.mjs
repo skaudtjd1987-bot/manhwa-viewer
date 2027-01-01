@@ -65,7 +65,7 @@ try{
  const current=await page.locator('#lbe-toc').inputValue();
  await page.locator('#lbe-close').click();await page.waitForFunction(()=>!document.querySelector('#lbe-dialog').open);
  await open();await page.locator('.lbe-open-local').filter({hasText:'Flow QA'}).first().click();
- await page.locator('#lbe-body .lbe-txt').waitFor({state:'visible'});
+ await page.locator('[data-lbe-section="'+current+'"] .lbe-txt').waitFor({state:'visible'});
  assert.equal(await page.locator('#lbe-toc').inputValue(),current,'save/reopen restores true current chapter');
  await double();await page.locator('#lbe-page-mode').click();await page.waitForFunction(()=>document.querySelector('#lbe-dialog').dataset.readingMode==='page');
  assert.equal(await page.locator('[data-lbe-section]').count(),0,'single page mode must not retain multiple sections');
