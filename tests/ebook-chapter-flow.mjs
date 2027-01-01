@@ -53,7 +53,10 @@ try{
  for(let j=1;j<=4;j++){
   await page.waitForFunction(n=>document.querySelector('[data-lbe-section="'+n+'"]'),j);
   await page.evaluate(n=>{const e=document.querySelector('[data-lbe-section="'+n+'"]'),s=document.querySelector('#lbe-scroll');s.scrollTop=e.getBoundingClientRect().top-s.getBoundingClientRect().top+s.scrollTop+5;},j);
-  await page.waitForTimeout(150);
+  // Mobile WebKit may deliver scroll events several frames after assigning scrollTop.
+  // Wait for the exact semantic chapter, never accept the previous one.
+  try{await page.waitForFunction(n=>document.querySelector('#lbe-toc').value===String(n),j,{timeout:5000});}
+  catch(error){console.error('chapter synchronization',await page.evaluate(n=>({expected:n,actual:document.querySelector('#lbe-toc').value,scroll:document.querySelector('#lbe-scroll').scrollTop,marker:document.querySelector('[data-lbe-section="'+n+'"]')?.getBoundingClientRect().top,view:document.querySelector('#lbe-scroll').getBoundingClientRect().top,parts:[...document.querySelectorAll('[data-lbe-section]')].map(e=>e.dataset.lbeSection)}),j));throw error;}
   assert.equal(await page.locator('#lbe-toc').inputValue(),String(j));
   const marker=await page.evaluate(n=>document.querySelector('[data-lbe-section="'+n+'"]').getBoundingClientRect().top,j);
   assert.ok(marker>-120&&marker<150,'pruning past content must retain current marker: '+marker);
