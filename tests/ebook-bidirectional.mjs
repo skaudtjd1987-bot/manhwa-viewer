@@ -53,7 +53,10 @@ try{
  for(let j=1;j<=4;j++){
   await page.waitForFunction(n=>document.querySelector('[data-lbe-section="'+n+'"]'),j);
   await page.evaluate(n=>{const e=document.querySelector('[data-lbe-section="'+n+'"]'),s=document.querySelector('#lbe-scroll');s.scrollTop=e.getBoundingClientRect().top-s.getBoundingClientRect().top+s.scrollTop+5;},j);
-  await page.waitForTimeout(150);
+  // Mobile WebKit may deliver scroll events several frames after assigning scrollTop.
+  // Wait for the exact semantic chapter, never accept the previous one.
+  try{await page.waitForFunction(n=>document.querySelector('#lbe-toc').value===String(n),j,{timeout:5000});}
+  catch(error){console.error('chapter synchronization',await page.evaluate(n=>({expected:n,actual:document.querySelector('#lbe-toc').value,scroll:document.querySelector('#lbe-scroll').scrollTop,marker:document.querySelector('[data-lbe-section="'+n+'"]')?.getBoundingClientRect().top,view:document.querySelector('#lbe-scroll').getBoundingClientRect().top,parts:[...document.querySelectorAll('[data-lbe-section]')].map(e=>e.dataset.lbeSection)}),j));throw error;}
   assert.equal(await page.locator('#lbe-toc').inputValue(),String(j));
   const marker=await page.evaluate(n=>document.querySelector('[data-lbe-section="'+n+'"]').getBoundingClientRect().top,j);
   assert.ok(marker>-120&&marker<150,'pruning past content must retain current marker: '+marker);
@@ -87,7 +90,11 @@ try{
  await page.waitForFunction(()=>document.querySelector('[data-lbe-section="4"]')&&document.querySelector('[data-lbe-section="3"]'));
  assert.equal(await page.locator('#lbe-toc').inputValue(),'4','reopen restores true current and previous section');
  // Use actual wheel input to scroll back, then verify previous chapter is active.
- await sc.hover();await page.mouse.wheel(0,-600);await page.waitForFunction(()=>Number(document.querySelector('#lbe-toc').value)<4);
+ // Mobile WebKit cannot synthesize mouse wheel input; native scrollBy still
+ // exercises the same browser scroll event and position/previous-chapter logic.
+ if(engine===webkit)await sc.evaluate(e=>e.scrollBy(0,-600));
+ else{await sc.hover();await page.mouse.wheel(0,-600);}
+ await page.waitForFunction(()=>Number(document.querySelector('#lbe-toc').value)<4);
  const backwardChapter=await page.locator('#lbe-toc').inputValue();assert.equal(backwardChapter,'3');
  await double();await page.locator('#lbe-page-mode').click();await page.waitForFunction(()=>document.querySelector('#lbe-dialog').dataset.readingMode==='page'&&!document.querySelector('[data-lbe-section]'));
  assert.equal(await page.locator('#lbe-toc').inputValue(),backwardChapter);
