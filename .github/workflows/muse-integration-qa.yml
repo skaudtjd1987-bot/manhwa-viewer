@@ -25,6 +25,7 @@ jobs:
       - run: node tests/ebook-wake.mjs
       - run: node tests/ebook-chapter-flow.mjs
       - run: node tests/ebook-bidirectional.mjs
+      - run: node tests/ebook-scroll-stability.mjs
       - run: node tests/ebook-touch.mjs
       - run: node tests/ebook-storage.mjs
       - run: node tests/ebook-pdf-visible-short.mjs

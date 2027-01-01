@@ -67,19 +67,23 @@ try{
  await double();await auto.click(); // explicit Stop: backward loading cannot depend on autoRun
  await page.locator('#lbe-hide-menu').click();await menu.waitFor({state:'hidden'});
  const before=await page.evaluate(()=>{
-   const s=document.querySelector('#lbe-scroll'),first=document.querySelector('[data-lbe-section]');s.scrollTop=0;
-   return {index:Number(first.dataset.lbeSection),marker:first.getBoundingClientRect().top};
+   const s=document.querySelector('#lbe-scroll'),first=document.querySelector('[data-lbe-section]'),index=Number(first.dataset.lbeSection);
+   const prev=document.querySelector('[data-lbe-placeholder="'+(index-1)+'"]');
+   if(!prev)return {index,placeholder:false};
+   // Scroll into the preceding retained slot, keeping the next line visible.
+   s.scrollTop+=prev.getBoundingClientRect().bottom-s.getBoundingClientRect().top-s.clientHeight*.5;
+   return {index,placeholder:true,marker:first.getBoundingClientRect().top,y:s.scrollTop};
  });
- assert.ok(before.index>0,'fixture must have genuinely pruned earlier chapters');
+ assert.ok(before.index>0&&before.placeholder,'fixture must have genuinely released earlier content while retaining its height');
  await page.waitForFunction(n=>document.querySelector('[data-lbe-section="'+(n-1)+'"]'),before.index,{timeout:5000});
  const restored=await page.evaluate(n=>({marker:document.querySelector('[data-lbe-section="'+n+'"]').getBoundingClientRect().top,scroll:document.querySelector('#lbe-scroll').scrollTop}),before.index);
- console.log('prepend anchor',JSON.stringify({before,restored}));
- assert.ok(Math.abs(restored.marker-before.marker)<4&&restored.scroll>0,'prepend should preserve the exact old visible line');
- // Continue reversing through two older chapters, even while stopped.
+ console.log('restore anchor',JSON.stringify({before,restored}));
+ assert.ok(Math.abs(restored.marker-before.marker)<4&&Math.abs(restored.scroll-before.y)<4,'restoring must preserve the exact old visible line');
+ // Continue reversing through older chapters, even while explicitly stopped.
  for(let n=before.index-1;n>0;n--){
-   await sc.evaluate(e=>e.scrollTop=0);
-   await page.waitForFunction(i=>document.querySelector('[data-lbe-section="'+i+'"]'),n-1,{timeout:5000});
-   assert.ok(await page.locator('[data-lbe-section]').count()<=4,'bounded reverse window');
+   await page.evaluate(i=>{const s=document.querySelector('#lbe-scroll'),p=document.querySelector('[data-lbe-placeholder="'+i+'"],[data-lbe-section="'+i+'"]');s.scrollTop+=p.getBoundingClientRect().top-s.getBoundingClientRect().top+5;},n-1);
+   await page.waitForFunction(i=>document.querySelector('[data-lbe-section="'+i+'"]')&&document.querySelector('#lbe-toc').value===String(i),n-1,{timeout:5000});
+   assert.ok(await page.locator('[data-lbe-section]').count()<=4,'bounded reverse loaded content');
  }
  // Rewind complete; then make a direct TOC jump to the middle.
  await double();await page.locator('#lbe-toc').selectOption('4');
